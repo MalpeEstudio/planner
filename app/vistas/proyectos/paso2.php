@@ -12,6 +12,7 @@
   <?php foreach (['nombre', 'cliente_id', 'fecha_inicio', 'fecha_entrega', 'estado'] as $k): ?>
     <input type="hidden" name="<?= $k ?>" value="<?= e((string) $datos[$k]) ?>">
   <?php endforeach; ?>
+  <?php if ($origen): ?><input type="hidden" name="origen_tipo" value="<?= e($origen['tipo']) ?>"><input type="hidden" name="origen_id" value="<?= (int) $origen['id'] ?>"><?php endif; ?>
   <?php foreach ($datos['servicios'] as $sid): ?><input type="hidden" name="servicios[]" value="<?= (int) $sid ?>"><?php endforeach; ?>
 
   <?php foreach ($bloques as $sid => $b): ?>

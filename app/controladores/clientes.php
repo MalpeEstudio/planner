@@ -113,6 +113,8 @@ function cliente_ver(int $id): void
         'notas' => filas('SELECT n.*, p.nombre AS proyecto_nombre FROM cliente_notas n LEFT JOIN proyectos p ON p.id = n.proyecto_id WHERE n.cliente_id = ? ORDER BY n.creada DESC', [$id]),
         'documentos' => filas('SELECT d.*, p.nombre AS proyecto_nombre FROM cliente_documentos d LEFT JOIN proyectos p ON p.id = d.proyecto_id WHERE d.cliente_id = ? ORDER BY d.fecha DESC, d.id DESC', [$id]),
         'proyectos' => $proyectos,
+        'presupuestos' => filas('SELECT * FROM presupuestos WHERE cliente_id = ? ORDER BY fecha DESC, id DESC LIMIT 50', [$id]),
+        'propuestas' => filas('SELECT * FROM propuestas WHERE cliente_id = ? ORDER BY fecha DESC, id DESC LIMIT 50', [$id]),
         'activos' => count(array_filter($proyectos, fn ($p) => in_array($p['estado'], ESTADOS_ACTIVOS, true))),
         'errores' => errores_formulario(),
     ]);
@@ -146,6 +148,10 @@ function cliente_borrar(int $id): void
     $c = cliente($id);
     if ((int) valor('SELECT COUNT(*) FROM proyectos WHERE cliente_id = ?', [$id]) > 0) {
         aviso('Este cliente tiene proyectos. Archívalo en lugar de borrarlo.', 'error');
+        redirigir('/clientes/' . $id);
+    }
+    if ((int) valor('SELECT (SELECT COUNT(*) FROM presupuestos WHERE cliente_id = ?) + (SELECT COUNT(*) FROM propuestas WHERE cliente_id = ?)', [$id, $id]) > 0) {
+        aviso('Este cliente tiene presupuestos o propuestas. Archívalo en lugar de borrarlo.', 'error');
         redirigir('/clientes/' . $id);
     }
     foreach (filas('SELECT archivo FROM cliente_documentos WHERE cliente_id = ?', [$id]) as $d) {

@@ -77,15 +77,58 @@ function servicios_activos_por_tipo(): array
     return $grupos;
 }
 
+/**
+ * Presupuesto o propuesta aceptados de los que sale el proyecto: nombre, cliente, servicios e importes.
+ * $tipo: 'presupuesto' | 'propuesta'. Devuelve null si no existe o no está aceptado.
+ */
+function origen_proyecto(string $tipo, int $id): ?array
+{
+    if ($tipo === 'presupuesto') {
+        $p = fila("SELECT * FROM presupuestos WHERE id = ? AND estado = 'aceptado'", [$id]);
+        if (!$p) {
+            return null;
+        }
+        $importes = importes_de_presupuesto($id);
+        $cliente = valor('SELECT nombre_comercial FROM clientes WHERE id = ?', [$p['cliente_id']]);
+        return ['tipo' => 'presupuesto', 'id' => $id, 'etiqueta' => 'presupuesto ' . $p['numero'],
+            'nombre' => $p['info_concepto'] !== '' ? $p['info_concepto'] : $cliente . ' ' . $p['numero'],
+            'cliente_id' => (int) $p['cliente_id'], 'servicios' => array_keys($importes), 'importes' => $importes];
+    }
+    if ($tipo === 'propuesta') {
+        $p = fila("SELECT * FROM propuestas WHERE id = ? AND estado = 'aceptado'", [$id]);
+        if (!$p) {
+            return null;
+        }
+        [$servicios, $importes] = servicios_de_propuesta($id);
+        return ['tipo' => 'propuesta', 'id' => $id, 'etiqueta' => 'propuesta ' . $p['nombre'], 'nombre' => titulo_propuesta($id) ?: $p['nombre'],
+            'cliente_id' => (int) $p['cliente_id'], 'servicios' => $servicios, 'importes' => $importes];
+    }
+    return null;
+}
+
+/** Origen pedido en la URL (?presupuesto= o ?propuesta=) o en el formulario (origen_tipo, origen_id). */
+function origen_pedido(): ?array
+{
+    if (!empty($_GET['presupuesto'])) {
+        return origen_proyecto('presupuesto', (int) $_GET['presupuesto']);
+    }
+    if (!empty($_GET['propuesta'])) {
+        return origen_proyecto('propuesta', (int) $_GET['propuesta']);
+    }
+    return origen_proyecto(entrada('origen_tipo'), entrada_int('origen_id'));
+}
+
 function proyecto_nuevo_ver(): void
 {
     $cliente = (int) ($_GET['cliente'] ?? 0);
+    $origen = origen_pedido();
     vista('proyectos/nuevo', [
         'titulo' => 'Nuevo proyecto',
         'seccion' => 'proyectos',
-        'clientes' => opciones_clientes(),
-        'cliente' => $cliente ?: '',
+        'clientes' => opciones_clientes($origen['cliente_id'] ?? null),
+        'cliente' => $origen['cliente_id'] ?? ($cliente ?: ''),
         'servicios' => servicios_activos_por_tipo(),
+        'origen' => $origen,
         'errores' => errores_formulario(),
     ]);
 }
@@ -123,7 +166,7 @@ function datos_paso1(): array
 }
 
 /** Datos de cada servicio para el paso 2: parámetros, plantilla, valores y tareas marcadas. */
-function preparar_paso2(array $servicios, bool $conEnvio): array
+function preparar_paso2(array $servicios, bool $conEnvio, array $importes = []): array
 {
     $bloques = [];
     foreach ($servicios as $sid) {
@@ -143,7 +186,7 @@ function preparar_paso2(array $servicios, bool $conEnvio): array
         }
         $bloques[$sid] = [
             's' => $s, 'parametros' => $parametros, 'plantilla' => $plantilla, 'valores' => $valores, 'incluidas' => $incluidas,
-            'importe' => $conEnvio ? (string) ($_POST['importe'][$sid] ?? '') : '',
+            'importe' => $conEnvio ? (string) ($_POST['importe'][$sid] ?? '') : (isset($importes[$sid]) ? numero_campo($importes[$sid]) : ''),
             'minutos' => array_sum(array_map(fn ($t) => in_array((int) $t['id'], $incluidas, true) ? minutos_tarea_plantilla($t, $valores) : 0, $plantilla)),
         ];
     }
@@ -159,7 +202,8 @@ function proyecto_nuevo_paso2(): void
         redirigir('/proyectos/nuevo');
     }
     $conEnvio = entrada('paso') === '2';
-    $bloques = preparar_paso2($datos['servicios'], $conEnvio);
+    $origen = origen_pedido();
+    $bloques = preparar_paso2($datos['servicios'], $conEnvio, $origen['importes'] ?? []);
     $tipos = [];
     foreach ($bloques as $b) {
         $tipos[$b['s']['tipo_proyecto_id']] = $b['s']['tipo_nombre'];
@@ -171,6 +215,7 @@ function proyecto_nuevo_paso2(): void
         'bloques' => $bloques,
         'tipos' => $tipos,
         'tipoPrincipal' => $conEnvio ? entrada_int('tipo_proyecto_id') : (int) array_key_first($tipos),
+        'origen' => $origen,
     ]);
 }
 
@@ -231,12 +276,21 @@ function proyecto_crear(): void
     if (!in_array($tipo, $tiposValidos, true)) {
         $tipo = $tiposValidos[0];
     }
-    [$id, $creadas] = transaccion(function () use ($datos, $bloques, $tipo) {
+    $origen = origen_pedido();
+    [$id, $creadas] = transaccion(function () use ($datos, $bloques, $tipo, $origen) {
         $id = insertar('proyectos', [
             'nombre' => $datos['nombre'], 'cliente_id' => $datos['cliente_id'], 'tipo_proyecto_id' => $tipo,
             'estado' => $datos['estado'], 'fecha_inicio' => $datos['fecha_inicio'], 'fecha_entrega' => $datos['fecha_entrega'],
+            'presupuesto_id' => ($origen['tipo'] ?? '') === 'presupuesto' ? $origen['id'] : null,
+            'propuesta_id' => ($origen['tipo'] ?? '') === 'propuesta' ? $origen['id'] : null,
             'estado_cambiado' => date('Y-m-d H:i:s'), 'creado' => date('Y-m-d H:i:s'),
         ]);
+        if ($origen) {
+            // El documento queda ligado al proyecto (y su PDF, en los documentos del proyecto).
+            $tabla = $origen['tipo'] === 'presupuesto' ? 'presupuestos' : 'propuestas';
+            consulta("UPDATE $tabla SET proyecto_id = ? WHERE id = ?", [$id, $origen['id']]);
+            consulta("UPDATE cliente_documentos SET proyecto_id = ? WHERE id = (SELECT documento_id FROM $tabla WHERE id = ?)", [$id, $origen['id']]);
+        }
         return [$id, guardar_servicios_en_proyecto($id, $bloques)];
     });
     aviso("Proyecto creado con $creadas tareas.");

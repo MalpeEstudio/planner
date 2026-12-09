@@ -377,3 +377,79 @@
     });
   }
 })();
+
+// Presupuestos: calculadora de cada línea, importe en vivo y campos de la forma de pago.
+(function () {
+  'use strict';
+  var form = document.querySelector('[data-presupuesto]');
+  if (!form) return;
+
+  function numero(v) {
+    v = String(v || '').replace(/[\s€%]/g, '');
+    if (v === '') return null;
+    if (v.indexOf(',') !== -1) v = v.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, '');
+    var n = Number(v);
+    return isNaN(n) ? null : n;
+  }
+  function euros(n) {
+    var entero = Math.abs(n - Math.round(n)) < 0.005;
+    return n.toLocaleString('es-ES', { minimumFractionDigits: entero ? 0 : 2, maximumFractionDigits: entero ? 0 : 2, useGrouping: 'always' }) + ' €';
+  }
+  function valor(linea, sel) {
+    var el = linea.querySelector(sel);
+    return el ? numero(el.value) : null;
+  }
+
+  function actualizarLinea(linea) {
+    var calc = linea.querySelector('[data-calculadora]');
+    var conCalc = calc && calc.checked;
+    linea.querySelectorAll('[data-solo-calc]').forEach(function (e) { e.hidden = !conCalc; });
+    linea.querySelectorAll('[data-solo-manual]').forEach(function (e) { e.hidden = conCalc; });
+    var precio;
+    if (conCalc) {
+      var personas = valor(linea, '[data-personas]');
+      precio = Math.round((personas === null ? 1 : personas) * (valor(linea, '[data-horas]') || 0) * (valor(linea, '[data-precio-hora]') || 0) * 100) / 100;
+    } else {
+      precio = valor(linea, '[data-precio]') || 0;
+    }
+    var cantidad = valor(linea, '[data-cantidad]');
+    var importe = Math.round(precio * (cantidad === null ? 1 : cantidad) * 100) / 100;
+    var salida = linea.querySelector('[data-importe]');
+    if (salida) salida.textContent = euros(importe);
+  }
+
+  function actualizarPlan() {
+    var plan = form.querySelector('[data-plan-pago]:checked');
+    var tipo = plan ? plan.value : 'dos_pagos';
+    form.querySelectorAll('[data-solo-plan]').forEach(function (e) { e.hidden = e.getAttribute('data-solo-plan') !== tipo; });
+    var nCampo = form.querySelector('[data-plan-n]');
+    var n = nCampo ? Math.max(2, Math.min(12, parseInt(nCampo.value, 10) || 2)) : 2;
+    var modo = form.querySelector('[data-plan-modo]');
+    var iguales = modo && modo.value === 'iguales';
+    form.querySelectorAll('[data-pago]').forEach(function (fila) {
+      fila.hidden = parseInt(fila.getAttribute('data-pago'), 10) >= n;
+      fila.querySelectorAll('[data-solo-valor]').forEach(function (e) { e.hidden = iguales; });
+    });
+  }
+
+  form.querySelectorAll('[data-linea]').forEach(actualizarLinea);
+  actualizarPlan();
+  form.addEventListener('input', function (ev) {
+    var linea = ev.target.closest('[data-linea]');
+    if (linea) actualizarLinea(linea);
+    if (ev.target.matches('[data-plan-n]')) actualizarPlan();
+  });
+  form.addEventListener('change', function (ev) {
+    var linea = ev.target.closest('[data-linea]');
+    if (linea) actualizarLinea(linea);
+    if (ev.target.matches('[data-plan-pago], [data-plan-modo], [data-plan-n]')) actualizarPlan();
+  });
+
+  // Confirmación de botones concretos (por ejemplo, eliminar un servicio) dentro del formulario grande.
+  form.addEventListener('submit', function (ev) {
+    var boton = ev.submitter;
+    var texto = boton && boton.getAttribute('data-confirmar-boton');
+    if (texto && !window.confirm(texto)) ev.preventDefault();
+  });
+})();

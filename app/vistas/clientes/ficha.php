@@ -113,6 +113,33 @@ $opcionesProyecto = ['' => 'Sin proyecto (del cliente)'] + array_column($proyect
   </ul>
 </section>
 
+<section class="tarjeta" id="presupuestos">
+  <h2>Presupuestos y propuestas</h2>
+  <?php if (!$presupuestos && !$propuestas): ?><p class="vacio">Ninguno todavía.</p><?php endif; ?>
+  <ul class="lista">
+    <?php foreach ($presupuestos as $pr): ?>
+      <li class="lista__fila">
+        <a class="lista__enlace" href="<?= e(url('/presupuestos/' . $pr['id'])) ?>">
+          <span class="lista__titulo">Presupuesto <?= e($pr['numero']) ?><?= $pr['info_concepto'] !== '' ? ' · ' . e($pr['info_concepto']) : '' ?> <span class="estado estado--doc-<?= e($pr['estado']) ?>"><?= e(ESTADOS_DOC[$pr['estado']]) ?></span></span>
+          <span class="lista__meta"><?= e(fecha($pr['fecha'])) ?></span>
+        </a>
+      </li>
+    <?php endforeach; ?>
+    <?php foreach ($propuestas as $pp): ?>
+      <li class="lista__fila">
+        <a class="lista__enlace" href="<?= e(url('/propuestas/' . $pp['id'])) ?>">
+          <span class="lista__titulo">Propuesta <?= e($pp['nombre']) ?> <span class="estado estado--doc-<?= e($pp['estado']) ?>"><?= e(ESTADO_PROPUESTA[$pp['estado']]) ?></span></span>
+          <span class="lista__meta"><?= e(fecha($pp['fecha'])) ?></span>
+        </a>
+      </li>
+    <?php endforeach; ?>
+  </ul>
+  <div class="acciones">
+    <a class="boton boton--borde" href="<?= e(url('/presupuestos/nuevo?cliente=' . $c['id'])) ?>"><?= icono('mas') ?><span>Presupuesto</span></a>
+    <a class="boton boton--borde" href="<?= e(url('/propuestas/nueva?cliente=' . $c['id'])) ?>"><?= icono('mas') ?><span>Propuesta</span></a>
+  </div>
+</section>
+
 <section class="tarjeta" id="notas">
   <h2>Notas</h2>
   <p class="ayuda">Los enlaces y accesos del cliente van aquí. Puedes unir cada nota a un proyecto.</p>

@@ -7,6 +7,7 @@ $navegacion = [
     ['gantt', '/gantt', 'Gantt', 'gantt'],
     ['proyectos', '/proyectos', 'Proyectos', 'carpeta'],
     ['clientes', '/clientes', 'Clientes', 'persona'],
+    ['documentos', '/presupuestos', 'Presupuestos y propuestas', 'documento'],
     ['servicios', '/servicios', 'Servicios', 'capas'],
     ['perfil', '/perfil', 'Perfil de empresa', 'edificio'],
     ['tipos', '/tipos-tarea', 'Tipos de tarea', 'etiqueta'],

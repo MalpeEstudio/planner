@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -202,6 +202,44 @@ echo "Contraseña\n";
 comprobar('corta', validar_clave('Abc1!') !== null, true);
 comprobar('fuerte', validar_clave('Planner-Prueba-2026'), null);
 comprobar('frase larga', validar_clave('una frase bastante larga de verdad'), null);
+
+echo "Presupuestos\n";
+comprobar('leer 1.200', leer_numero('1.200'), 1200.0);
+comprobar('leer 1.200,50', leer_numero('1.200,50'), 1200.5);
+comprobar('leer 12.5', leer_numero('12.5'), 12.5);
+comprobar('euros entero', euros(2660), '2.660 €');
+comprobar('euros decimales', euros(10.5), '10,50 €');
+comprobar('número P26-001', siguiente_numero_presupuesto('2026-03-01')[2], 'P26-001');
+insertar('presupuestos', ['numero' => 'P26-001', 'anio' => 26, 'secuencia' => 1, 'cliente_id' => $cliente, 'fecha' => '2026-03-01', 'estado' => 'borrador', 'creado' => date('Y-m-d H:i:s')]);
+comprobar('siguiente P26-002', siguiente_numero_presupuesto('2026-12-31')[2], 'P26-002');
+comprobar('año nuevo P27-001', siguiente_numero_presupuesto('2027-01-01')[2], 'P27-001');
+$lin = [
+    ['id' => 1, 'precio' => 1000, 'cantidad' => 1, 'opcion' => 0, 'elegida' => 0],
+    ['id' => 2, 'precio' => 1200, 'cantidad' => 2, 'opcion' => 0, 'elegida' => 0],
+    ['id' => 3, 'precio' => 500, 'cantidad' => 1, 'opcion' => 1, 'elegida' => 0],
+];
+$calc = calculo_presupuesto(['descuento_pct' => 10, 'descuento_importe' => 400], $lin);
+comprobar('subtotal sin opción', $calc['subtotal'], 3400.0);
+comprobar('total con descuentos', $calc['total'], 2660.0);
+comprobar('opciones sin elegir', (bool) $calc['opciones_sin_elegir'], true);
+comprobar('importes repartidos suman el total', round(array_sum($calc['finales']), 2), 2660.0);
+comprobar('plan 40/60', texto_plan_pago(['plan_pago' => 'dos_pagos', 'pago_inicial_pct' => 40, 'plan_detalle' => null], 1000), '40 % al aceptar el presupuesto y 60 % al terminar el trabajo.');
+comprobar('plan 3 iguales', str_contains(texto_plan_pago(['plan_pago' => 'fraccionado', 'pago_inicial_pct' => 40, 'plan_detalle' => json_encode(['n' => 3, 'modo' => 'iguales'])], 900), '3.º 300 €'), true);
+
+echo "Propuestas\n";
+comprobar('nombre', nombre_propuesta('Bodegas Ñúñez', '2026-12-09'), 'BodegasNunez-20261209');
+insertar('propuestas', ['nombre' => 'BodegasNunez-20261209', 'cliente_id' => $cliente, 'fecha' => '2026-12-09', 'estado' => 'borrador', 'creada' => date('Y-m-d H:i:s')]);
+comprobar('segunda del día', nombre_propuesta('Bodegas Ñúñez', '2026-12-09'), 'BodegasNunez-20261209-2');
+comprobar('condiciones cortas en una columna', count(columnas_condiciones(['a', 'b'])), 1);
+comprobar('condiciones largas en varias páginas', count(columnas_condiciones(array_fill(0, 10, str_repeat('x', 600)))) > 1, true);
+$pp = datos_pagina_de_post('precios', ['titulo' => 'Inversión', 'filas' => [
+    ['grupo' => 'Web', 'concepto' => 'Diseño', 'precio' => '1.500', 'unidad' => 'unico'],
+    ['grupo' => '', 'concepto' => 'Hosting', 'precio' => '10', 'unidad' => 'mes'],
+    ['grupo' => '', 'concepto' => '', 'precio' => '5'],
+]], [], []);
+comprobar('precios: vacía fuera', count($pp['filas']), 2);
+comprobar('precios: hereda grupo', $pp['filas'][1]['grupo'], 'Web');
+comprobar('precios: 1.500', $pp['filas'][0]['precio'], 1500.0);
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

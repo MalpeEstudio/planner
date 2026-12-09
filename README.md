@@ -36,13 +36,22 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - **Gantt** (solo ordenador): una fila por proyecto con tareas desplegables, selector de proyecto, ventana de un mes con flecha para ampliar hasta el proyecto más largo, tareas terminadas plegadas. Se arrastran los extremos del proyecto (inicio y entrega) y las barras de tareas.
 - **Google Calendar** en Ajustes → Conexiones.
 
+## Qué hay en las fases 5 y 6
+
+- **Plantillas de documento** (Presupuestos y propuestas → Plantillas): logo v1/v2 o sin logo, cuatro colores, imagen de fondo opcional, tipografía de títulos y de texto, cuenta bancaria por defecto y sus Términos y condiciones (cláusulas que se añaden una a una, se suben, bajan y borran). No viene ninguna: las creas tú. Se pueden subir tipografías propias en TTF.
+- **Presupuestos** (PDF A4): número P26-001… que vuelve a 001 cada 1 de enero, fecha automática, cliente de la lista, información extra (concepto, fecha, lugar), servicios con descripción, notas, calculadora personas × horas × €/hora (50 €/h por defecto) o precio a mano, cantidad, «Agregar servicio» y «Eliminar servicio», líneas marcadas como opción, observaciones, descuento parcial (%) y descuento total (concepto e importe), casilla «Totales», forma de pago (40/60, 60/40, mensual o en varios pagos iguales, por porcentajes o por importes), validez (30 días por defecto) y cuenta. Siempre «I.V.A. no incluido»; nunca se calcula el IVA.
+- **Estados** borrador → enviado → aceptado / rechazado. Al marcarlo como enviado se guarda el PDF en los documentos del cliente. Al aceptarlo se eligen las opciones y la app lleva a crear el proyecto con los servicios y sus importes ya puestos y enlazado al número.
+- **Propuestas** (PDF 16:9) página a página: portada, servicios, separador, texto libre, columnas (1–3), imágenes (hasta 4), precios con unidad, línea de tiempo, condiciones y cierre con contacto. Se añaden, duplican, borran y ordenan páginas; se puede ver cada página sola en PDF. Nombre Cliente-AAAAMMDD (y -2 si hay otra ese día). Se puede partir de una propuesta anterior. Las condiciones se copian de la plantilla y se cambian solo para esa propuesta. Al aceptarla, la app lleva a crear el proyecto.
+- En la ficha del cliente salen sus presupuestos y propuestas, con botones para crear uno nuevo.
+
 ## Requisitos del hosting
 
 - PHP 8.1 o superior con PDO MySQL, `fileinfo`, `mbstring` e `iconv` (lo normal en cualquier hosting).
 - MySQL 5.7+ o MariaDB 10.3+.
 - Apache con `mod_rewrite` (o equivalente; ver Nginx abajo).
 - HTTPS válido (Let's Encrypt suele venir incluido).
-- Espacio para los archivos que se suban (logos ahora; y documentos de clientes).
+- Espacio para los archivos que se suban (logos, documentos de clientes, PDF e imágenes de propuestas).
+- Para los PDF: extensiones `dom`, `gd` y `mbstring` (Dompdf ya va incluido en `vendor/`; no hace falta Composer).
 
 ## Instalar en el hosting
 
@@ -123,12 +132,23 @@ tests/          pruebas
 - Al mover una tarea de día se le quita la hora fija. Una tarea que se repite no se puede mover a un día que ya tiene su propia repetición.
 - Si una tarea se mueve a un día lleno, queda con esa fecha y lo que no cabe pasa a los días siguientes.
 
+### Fases 5 y 6 (propuestas mías, sin confirmar)
+
+- Los PDF se hacen con **Dompdf**, que va dentro del repositorio (`vendor/`), porque muchos hostings no tienen Composer. Dompdf no entiende todo el CSS moderno: el diseño de los PDF es sencillo a propósito.
+- **Tipografías**: Helvetica, Times, DejaVu Sans y DejaVu Serif, más las que subas en **TTF** (no OTF ni WOFF). El logo en **SVG no** se puede usar en los PDF: súbelo en PNG.
+- El número del presupuesto se asigna al crearlo: si borras un borrador, ese número queda sin usar.
+- Solo se edita en **borrador**. Para cambiar uno enviado, se vuelve a borrador.
+- El importe de cada servicio que pasa al proyecto es el que queda **después de los descuentos**, repartidos en proporción.
+- En las propuestas, el importe que pasa al proyecto es la suma de las filas de precios de **«pago único» y «1.er año»** enlazadas a cada servicio (las mensuales no).
+- Un texto o una lista muy largos no se parten solos en dos páginas (salvo las condiciones): hay que repartirlos a mano.
+- La app no envía los documentos, no factura ni firma.
+
 ## Fases
 
 1. ✅ Base: acceso, perfil, ajustes, tipos de tarea, Servicios y plantillas.
 2. ✅ Clientes, proyectos y tareas (incluidas las recurrentes de Propio).
 3. ✅ Tiempos y vistas: cronómetro, Hoy, Kanban, Calendario con Google Calendar, reparto de huecos, semáforo y Gantt.
 4. Más adelante: Avisos y PWA.
-5. Presupuestos.
-6. Propuestas.
+5. ✅ Presupuestos (y plantillas de documento).
+6. ✅ Propuestas.
 7. Más adelante: pagos, gastos y resumen económico.
