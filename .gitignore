@@ -1,0 +1,8 @@
+/config.php
+/config.test.php
+/storage/archivos/*
+!/storage/archivos/.htaccess
+/storage/logs/*
+!/storage/logs/.htaccess
+.DS_Store
+/storage/sesiones/

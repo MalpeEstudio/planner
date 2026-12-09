@@ -1,0 +1,58 @@
+<?php
+declare(strict_types=1);
+
+/** Campo de formulario con etiqueta, ayuda y error. $valor se sustituye por el enviado si hubo errores. */
+function campo(string $nombre, string $etiqueta, mixed $valor, array $errores = [], string $tipo = 'text', string $atributos = '', string $ayuda = ''): string
+{
+    $v = valor_anterior($nombre, $valor);
+    $id = 'c-' . preg_replace('/[^a-z0-9_-]/i', '-', $nombre) . '-' . substr(md5(uniqid('', true)), 0, 5);
+    $html = '<div class="campo"><label for="' . $id . '">' . e($etiqueta) . '</label>';
+    if ($tipo === 'textarea') {
+        $html .= '<textarea id="' . $id . '" name="' . e($nombre) . '" ' . $atributos . '>' . e($v) . '</textarea>';
+    } else {
+        $html .= '<input id="' . $id . '" type="' . e($tipo) . '" name="' . e($nombre) . '" value="' . e($v) . '" ' . $atributos . '>';
+    }
+    if ($ayuda !== '') {
+        $html .= '<small class="ayuda">' . e($ayuda) . '</small>';
+    }
+    if (!empty($errores[$nombre])) {
+        $html .= '<small class="error">' . e($errores[$nombre]) . '</small>';
+    }
+    return $html . '</div>';
+}
+
+function opciones(array $opciones, mixed $seleccionada): string
+{
+    $html = '';
+    foreach ($opciones as $valor => $texto) {
+        $sel = (string) $valor === (string) $seleccionada ? ' selected' : '';
+        $html .= '<option value="' . e($valor) . '"' . $sel . '>' . e($texto) . '</option>';
+    }
+    return $html;
+}
+
+/** Botones ‹subir› y ‹bajar› (formularios POST). */
+function botones_mover(string $ruta, string $nombre, bool $primero, bool $ultimo): string
+{
+    $html = '<div class="mover">';
+    foreach (['arriba' => [$primero, 'Subir'], 'abajo' => [$ultimo, 'Bajar']] as $dir => [$desactivado, $texto]) {
+        $html .= '<form method="post" action="' . e(url($ruta)) . '">' . campo_csrf()
+            . '<input type="hidden" name="direccion" value="' . $dir . '">'
+            . '<button type="submit" class="boton-icono" aria-label="' . e("{$texto} «{$nombre}»") . '" title="' . $texto . '"' . ($desactivado ? ' disabled' : '') . '>'
+            . icono($dir) . '</button></form>';
+    }
+    return $html . '</div>';
+}
+
+/** Botón de acción POST con confirmación opcional. */
+function boton_accion(string $ruta, string $texto, string $icono = '', string $confirmar = '', string $clase = 'boton boton--borde', array $ocultos = []): string
+{
+    $html = '<form method="post" action="' . e(url($ruta)) . '"' . ($confirmar !== '' ? ' data-confirmar="' . e($confirmar) . '"' : '') . '>' . campo_csrf();
+    foreach ($ocultos as $k => $v) {
+        $html .= '<input type="hidden" name="' . e($k) . '" value="' . e($v) . '">';
+    }
+    $soloIcono = str_contains($clase, 'boton-icono');
+    $html .= '<button type="submit" class="' . e($clase) . '"' . ($soloIcono ? ' aria-label="' . e($texto) . '" title="' . e($texto) . '"' : '') . '>'
+        . ($icono !== '' ? icono($icono) : '') . ($soloIcono ? '' : '<span>' . e($texto) . '</span>') . '</button></form>';
+    return $html;
+}

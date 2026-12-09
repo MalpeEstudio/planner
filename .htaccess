@@ -1,0 +1,9 @@
+# Solo se usa si el dominio apunta a la carpeta raíz del proyecto en lugar de a public/.
+# Lo recomendado es apuntar el (sub)dominio directamente a public/.
+# Todo se reescribe hacia public/, así que config.php, app/, database/ y storage/
+# no son accesibles desde el navegador.
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

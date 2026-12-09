@@ -1,0 +1,3777 @@
+[
+ {
+  "nombre": "Diseño de logotipo",
+  "tipo": "grafico",
+  "parametros": [],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Enviar Briefing",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Investigación y referencias",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing",
+      "genera_documento": false
+     },
+     {
+      "texto": "Análisis del sector y la competencia",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir público, valores y posicionamiento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Buscar referencias visuales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el enfoque creativo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mood board",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Bocetos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 300,
+    "subtareas": [
+     {
+      "texto": "Bocetos de concepto a mano",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de paletas de color",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de imagen (símbolo, iconografía)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Selección de las mejores ideas",
+      "genera_documento": false
+     },
+     {
+      "texto": "Digitalizar los bocetos elegidos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Desarrollo de cada propuesta (una por propuesta)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir la paleta de color",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir las tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mockups de aplicación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Montar el documento de presentación",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Presentación de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Revisión 1",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisiones adicionales (fuera de presupuesto)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño final",
+    "tipo_tarea": "Trabajo",
+    "minutos": 480,
+    "subtareas": [
+     {
+      "texto": "Identidad principal",
+      "genera_documento": false
+     },
+     {
+      "texto": "Identidad secundaria",
+      "genera_documento": false
+     },
+     {
+      "texto": "Versiones negativo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Fondos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación del manual de marca",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Estructura y portada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Logotipo: construcción, versiones y zona de seguridad",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tamaños mínimos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Paleta de color (HEX, RGB, CMYK, Pantone)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aplicaciones y usos correctos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Usos incorrectos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Maquetación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportar el PDF del manual",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación y entrega de archivos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Exportación SVG / vectorial",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación PNG (con y sin fondo)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación JPEG",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación PDF",
+      "genera_documento": false
+     },
+     {
+      "texto": "Versiones en color, negativo y monocromo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Organizar carpetas y nombres de archivo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los archivos al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Rediseño de logotipo",
+  "tipo": "grafico",
+  "parametros": [],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Enviar Briefing",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Investigación y referencias",
+    "tipo_tarea": "Trabajo",
+    "minutos": 210,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing",
+      "genera_documento": false
+     },
+     {
+      "texto": "Analizar el logotipo actual (qué se mantiene y qué cambia)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Análisis del sector y la competencia",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir público, valores y posicionamiento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Buscar referencias visuales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el enfoque creativo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mood board",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Bocetos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 240,
+    "subtareas": [
+     {
+      "texto": "Bocetos de concepto a mano",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de paletas de color",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de imagen (símbolo, iconografía)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Selección de las mejores ideas",
+      "genera_documento": false
+     },
+     {
+      "texto": "Digitalizar los bocetos elegidos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Desarrollo de cada propuesta (una por propuesta)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir la paleta de color",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir las tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mockups de aplicación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Montar el documento de presentación",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Presentación de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Revisión 1",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño final",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Identidad principal",
+      "genera_documento": false
+     },
+     {
+      "texto": "Identidad secundaria",
+      "genera_documento": false
+     },
+     {
+      "texto": "Versiones negativo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Fondos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación del manual de marca",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Estructura y portada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Logotipo: construcción, versiones y zona de seguridad",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tamaños mínimos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Paleta de color (HEX, RGB, CMYK, Pantone)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aplicaciones y usos correctos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Usos incorrectos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Maquetación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportar el PDF del manual",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación y entrega de archivos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Exportación SVG / vectorial",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación PNG (con y sin fondo)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación JPEG",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación PDF",
+      "genera_documento": false
+     },
+     {
+      "texto": "Versiones en color, negativo y monocromo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Organizar carpetas y nombres de archivo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los archivos al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Diseño de identidad visual",
+  "tipo": "grafico",
+  "parametros": [],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar Briefing",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": false
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Investigación y referencias",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing",
+      "genera_documento": false
+     },
+     {
+      "texto": "Análisis del sector y la competencia",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir público, valores y posicionamiento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Buscar referencias visuales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el enfoque creativo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mood board",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Bocetos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 300,
+    "subtareas": [
+     {
+      "texto": "Bocetos de concepto a mano",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de paletas de color",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de imagen (símbolo, iconografía)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Selección de las mejores ideas",
+      "genera_documento": false
+     },
+     {
+      "texto": "Digitalizar los bocetos elegidos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 480,
+    "subtareas": [
+     {
+      "texto": "Desarrollo de cada propuesta (una por propuesta)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir la paleta de color",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir las tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mockups de aplicación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Montar el documento de presentación",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Presentación de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Enviar el documento previo al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 240,
+    "subtareas": [
+     {
+      "texto": "Revisión y ajuste",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño final",
+    "tipo_tarea": "Trabajo",
+    "minutos": 840,
+    "subtareas": [
+     {
+      "texto": "Identidad principal",
+      "genera_documento": false
+     },
+     {
+      "texto": "Identidad secundaria",
+      "genera_documento": false
+     },
+     {
+      "texto": "Versiones negativo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Fondos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tarjeta de visita",
+      "genera_documento": false
+     },
+     {
+      "texto": "Hoja y sobre de carta",
+      "genera_documento": false
+     },
+     {
+      "texto": "Firma de correo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Perfiles de redes sociales (avatar y portada)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Otras aplicaciones del presupuesto (cartelería, rotulación…)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mockups finales",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación del manual de marca",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Estructura y portada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Logotipo: construcción, versiones y zona de seguridad",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tamaños mínimos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Paleta de color (HEX, RGB, CMYK, Pantone)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aplicaciones y usos correctos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Usos incorrectos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Maquetación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportar el PDF del manual",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación y entrega de archivos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Exportación SVG / vectorial",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación PNG (con y sin fondo)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación JPEG",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación PDF",
+      "genera_documento": false
+     },
+     {
+      "texto": "Versiones en color, negativo y monocromo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Organizar carpetas y nombres de archivo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los archivos al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Diseño de identidad gráfica sin logo",
+  "tipo": "grafico",
+  "parametros": [],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar Briefing",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": false
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Investigación y referencias",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing",
+      "genera_documento": false
+     },
+     {
+      "texto": "Análisis del sector y la competencia",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir público, valores y posicionamiento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Buscar referencias visuales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el enfoque creativo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mood board",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 480,
+    "subtareas": [
+     {
+      "texto": "Desarrollo de la propuesta",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir la paleta de color",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir las tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mockups de aplicación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Montar el documento de presentación",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Presentación de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Revisión y ajuste",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Aplicaciones / papelería",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Tarjeta de visita",
+      "genera_documento": false
+     },
+     {
+      "texto": "Hoja y sobre de carta",
+      "genera_documento": false
+     },
+     {
+      "texto": "Firma de correo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Perfiles de redes sociales (avatar y portada)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Otras aplicaciones del presupuesto (cartelería, rotulación…)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mockups finales",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación del manual de marca",
+    "tipo_tarea": "Trabajo",
+    "minutos": 270,
+    "subtareas": [
+     {
+      "texto": "Estructura y portada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Logotipo: versiones y zona de seguridad",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tamaños mínimos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Paleta de color (HEX, RGB, CMYK, Pantone)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aplicaciones y usos correctos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Usos incorrectos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Maquetación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportar el PDF del manual",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación y entrega de archivos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Exportación PNG (con y sin fondo)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación JPEG",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación PDF",
+      "genera_documento": false
+     },
+     {
+      "texto": "Organizar carpetas y nombres de archivo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los archivos al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Diseño de etiquetas",
+  "tipo": "grafico",
+  "parametros": [],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Enviar Briefing",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Investigación y referencias",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing",
+      "genera_documento": false
+     },
+     {
+      "texto": "Comprobar los requisitos de etiquetado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Análisis del sector y la competencia",
+      "genera_documento": false
+     },
+     {
+      "texto": "Buscar referencias visuales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el enfoque creativo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mood board",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Bocetos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Bocetos de concepto a mano",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de tipografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exploración de paletas de color",
+      "genera_documento": false
+     },
+     {
+      "texto": "Selección de las mejores ideas",
+      "genera_documento": false
+     },
+     {
+      "texto": "Digitalizar los bocetos elegidos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 240,
+    "subtareas": [
+     {
+      "texto": "Desarrollo de la propuesta",
+      "genera_documento": false
+     },
+     {
+      "texto": "Comprobar medidas, formato y troquel con la imprenta",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mockups de la etiqueta en el envase",
+      "genera_documento": false
+     },
+     {
+      "texto": "Montar el documento de presentación",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Presentación de propuestas",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Revisión y ajuste",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación y entrega de archivos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "PDF para imprenta (sangrado, marcas de corte y perfil de color)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportación PDF y PNG de previsualización",
+      "genera_documento": false
+     },
+     {
+      "texto": "Organizar carpetas y nombres de archivo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los archivos al cliente y a la imprenta",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Web de X páginas",
+  "tipo": "web",
+  "parametros": [
+   {
+    "clave": "paginas",
+    "etiqueta": "Páginas interiores",
+    "unidad": "páginas",
+    "valor": 5
+   }
+  ],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar el cuestionario previo",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación de estructura",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing y los objetivos de la web",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el mapa del sitio",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el objetivo de cada página",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir la navegación (menú y pie)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente para revisar la estructura",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación de la estructura",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación de textos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Recibir textos e imágenes del cliente (si los aporta)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Redactar los textos de la home",
+      "genera_documento": false
+     },
+     {
+      "texto": "Redactar los textos de cada página interior (una por página)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir textos de Páginas legales (aviso legal, privacidad y cookies)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión y corrección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los textos al cliente para aprobar",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "paginas",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 1,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "SEO técnico",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Palabras clave principales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Títulos y encabezados",
+      "genera_documento": false
+     },
+     {
+      "texto": "Metatítulos y metadescripciones",
+      "genera_documento": false
+     },
+     {
+      "texto": "URLs amigables",
+      "genera_documento": false
+     },
+     {
+      "texto": "Imágenes (peso, formato y texto alternativo)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enlaces internos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Sitemap y robots",
+      "genera_documento": false
+     },
+     {
+      "texto": "Velocidad y rendimiento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Alta en Google Search Console y analítica",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Wireframes",
+    "tipo_tarea": "Trabajo",
+    "minutos": 480,
+    "subtareas": [
+     {
+      "texto": "Wireframe de la home",
+      "genera_documento": false
+     },
+     {
+      "texto": "Wireframe de cada página interior",
+      "genera_documento": false
+     },
+     {
+      "texto": "Wireframe de menú y pie",
+      "genera_documento": false
+     },
+     {
+      "texto": "Flujo de navegación y llamadas a la acción",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión interna",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño de la home",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Estilo visual (moodboard, si no hay manual de marca)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tipografías y colores",
+      "genera_documento": false
+     },
+     {
+      "texto": "Componentes (botones, formularios, tarjetas)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Cabecera y menú",
+      "genera_documento": false
+     },
+     {
+      "texto": "Secciones",
+      "genera_documento": false
+     },
+     {
+      "texto": "Selección y tratamiento de imágenes",
+      "genera_documento": false
+     },
+     {
+      "texto": "Pie de página",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Páginas interiores",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Diseño de la maqueta",
+      "genera_documento": false
+     },
+     {
+      "texto": "Contenido e imágenes",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión interna",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "paginas",
+    "minutos_por_bloque": 180,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 0,
+    "una_por_unidad": true,
+    "nombre_unidad": "Página interior"
+   },
+   {
+    "nombre": "Presentación del diseño",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Enviar el documento previo al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 240,
+    "subtareas": [
+     {
+      "texto": "Revisión y ajuste",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Versión móvil",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Adaptar cada página a móvil (una por página)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Menú móvil",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión en distintos tamaños de pantalla",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "paginas",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 1,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Preparación y entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Documento de entrega",
+      "genera_documento": true
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "One page",
+  "tipo": "web",
+  "parametros": [],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar el cuestionario previo",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación de estructura",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing y los objetivos de la web",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el mapa del sitio",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir la navegación (menú y pie)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente para revisar la estructura",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación de la estructura",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación de textos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Recibir textos e imágenes del cliente (si los aporta)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Redactar los textos de cada sección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Páginas legales (aviso legal, privacidad y cookies)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión y corrección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los textos al cliente para aprobar",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "SEO técnico",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Palabras clave principales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Títulos y encabezados",
+      "genera_documento": false
+     },
+     {
+      "texto": "Metatítulo y metadescripción",
+      "genera_documento": false
+     },
+     {
+      "texto": "Imágenes (peso, formato y texto alternativo)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Velocidad y rendimiento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Alta en Google Search Console y analítica",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Wireframes",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Wireframe de la página completa",
+      "genera_documento": false
+     },
+     {
+      "texto": "Flujo de navegación y llamadas a la acción",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión interna",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el wireframe al cliente para aprobar",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño de la página",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Estilo visual (moodboard, si no hay manual de marca)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tipografías y colores",
+      "genera_documento": false
+     },
+     {
+      "texto": "Componentes (botones, formularios, tarjetas)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Cabecera y menú",
+      "genera_documento": false
+     },
+     {
+      "texto": "Secciones",
+      "genera_documento": false
+     },
+     {
+      "texto": "Selección y tratamiento de imágenes",
+      "genera_documento": false
+     },
+     {
+      "texto": "Pie de página",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Presentación del diseño",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Enviar el documento previo al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Revisión y ajuste",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Versión móvil",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Adaptar la página a móvil",
+      "genera_documento": false
+     },
+     {
+      "texto": "Menú móvil",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión en distintos tamaños de pantalla",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación y entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Documento de entrega",
+      "genera_documento": true
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Landing page",
+  "tipo": "web",
+  "parametros": [],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar el cuestionario previo",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación de estructura y textos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing y los objetivos de la web",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir textos e imágenes del cliente (si los aporta)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Redactar los textos de cada sección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Textos del formulario y de la llamada a la acción",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente para revisar la estructura y los textos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión y corrección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación de la estructura y los textos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "SEO técnico",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Palabras clave principales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Títulos y encabezados",
+      "genera_documento": false
+     },
+     {
+      "texto": "Metatítulo y metadescripción",
+      "genera_documento": false
+     },
+     {
+      "texto": "Imágenes (peso, formato y texto alternativo)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Velocidad y rendimiento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Alta en Google Search Console y analítica",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño de la página",
+    "tipo_tarea": "Trabajo",
+    "minutos": 300,
+    "subtareas": [
+     {
+      "texto": "Estilo visual (moodboard, si no hay manual de marca)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tipografías y colores",
+      "genera_documento": false
+     },
+     {
+      "texto": "Secciones",
+      "genera_documento": false
+     },
+     {
+      "texto": "Selección y tratamiento de imágenes",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Presentación del diseño",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Revisión y ajuste",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Versión móvil",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Adaptar la página a móvil",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión en distintos tamaños de pantalla",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación y entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Documento de entrega",
+      "genera_documento": true
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Ecommerce",
+  "tipo": "web",
+  "parametros": [
+   {
+    "clave": "paginas",
+    "etiqueta": "Páginas interiores",
+    "unidad": "páginas",
+    "valor": 5
+   }
+  ],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar el cuestionario previo",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el briefing relleno",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación de estructura",
+    "tipo_tarea": "Trabajo",
+    "minutos": 300,
+    "subtareas": [
+     {
+      "texto": "Revisar el briefing y los objetivos de la web",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir el mapa del sitio",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir categorías y organización del catálogo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir la navegación (menú y pie)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir forma de cobro",
+      "genera_documento": false
+     },
+     {
+      "texto": "Definir envios",
+      "genera_documento": false
+     },
+     {
+      "texto": "Reunión cliente para revisar la estructura",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación de la estructura",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Creación de textos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Recibir textos e imágenes del cliente (si los aporta)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir las cualidades de los productos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Redactar los textos de la home",
+      "genera_documento": false
+     },
+     {
+      "texto": "Redactar los textos de cada página interior (una por página)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Páginas legales (aviso legal, privacidad, cookies, condiciones de compra)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión y corrección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los textos al cliente para aprobar",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "paginas",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 1,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "SEO técnico",
+    "tipo_tarea": "Trabajo",
+    "minutos": 240,
+    "subtareas": [
+     {
+      "texto": "Palabras clave principales",
+      "genera_documento": false
+     },
+     {
+      "texto": "Títulos y encabezados",
+      "genera_documento": false
+     },
+     {
+      "texto": "Metatítulos y metadescripciones",
+      "genera_documento": false
+     },
+     {
+      "texto": "URLs amigables",
+      "genera_documento": false
+     },
+     {
+      "texto": "Imágenes (peso, formato y texto alternativo)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enlaces internos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Sitemap y robots",
+      "genera_documento": false
+     },
+     {
+      "texto": "Velocidad y rendimiento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Alta en Google Search Console y analítica",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Wireframes",
+    "tipo_tarea": "Trabajo",
+    "minutos": 360,
+    "subtareas": [
+     {
+      "texto": "Wireframe de la home",
+      "genera_documento": false
+     },
+     {
+      "texto": "Wireframe de cada página interior",
+      "genera_documento": false
+     },
+     {
+      "texto": "Wireframe de menú y pie",
+      "genera_documento": false
+     },
+     {
+      "texto": "Flujo de navegación y llamadas a la acción",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión interna",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar los wireframes al cliente para aprobar",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Diseño",
+    "tipo_tarea": "Trabajo",
+    "minutos": 420,
+    "subtareas": [
+     {
+      "texto": "Estilo visual (moodboard, si no hay manual de marca)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Tipografías y colores",
+      "genera_documento": false
+     },
+     {
+      "texto": "Componentes (botones, formularios, tarjetas de producto)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Cabecera y menú",
+      "genera_documento": false
+     },
+     {
+      "texto": "Secciones",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Páginas interiores",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Diseño de la maqueta",
+      "genera_documento": false
+     },
+     {
+      "texto": "Contenido e imágenes",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión interna",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "paginas",
+    "minutos_por_bloque": 180,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 0,
+    "una_por_unidad": true,
+    "nombre_unidad": "Página interior"
+   },
+   {
+    "nombre": "Plantillas de tienda",
+    "tipo_tarea": "Trabajo",
+    "minutos": 480,
+    "subtareas": [
+     {
+      "texto": "Ficha de producto",
+      "genera_documento": false
+     },
+     {
+      "texto": "Carrito",
+      "genera_documento": false
+     },
+     {
+      "texto": "Pago (checkout)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión interna",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Ficha, carrito y pago"
+   },
+   {
+    "nombre": "Presentación del diseño",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Agendar la videollamada",
+      "genera_documento": false
+     },
+     {
+      "texto": "Videollamada de presentación",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recoger el feedback del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen del feedback por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 300,
+    "subtareas": [
+     {
+      "texto": "Revisión y ajustes",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final del cliente por escrito",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Versión móvil",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Adaptar cada página a móvil (una por página)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Adaptar las plantillas de tienda a móvil",
+      "genera_documento": false
+     },
+     {
+      "texto": "Menú móvil",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión en distintos tamaños de pantalla",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "paginas",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 4,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Preparación y entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Documento de entrega",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Fotografía de producto",
+  "tipo": "foto",
+  "parametros": [
+   {
+    "clave": "fotos",
+    "etiqueta": "Fotos",
+    "unidad": "fotos",
+    "valor": 3
+   }
+  ],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Guion de fotos (lista de tomas)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Lista de material y accesorios",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir los productos del cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Confirmar logística y horario con el cliente",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Sesión de fotos",
+    "tipo_tarea": "Fecha fija",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Montaje de equipo y fondo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Sesión de fotos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Copia de seguridad de las fotos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recogida y devolución de productos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Selección de fotos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Importar y ordenar",
+      "genera_documento": false
+     },
+     {
+      "texto": "Preselección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar la selección al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir la elección del cliente",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Retoque",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Edición de las fotografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportar formatos (web y alta calidad)",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "fotos",
+    "minutos_por_bloque": 30,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Organizar y nombrar los archivos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Fotografía publicitaria",
+  "tipo": "foto",
+  "parametros": [
+   {
+    "clave": "fotos",
+    "etiqueta": "Fotos",
+    "unidad": "fotos",
+    "valor": 2
+   }
+  ],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 90,
+    "subtareas": [
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar el resumen de la reunión",
+      "genera_documento": true
+     },
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura del primer pago",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro del primer pago",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Moodboard y concepto de la foto",
+      "genera_documento": false
+     },
+     {
+      "texto": "Guion y boceto de la composición",
+      "genera_documento": false
+     },
+     {
+      "texto": "Lista de material, atrezzo y accesorios",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir los productos del cliente",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "fotos",
+    "minutos_por_bloque": 240,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Sesión de fotos",
+    "tipo_tarea": "Fecha fija",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Montaje de equipo y escenografía",
+      "genera_documento": false
+     },
+     {
+      "texto": "Sesión de fotos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Copia de seguridad de las fotos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recogida y devolución de productos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "fotos",
+    "minutos_por_bloque": 120,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Selección de fotos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Importar y ordenar",
+      "genera_documento": false
+     },
+     {
+      "texto": "Preselección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar la selección al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir la elección del cliente",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "fotos",
+    "minutos_por_bloque": 30,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Retoque",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Edición de las fotografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportar formatos (web y alta calidad)",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "fotos",
+    "minutos_por_bloque": 180,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Organizar y nombrar los archivos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Fotografía corporativa",
+  "tipo": "foto",
+  "parametros": [
+   {
+    "clave": "fotos",
+    "etiqueta": "Fotos",
+    "unidad": "fotos",
+    "valor": 5
+   }
+  ],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial / brief",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Reunión inicial con el cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar contrato",
+      "genera_documento": true
+     },
+     {
+      "texto": "Recibir el contrato firmado",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Preparación",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Moodboard y referencias",
+      "genera_documento": false
+     },
+     {
+      "texto": "Guion de fotos (lista de tomas)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Lista de material",
+      "genera_documento": false
+     },
+     {
+      "texto": "Confirmar logística y horario con el cliente",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Sesión de fotos",
+    "tipo_tarea": "Fecha fija",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Montaje de equipo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Sesión de fotos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Copia de seguridad de las fotos",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Selección de fotos",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Importar y ordenar",
+      "genera_documento": false
+     },
+     {
+      "texto": "Preselección",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar la selección al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Recibir la elección del cliente",
+      "genera_documento": false
+     }
+    ],
+    "nota": null
+   },
+   {
+    "nombre": "Retoque",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Edición de las fotografías",
+      "genera_documento": false
+     },
+     {
+      "texto": "Exportar formatos (web y alta calidad)",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "fotos",
+    "minutos_por_bloque": 30,
+    "unidades_por_bloque": 1,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Organizar y nombrar los archivos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Enviar al cliente",
+      "genera_documento": false
+     },
+     {
+      "texto": "Emitir la factura final",
+      "genera_documento": true
+     },
+     {
+      "texto": "Confirmar el cobro final",
+      "genera_documento": true
+     }
+    ],
+    "nota": null
+   }
+  ]
+ },
+ {
+  "nombre": "Vídeo publicitario",
+  "tipo": "video",
+  "parametros": [
+   {
+    "clave": "segundos",
+    "etiqueta": "Duración final del vídeo",
+    "unidad": "segundos",
+    "valor": 60
+   }
+  ],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Objetivo del anuncio y público",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mensaje, tono y referencias",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Guion y storyboard",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Guion",
+      "genera_documento": false
+     },
+     {
+      "texto": "Storyboard o lista de planos",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Planificación del rodaje",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Localización y permisos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Material y equipo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Plan de rodaje",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Grabación",
+    "tipo_tarea": "Fecha fija",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Montaje de equipo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Grabación de planos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Copia de seguridad del material",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 30,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Edición",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Selección de planos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Corte y ritmo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Color",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Montaje",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Ensamblado de la secuencia",
+      "genera_documento": false
+     },
+     {
+      "texto": "Música y rótulos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Gráficos y transiciones",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Audio",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Limpieza de voz y sonido directo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mezcla de música y efectos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Nivelado final",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas aproximadas",
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Presentación al cliente",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Enviar versión para revisión",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Revisión 1",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión 2",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisiones adicionales (fuera de presupuesto)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Exportar formatos (web, redes)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Entregar archivos finales",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   }
+  ]
+ },
+ {
+  "nombre": "Vídeo resumen de evento",
+  "tipo": "video",
+  "parametros": [
+   {
+    "clave": "segundos",
+    "etiqueta": "Duración final del vídeo",
+    "unidad": "segundos",
+    "valor": 60
+   },
+   {
+    "clave": "evento",
+    "etiqueta": "Duración del evento",
+    "unidad": "minutos",
+    "valor": 240
+   }
+  ],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Objetivo del resumen y dónde se usará",
+      "genera_documento": false
+     },
+     {
+      "texto": "Programa del evento",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Preparación del evento",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Horarios, accesos y permisos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Momentos clave a grabar",
+      "genera_documento": false
+     },
+     {
+      "texto": "Material y equipo",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Grabación",
+    "tipo_tarea": "Fecha fija",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Montaje de equipo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Grabación del evento",
+      "genera_documento": false
+     },
+     {
+      "texto": "Copia de seguridad del material",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "evento",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 60,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Edición",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Selección de planos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Corte y ritmo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Color",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Montaje",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Ensamblado de la secuencia",
+      "genera_documento": false
+     },
+     {
+      "texto": "Música y rótulos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Gráficos y transiciones",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Audio",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Limpieza de voz y sonido directo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mezcla de música y efectos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Nivelado final",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas aproximadas",
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Presentación al cliente",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Enviar versión para revisión",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Revisión 1",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión 2",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisiones adicionales (fuera de presupuesto)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Exportar formatos (web, redes)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Entregar archivos finales",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   }
+  ]
+ },
+ {
+  "nombre": "Vídeo corporativo",
+  "tipo": "video",
+  "parametros": [
+   {
+    "clave": "segundos",
+    "etiqueta": "Duración final del vídeo",
+    "unidad": "segundos",
+    "valor": 60
+   }
+  ],
+  "tareas": [
+   {
+    "nombre": "Reunión inicial",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Qué es la empresa y qué se quiere contar",
+      "genera_documento": false
+     },
+     {
+      "texto": "Público, tono y referencias",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Guion y preguntas de entrevista",
+    "tipo_tarea": "Trabajo",
+    "minutos": 180,
+    "subtareas": [
+     {
+      "texto": "Guion",
+      "genera_documento": false
+     },
+     {
+      "texto": "Preguntas para las entrevistas",
+      "genera_documento": false
+     },
+     {
+      "texto": "Lista de planos de recurso",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Planificación del rodaje",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Localización y permisos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Personas a entrevistar y horarios",
+      "genera_documento": false
+     },
+     {
+      "texto": "Material y equipo",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Grabación",
+    "tipo_tarea": "Fecha fija",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Montaje de equipo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Entrevistas y planos de recurso",
+      "genera_documento": false
+     },
+     {
+      "texto": "Copia de seguridad del material",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Edición",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Selección de planos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Corte y ritmo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Color",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Montaje",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Ensamblado de la secuencia",
+      "genera_documento": false
+     },
+     {
+      "texto": "Música y rótulos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Gráficos y transiciones",
+      "genera_documento": false
+     }
+    ],
+    "nota": null,
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Audio",
+    "tipo_tarea": "Trabajo",
+    "minutos": 0,
+    "subtareas": [
+     {
+      "texto": "Limpieza de voz y sonido directo",
+      "genera_documento": false
+     },
+     {
+      "texto": "Mezcla de música y efectos",
+      "genera_documento": false
+     },
+     {
+      "texto": "Nivelado final",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas aproximadas",
+    "parametro": "segundos",
+    "minutos_por_bloque": 60,
+    "unidades_por_bloque": 20,
+    "unidades_extra": 0,
+    "una_por_unidad": false,
+    "nombre_unidad": null
+   },
+   {
+    "nombre": "Presentación al cliente",
+    "tipo_tarea": "Trabajo",
+    "minutos": 30,
+    "subtareas": [
+     {
+      "texto": "Enviar versión para revisión",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Ajustes tras revisión",
+    "tipo_tarea": "Trabajo",
+    "minutos": 120,
+    "subtareas": [
+     {
+      "texto": "Revisión 1",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisión 2",
+      "genera_documento": false
+     },
+     {
+      "texto": "Revisiones adicionales (fuera de presupuesto)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Aprobación final por escrito",
+      "genera_documento": true
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   },
+   {
+    "nombre": "Entrega",
+    "tipo_tarea": "Trabajo",
+    "minutos": 60,
+    "subtareas": [
+     {
+      "texto": "Exportar formatos (web, redes)",
+      "genera_documento": false
+     },
+     {
+      "texto": "Entregar archivos finales",
+      "genera_documento": false
+     }
+    ],
+    "nota": "Horas estimadas, por ajustar"
+   }
+  ]
+ }
+]
