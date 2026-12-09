@@ -89,6 +89,20 @@ Pruebas de la lógica (usan otra base de datos, que se vacía):
 PLANNER_CONFIG=$PWD/config.test.php php tests/pruebas.php
 ```
 
+## Pruebas en GitHub (Actions)
+
+Cada vez que se sube algo a GitHub se lanza el flujo **Pruebas** (`.github/workflows/main.yml`). También se puede lanzar a mano: pestaña **Actions** → **Pruebas** → **Run workflow**.
+
+- **Pruebas (PHP 8.1 y 8.3)**: revisa la sintaxis y pasa las pruebas automáticas contra una base de datos MariaDB vacía.
+- **Prueba de humo**: instala la app desde cero, entra, abre las páginas principales, crea un cliente, una plantilla, un presupuesto y una propuesta, y descarga sus PDF. Falla si alguna página da error o si PHP apunta algún error.
+- **Paquete para instalar**: si todo lo anterior pasa, deja un zip con la app (sin pruebas) listo para subir al hosting o instalar en el ordenador.
+
+Los resultados se descargan desde la ejecución, abajo, en **Artifacts**: `pdf-de-prueba` (los PDF para revisarlos) y `planner-<versión>` (el zip para instalar). GitHub los guarda 14 y 30 días. La prueba de humo también se puede lanzar en local con la app arrancada y una base de datos vacía:
+
+```bash
+BASE=http://127.0.0.1:8080 SALIDA=./pdf-de-prueba bash tests/humo.sh
+```
+
 ## Estructura
 
 ```
