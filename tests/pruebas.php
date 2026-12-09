@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -114,6 +114,76 @@ insertar('subtareas', ['tarea_id' => $tl, 'texto' => 'Ana', 'minutos' => 5, 'ord
 insertar('subtareas', ['tarea_id' => $tl, 'texto' => 'Luis', 'minutos' => 10, 'orden' => 2]);
 recalcular_llamadas($tl);
 comprobar('suma de llamadas', (int) valor('SELECT minutos_estimados FROM tareas WHERE id = ?', [$tl]), 15);
+
+
+echo "iCal\n";
+$ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a1\r\nDTSTART;TZID=Europe/Madrid:20261214T100000\r\nDTEND;TZID=Europe/Madrid:20261214T113000\r\nSUMMARY:Reunión\\, equipo\r\nEND:VEVENT\r\n"
+    . "BEGIN:VEVENT\r\nUID:a2\r\nDTSTART:20261215T080000Z\r\nDTEND:20261215T090000Z\r\nSUMMARY:UTC\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nEND:VALARM\r\nEND:VEVENT\r\n"
+    . "BEGIN:VEVENT\r\nUID:a3\r\nDTSTART;VALUE=DATE:20261216\r\nDTEND;VALUE=DATE:20261217\r\nSUMMARY:Todo el día\r\nEND:VEVENT\r\n"
+    . "BEGIN:VEVENT\r\nUID:r1\r\nDTSTART;TZID=Europe/Madrid:20261201T090000\r\nDTEND;TZID=Europe/Madrid:20261201T091500\r\nRRULE:FREQ=WEEKLY;BYDAY=TU,TH;COUNT=6\r\nEXDATE;TZID=Europe/Madrid:20261208T090000\r\nSUMMARY:Daily\r\nEND:VEVENT\r\n"
+    . "BEGIN:VEVENT\r\nUID:r1\r\nRECURRENCE-ID;TZID=Europe/Madrid:20261210T090000\r\nDTSTART;TZID=Europe/Madrid:20261210T120000\r\nDTEND;TZID=Europe/Madrid:20261210T121500\r\nSUMMARY:Daily movido\r\nEND:VEVENT\r\n"
+    . "BEGIN:VEVENT\r\nUID:m1\r\nDTSTART;TZID=Europe/Madrid:20260105T160000\r\nDURATION:PT1H\r\nRRULE:FREQ=MONTHLY;BYDAY=-1FR\r\nTRANSP:TRANSPARENT\r\nSUMMARY:Último viernes\r\nEND:VEVENT\r\n"
+    . "BEGIN:VEVENT\r\nUID:c1\r\nDTSTART:20261214T120000Z\r\nDTEND:20261214T130000Z\r\nSTATUS:CANCELLED\r\nSUMMARY:Cancelado\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+$ev = ics_eventos($ics, new DateTimeImmutable('2026-12-01'), new DateTimeImmutable('2027-01-31'));
+$ver = array_map(fn ($e) => $e['inicio']->format('m-d H:i') . ' ' . $e['titulo'] . ($e['ocupa'] ? '' : ' (libre)'), $ev);
+comprobar('eventos iCal', $ver, [
+    '12-01 09:00 Daily', '12-03 09:00 Daily', '12-10 12:00 Daily movido', '12-14 10:00 Reunión, equipo', '12-15 09:00 UTC',
+    '12-15 09:00 Daily', '12-16 00:00 Todo el día (libre)', '12-17 09:00 Daily', '12-25 16:00 Último viernes (libre)', '01-29 16:00 Último viernes (libre)',
+]);
+comprobar('duración PT1H30M', ics_duracion('PT1H30M'), 5400);
+comprobar('URL de Google válida', gcal_url_valida('https://calendar.google.com/calendar/ical/x%40y.com/private-abc/basic.ics'), true);
+comprobar('URL ajena rechazada', gcal_url_valida('https://ejemplo.com/calendar/ical/a/basic.ics'), false);
+comprobar('URL http rechazada', gcal_url_valida('http://calendar.google.com/calendar/ical/a/basic.ics'), false);
+
+echo "Plan\n";
+// Lunes 14/12/2026 a las 9:00. Horario de serie: L-J 9-14:30 y 16-19 (8,5 h), V 9:30-14:30.
+$lunes = new DateTimeImmutable('2026-12-14 09:00');
+guardar_ajuste('margen_diario', '0');
+$t = fn (int $id, int $min, array $extra = []) => array_merge(['id' => $id, 'proyecto_id' => 1, 'nombre' => "T$id", 'estado' => 'por_hacer', 'prioridad' => 'normal',
+    'minutos_estimados' => $min, 'restantes' => $min, 'fecha' => null, 'hora' => null, 'orden' => $id, 'no_partir' => 0, 'fecha_entrega' => null, 'fecha_inicio' => null], $extra);
+consulta('DELETE FROM eventos_calendario');
+$p = plan_calcular([], $lunes, [$t(1, 600)]);
+comprobar('tarea larga sigue al día siguiente', [$p['tareas'][1]['primero'], $p['tareas'][1]['ultimo'], $p['tareas'][1]['fin']], ['2026-12-14', '2026-12-15', '2026-12-15 10:30']);
+$p = plan_calcular([], $lunes, [$t(1, 480), $t(2, 120, ['no_partir' => 1])]);
+comprobar('«no partir» espera a un día donde quepa', $p['tareas'][2]['primero'] . ' ' . $p['tareas'][2]['ultimo'], '2026-12-15 2026-12-15');
+$p = plan_calcular([], $lunes, [$t(1, 60), $t(2, 60, ['fecha_entrega' => '2026-12-20']), $t(3, 30, ['prioridad' => 'urgente'])]);
+comprobar('orden: urgente, entrega, resto', array_column($p['dias']['2026-12-14']['bloques'], 'tarea_id'), [3, 2, 1]);
+$p = plan_calcular([], $lunes, [$t(1, 60), $t(2, 60, ['fecha' => '2026-12-16'])]);
+comprobar('tarea con fecha va a su día', $p['tareas'][2]['primero'], '2026-12-16');
+$p = plan_calcular([], $lunes, [$t(1, 120), $t(2, 60, ['fecha' => '2026-12-14', 'hora' => '10:00:00'])]);
+comprobar('tarea a su hora y el resto alrededor', array_map(fn ($b) => $b['tarea_id'] . '@' . hora_de_minutos($b['ini']), $p['dias']['2026-12-14']['bloques']), ['1@9:00', '2@10:00', '1@11:00']);
+$p = plan_calcular([], $lunes, [$t(1, 60, ['fecha' => '2026-12-10'])]);
+comprobar('atrasada pasa a hoy', $p['tareas'][1]['primero'], '2026-12-14');
+$p = plan_calcular([], $lunes, [$t(1, 60, ['fecha_inicio' => '2026-12-17'])]);
+comprobar('no empieza antes del inicio del proyecto', $p['tareas'][1]['primero'], '2026-12-17');
+$p = plan_calcular([], new DateTimeImmutable('2026-12-18 09:00'), [$t(1, 60)]);
+comprobar('viernes 18 empieza a las 9:30', hora_de_minutos($p['dias']['2026-12-18']['bloques'][0]['ini']), '9:30');
+$p = plan_calcular([], new DateTimeImmutable('2026-12-24 18:50'), [$t(1, 30)]);
+comprobar('aprovecha los 10 min y salta Navidad y el fin de semana', [$p['tareas'][1]['primero'], $p['tareas'][1]['fin']], ['2026-12-24', '2026-12-28 9:20']);
+guardar_ajuste('margen_diario', '20');
+$p = plan_calcular([], $lunes, [$t(1, 510)]);
+comprobar('margen del 20 % (8,5 h → 6 h 50 min de tareas)', $p['dias']['2026-12-14']['tareas'], 410);
+insertar('eventos_calendario', ['uid' => 'x', 'titulo' => 'Reunión', 'inicio' => '2026-12-14 10:00:00', 'fin' => '2026-12-14 11:00:00', 'todo_el_dia' => 0, 'ocupa' => 1]);
+guardar_ajuste('margen_diario', '0');
+$p = plan_calcular([], $lunes, [$t(1, 120)]);
+comprobar('evento de Google parte la tarea', array_map(fn ($b) => hora_de_minutos($b['ini']) . '-' . hora_de_minutos($b['fin']), $p['dias']['2026-12-14']['bloques']), ['9:00-10:00', '11:00-12:00']);
+comprobar('libre hasta el martes', minutos_libres_hasta('2026-12-15', $lunes), 510 - 60 + 510);
+comprobar('semáforo verde', semaforo(300, '2026-12-15', $lunes)['color'], 'verde');
+comprobar('semáforo amarillo', semaforo(900, '2026-12-15', $lunes)['color'], 'amarillo');
+comprobar('semáforo rojo', semaforo(1000, '2026-12-15', $lunes)['color'], 'rojo');
+comprobar('semáforo con la fecha pasada', semaforo(60, '2026-12-11', $lunes)['color'], 'rojo');
+consulta('DELETE FROM eventos_calendario');
+guardar_ajuste('margen_diario', '15');
+
+echo "Cronómetro\n";
+$tc = insertar('tareas', ['proyecto_id' => $proy, 'nombre' => 'Crono', 'tipo_tarea_id' => (int) valor('SELECT id FROM tipos_tarea LIMIT 1'), 'minutos_estimados' => 60, 'estado' => 'en_curso', 'creada' => date('Y-m-d H:i:s')]);
+insertar('registros_tiempo', ['tarea_id' => $tc, 'inicio' => date('Y-m-d H:i:s', time() - 1500), 'fin' => date('Y-m-d H:i:s', time() - 900)]);
+empezar_cronometro($tc);
+comprobar('un solo registro abierto', (int) valor('SELECT COUNT(*) FROM registros_tiempo WHERE fin IS NULL'), 1);
+comprobar('minutos reales', minutos_reales([$tc])[$tc], 10);
+comprobar('restantes redondeados a 5', minutos_restantes(60, 12), 50);
+parar_cronometro();
+comprobar('cronómetro parado', (int) valor('SELECT COUNT(*) FROM registros_tiempo WHERE fin IS NULL'), 0);
 
 echo "Orden\n";
 $ids = array_map('intval', array_column(filas('SELECT id FROM tipos_tarea ORDER BY orden'), 'id'));

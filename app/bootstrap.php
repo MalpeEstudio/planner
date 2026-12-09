@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const RAIZ = __DIR__ . '/..';
-const VERSION_APP = '0.2.0';
+const VERSION_APP = '0.3.0';
 
 $archivoConfig = getenv('PLANNER_CONFIG') ?: RAIZ . '/config.php';
 if (!is_file($archivoConfig)) {
@@ -34,6 +34,9 @@ require __DIR__ . '/migraciones.php';
 require __DIR__ . '/iconos.php';
 require __DIR__ . '/formularios.php';
 require __DIR__ . '/proyectos.php';
+require __DIR__ . '/tiempo.php';
+require __DIR__ . '/google_calendar.php';
+require __DIR__ . '/planificador.php';
 
 function config(string $clave, mixed $defecto = null): mixed
 {

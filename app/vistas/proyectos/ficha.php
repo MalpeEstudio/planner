@@ -20,6 +20,7 @@ $tiposRecurrencia = $tiposTarea;
   <div>
     <h1><?= e($p['nombre']) ?></h1>
     <p class="subtitulo">
+      <?= semaforo_html(semaforo_proyecto($p)) ?>
       <span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span>
       <?php if ($p['cliente_id']): ?><a href="<?= e(url('/clientes/' . $p['cliente_id'])) ?>"><?= e($p['cliente_nombre']) ?></a> · <?php endif; ?>
       <?= e($p['tipo_nombre']) ?>

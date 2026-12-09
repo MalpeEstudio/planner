@@ -21,6 +21,7 @@
       <a class="tarjeta-proyecto__enlace" href="<?= e(url('/proyectos/' . $p['id'])) ?>">
         <span class="tarjeta-proyecto__cabeza">
           <span class="lista__titulo"><?= e($p['nombre']) ?></span>
+          <?= semaforo_html(semaforo_proyecto($p), '', false) ?>
           <span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span>
         </span>
         <span class="lista__meta"><?= e($p['cliente_nombre'] ?: 'Sin cliente') ?> · <?= e($p['tipo_nombre']) ?></span>

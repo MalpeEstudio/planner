@@ -350,10 +350,19 @@ function proyecto_estado(int $id): void
         aviso('Estado no válido.', 'error');
         redirigir('/proyectos/' . $id);
     }
+    $volver = ruta_volver('/proyectos/' . $id);
     if ($estado === 'terminado' && entrada('confirmado') !== '1') {
         $r = recuento_proyecto($id);
-        vista('proyectos/confirmar_terminar', ['titulo' => 'Terminar proyecto', 'seccion' => 'proyectos', 'p' => $p, 'r' => $r]);
+        vista('proyectos/confirmar_terminar', ['titulo' => 'Terminar proyecto', 'seccion' => 'proyectos', 'p' => $p, 'r' => $r, 'volver' => $volver]);
         return;
+    }
+    if (!(ESTADOS_PROYECTO[$estado]['semaforo'] ?? false)) {
+        // Fuera de producción no hay tarea en curso: se para su cronómetro.
+        $enCurso = valor("SELECT id FROM tareas WHERE proyecto_id = ? AND estado = 'en_curso'", [$id]);
+        if ($enCurso) {
+            consulta('UPDATE registros_tiempo SET fin = GREATEST(inicio, NOW()) WHERE fin IS NULL AND tarea_id = ?', [$enCurso]);
+            consulta("UPDATE tareas SET estado = 'por_hacer' WHERE id = ?", [$enCurso]);
+        }
     }
     actualizar('proyectos', $id, [
         'estado' => $estado,
@@ -362,7 +371,7 @@ function proyecto_estado(int $id): void
         'actualizado' => date('Y-m-d H:i:s'),
     ]);
     aviso('Estado: ' . nombre_estado_proyecto($estado) . '.', $estado === 'terminado' ? 'celebrar' : 'ok');
-    redirigir('/proyectos/' . $id);
+    redirigir($volver);
 }
 
 function proyecto_borrar(int $id): void

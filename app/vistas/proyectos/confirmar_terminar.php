@@ -12,8 +12,9 @@
       <?= campo_csrf() ?>
       <input type="hidden" name="estado" value="terminado">
       <input type="hidden" name="confirmado" value="1">
+      <input type="hidden" name="volver" value="<?= e($volver) ?>">
       <button class="boton boton--principal" type="submit">Sí, terminar el proyecto</button>
     </form>
-    <a class="boton boton--borde" href="<?= e(url('/proyectos/' . $p['id'])) ?>">No, volver</a>
+    <a class="boton boton--borde" href="<?= e(url($volver)) ?>">No, volver</a>
   </div>
 </section>

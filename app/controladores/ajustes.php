@@ -48,6 +48,7 @@ function ajustes_guardar(): void
 
     $enteros = [
         'semaforo_dias_cerca' => [0, 60],
+        'margen_diario' => [0, 50],
         'aviso_tarea_min' => [0, 240],
         'aviso_llamada_min' => [0, 240],
         'aviso_dias_sin_avanzar' => [1, 60],

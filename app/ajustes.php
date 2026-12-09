@@ -14,6 +14,12 @@ const AJUSTES_DEFECTO = [
     'semaforo_amarillo' => '1',
     // Festivos fijos (MM-DD) que no cuentan como laborables. Por defecto, los nacionales de fecha fija.
     'festivos' => '01-01,01-06,05-01,08-15,10-12,11-01,12-06,12-08,12-25',
+    // Plan del día: parte de la jornada que se deja libre para imprevistos y llamadas (%).
+    'margen_diario' => '15',
+    // Google Calendar (solo lectura) por su dirección secreta iCal.
+    'gcal_url' => '',
+    'gcal_actualizado' => '',
+    'gcal_error' => '',
     // Mensajes
     'mensajes_breves' => '1',
     'confeti' => '0',

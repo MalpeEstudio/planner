@@ -56,3 +56,21 @@ function boton_accion(string $ruta, string $texto, string $icono = '', string $c
         . ($icono !== '' ? icono($icono) : '') . ($soloIcono ? '' : '<span>' . e($texto) . '</span>') . '</button></form>';
     return $html;
 }
+
+/**
+ * Semáforo de tres luces (rojo, amarillo, verde). La activa a todo color; el detalle, al pasar
+ * el ratón o al enfocarlo (y siempre para lectores de pantalla).
+ */
+function semaforo_html(?array $s, string $clase = '', bool $enfocable = true): string
+{
+    if (!$s) {
+        return '';
+    }
+    $nombre = ['verde' => 'verde', 'amarillo' => 'amarillo', 'rojo' => 'rojo'][$s['color']];
+    $luces = '';
+    foreach (['rojo', 'amarillo', 'verde'] as $c) {
+        $luces .= '<span class="luz luz--' . $c . ($c === $s['color'] ? ' activa' : '') . '" aria-hidden="true"></span>';
+    }
+    return '<span class="semaforo semaforo--' . $nombre . ($clase ? ' ' . e($clase) : '') . '"' . ($enfocable ? ' tabindex="0"' : '') . '>' . $luces
+        . '<span class="semaforo__texto" role="tooltip"><span class="sr">Semáforo en ' . $nombre . '. </span>' . e($s['texto']) . '</span></span>';
+}

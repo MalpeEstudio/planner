@@ -188,3 +188,10 @@ function ahora(): DateTimeImmutable
 {
     return new DateTimeImmutable('now');
 }
+
+/** Ruta de vuelta enviada en el formulario («volver»), solo si es interna de la app. */
+function ruta_volver(string $defecto): string
+{
+    $v = entrada('volver');
+    return preg_match('#^/(?!/)[a-z0-9/_-]*(\?[a-z0-9=&_%-]*)?(\#[a-z0-9-]+)?$#', $v) ? $v : $defecto;
+}

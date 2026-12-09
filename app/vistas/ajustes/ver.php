@@ -35,6 +35,13 @@ $marcado = fn (string $k) => (valor_anterior('_enviado') ? isset($_SESSION['form
   </section>
 
   <section class="tarjeta">
+    <h2>Plan del día</h2>
+    <div class="rejilla">
+      <?= campo('margen_diario', 'Margen diario para imprevistos (%)', ajuste('margen_diario'), $errores, 'number', 'min="0" max="50"', 'Parte del tiempo libre de cada día que el plan deja sin tareas, al final de la jornada, para llamadas e imprevistos.') ?>
+    </div>
+  </section>
+
+  <section class="tarjeta">
     <h2>Semáforo</h2>
     <p class="ayuda">Razón = trabajo que queda ÷ tiempo libre hasta la entrega. Verde mientras la razón no pase del límite del verde; amarillo hasta el límite del amarillo; rojo por encima.</p>
     <div class="semaforo-ejemplo" aria-hidden="true">
@@ -114,10 +121,46 @@ $marcado = fn (string $k) => (valor_anterior('_enviado') ? isset($_SESSION['form
 
 <section class="tarjeta" id="conexiones">
   <h2>Conexiones</h2>
-  <ul class="lista">
-    <li class="lista__fila"><span class="lista__titulo">Google Calendar (solo lectura)</span><span class="estado estado--apagado">Desconectado</span><span class="lista__meta">Llega en la fase 3.</span></li>
-    <li class="lista__fila"><span class="lista__titulo">Correo del resumen semanal</span><span class="estado estado--apagado">Desconectado</span><span class="lista__meta">Llega en la fase de Avisos y PWA.</span></li>
-  </ul>
+  <h3>Google Calendar (solo lectura)</h3>
+  <?php $gUrl = ajuste('gcal_url'); $gErr = ajuste('gcal_error'); $gAct = ajuste('gcal_actualizado'); ?>
+  <div class="conexion">
+    <?php if ($gUrl === ''): ?>
+      <span class="conexion__estado">Desconectado</span>
+    <?php elseif ($gErr !== ''): ?>
+      <span class="conexion__estado conexion__estado--error">Conectado, con error</span>
+    <?php else: ?>
+      <span class="conexion__estado conexion__estado--si">Conectado</span>
+    <?php endif; ?>
+    <?php if ($gUrl !== ''): ?>
+      <span class="ayuda"><?= $gAct ? 'Última lectura: ' . e(fecha($gAct)) . ' a las ' . e(hora(substr($gAct, 11, 5))) . '.' : 'Aún no se ha leído.' ?> Se vuelve a leer cada 15 minutos al usar la app.</span>
+    <?php endif; ?>
+  </div>
+  <?php if ($gErr !== ''): ?><p class="error">No se pudo leer: <?= e($gErr) ?> Mientras tanto se usan los últimos eventos guardados.</p><?php endif; ?>
+  <?php if ($gUrl !== ''): ?>
+    <div class="acciones">
+      <?= boton_accion('/conexiones/google/sincronizar', 'Leer ahora', '', '', 'boton boton--borde') ?>
+      <?= boton_accion('/conexiones/google/desconectar', 'Desconectar', '', 'Se borrará la dirección y los eventos guardados. ¿Seguir?', 'boton boton--peligro') ?>
+    </div>
+  <?php endif; ?>
+  <details class="anadir"<?= $gUrl === '' || !empty($errores['gcal_url']) ? ' open' : '' ?>>
+    <summary class="boton boton--texto"><?= $gUrl === '' ? 'Cómo conectarlo' : 'Cambiar la dirección' ?></summary>
+    <p class="ayuda">La app solo lee tus eventos para no planificar tareas encima. No crea, cambia ni borra nada en tu calendario. Usa la dirección secreta del calendario, así no hace falta darle permisos a tu cuenta de Google.</p>
+    <ol class="pasos">
+      <li>Abre Google Calendar en el ordenador.</li>
+      <li>En la lista «Mis calendarios», pasa por encima de tu calendario, pulsa ⋮ y elige «Configuración y uso compartido».</li>
+      <li>Baja hasta «Integrar el calendario» y copia la «Dirección secreta en formato iCal».</li>
+      <li>Pégala aquí. No la compartas con nadie: quien la tenga puede ver tus eventos.</li>
+    </ol>
+    <p class="ayuda">Si usas Google Workspace y no aparece esa dirección, la persona que administra la cuenta tiene que permitir compartir calendarios fuera de la organización.</p>
+    <form method="post" action="<?= e(url('/conexiones/google')) ?>" class="formulario formulario--linea">
+      <?= campo_csrf() ?>
+      <?= campo('gcal_url', 'Dirección secreta en formato iCal', '', $errores, 'url', 'placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" required') ?>
+      <button class="boton boton--principal" type="submit">Conectar</button>
+    </form>
+  </details>
+
+  <h3>Correo del resumen semanal</h3>
+  <p class="ayuda"><span class="estado estado--apagado">Desconectado</span> Llega en la fase de Avisos y PWA.</p>
 </section>
 
 <section class="tarjeta" id="mantenimiento">

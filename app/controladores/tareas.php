@@ -4,7 +4,7 @@ declare(strict_types=1);
 function tarea(int $id): array
 {
     return fila('SELECT t.*, tt.nombre AS tipo_nombre, tt.icono AS tipo_icono, tt.paso_min, tt.clave AS tipo_clave,
-                        p.nombre AS proyecto_nombre, p.cliente_id, c.nombre_comercial AS cliente_nombre,
+                        p.nombre AS proyecto_nombre, p.cliente_id, p.fecha_entrega AS proyecto_entrega, p.estado AS proyecto_estado, c.nombre_comercial AS cliente_nombre,
                         ps.nombre AS servicio_nombre, r.nombre AS recurrencia_nombre
                  FROM tareas t
                  JOIN tipos_tarea tt ON tt.id = t.tipo_tarea_id
@@ -38,12 +38,7 @@ function opciones_proyectos_abiertos(): array
 
 function volver_tarea(array $t): string
 {
-    $v = entrada('volver');
-    // Solo rutas internas conocidas.
-    if (preg_match('#^/(proyectos/\d+|tareas/\d+|)(\#[a-z0-9-]+)?$#', $v)) {
-        return $v;
-    }
-    return '/tareas/' . $t['id'];
+    return ruta_volver('/tareas/' . $t['id']);
 }
 
 /* ---------- Nueva tarea y nueva llamada (botones de la barra inferior) ---------- */
@@ -187,6 +182,11 @@ function tarea_ver(int $id): void
         'subtareas' => filas('SELECT * FROM subtareas WHERE tarea_id = ? ORDER BY orden, id', [$id]),
         'tipos' => filas('SELECT * FROM tipos_tarea ORDER BY orden, id'),
         'servicios' => array_column(filas('SELECT id, nombre FROM proyecto_servicios WHERE proyecto_id = ? ORDER BY orden', [$t['proyecto_id']]), 'nombre', 'id'),
+        'registros' => filas('SELECT * FROM registros_tiempo WHERE tarea_id = ? ORDER BY inicio DESC', [$id]),
+        'segundos' => segundos_reales($id),
+        'plan' => plan()['tareas'][$id] ?? null,
+        'sinHueco' => in_array($id, plan()['sin_hueco'], true),
+        'semaforo' => !(ESTADOS_PROYECTO[$t['proyecto_estado']]['semaforo'] ?? false) ? null : semaforo_tarea($t, $t['proyecto_entrega'], minutos_restantes((int) $t['minutos_estimados'], intdiv(segundos_reales($id), 60))),
         'errores' => errores_formulario(),
     ]);
 }
@@ -196,6 +196,9 @@ function tarea_guardar(int $id): void
     $t = tarea($id);
     exigir_editable($t);
     [$datos, $errores] = datos_tarea($t);
+    if (!$errores && !empty($t['recurrencia_id']) && $datos['fecha'] && valor('SELECT id FROM tareas WHERE recurrencia_id = ? AND fecha = ? AND id <> ?', [$t['recurrencia_id'], $datos['fecha'], $id])) {
+        $errores['fecha'] = 'Ese día ya tiene su propia «' . $t['nombre'] . '» (se repite). Elige otro día.';
+    }
     if ($errores) {
         recordar_formulario($errores);
         aviso('Revisa los campos marcados.', 'error');
@@ -226,8 +229,12 @@ function tarea_estado(int $id): void
         redirigir(volver_tarea($t));
     }
     transaccion(function () use ($id, $estado) {
+        // El cronómetro sigue al estado: En curso lo arranca; cualquier otro lo para.
         if ($estado === 'en_curso') {
             consulta("UPDATE tareas SET estado = 'por_hacer' WHERE estado = 'en_curso' AND id <> ?", [$id]);
+            empezar_cronometro($id);
+        } else {
+            consulta('UPDATE registros_tiempo SET fin = GREATEST(inicio, NOW()) WHERE fin IS NULL AND tarea_id = ?', [$id]);
         }
         actualizar('tareas', $id, [
             'estado' => $estado,
@@ -240,7 +247,7 @@ function tarea_estado(int $id): void
         aviso('Tarea reabierta.');
         redirigir(volver_tarea($t));
     }
-    $mensajes = ['por_hacer' => 'Tarea pendiente.', 'en_curso' => 'Tarea en curso.', 'hecha' => '¡Tarea hecha!'];
+    $mensajes = ['por_hacer' => 'Tarea en pausa.', 'en_curso' => 'Tarea en curso. El cronómetro está en marcha.', 'hecha' => '¡Tarea hecha!'];
     aviso($mensajes[$estado], $estado === 'hecha' ? 'celebrar' : 'ok');
     redirigir(volver_tarea($t));
 }
@@ -332,4 +339,123 @@ function subtarea_mover(int $id): void
     exigir_editable($s['tarea']);
     mover_orden('subtareas', $id, entrada('direccion'), 'tarea_id', (int) $s['tarea_id']);
     redirigir('/tareas/' . $s['tarea_id'] . '#subtareas');
+}
+
+/* ---------- Mover a otro día (calendario, Gantt y ficha) ---------- */
+
+function responder_json(array $datos, int $codigo = 200): void
+{
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function pide_json(): bool
+{
+    return str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
+}
+
+/** ¿Cabe lo que queda de la tarea en ese día? Simula el plan con la tarea fijada a esa fecha. */
+function cabe_en_dia(array $t, string $fecha): array
+{
+    $plan = plan_calcular([(int) $t['id'] => ['fecha' => $fecha, 'hora' => null]]);
+    $info = $plan['info'][(int) $t['id']] ?? null;
+    if (!$info) {
+        return ['cabe' => true, 'falta' => 0, 'restantes' => 0];
+    }
+    $enDia = 0;
+    foreach ($plan['dias'][$fecha]['bloques'] ?? [] as $b) {
+        if ($b['tarea_id'] === (int) $t['id']) {
+            $enDia += $b['fin'] - $b['ini'];
+        }
+    }
+    return ['cabe' => $enDia >= $info['restantes'], 'falta' => $info['restantes'] - $enDia, 'restantes' => $info['restantes']];
+}
+
+function tarea_dia(int $id): void
+{
+    $t = tarea($id);
+    $json = pide_json();
+    $fallo = function (string $m) use ($json, $t) {
+        if ($json) {
+            responder_json(['ok' => false, 'mensaje' => $m]);
+        }
+        aviso($m, 'error');
+        redirigir(volver_tarea($t));
+    };
+    if (!tarea_editable($t)) {
+        $fallo('La tarea está hecha: reábrela para cambiarla de día.');
+    }
+    if ($t['estado'] === 'en_curso') {
+        $fallo('La tarea está en curso. Páusala antes de moverla a otro día.');
+    }
+    $fecha = leer_fecha('fecha');
+    if (!$fecha) {
+        $fallo('Elige un día.');
+    }
+    if ($fecha < date('Y-m-d')) {
+        $fallo('No se puede mover una tarea a un día pasado.');
+    }
+    if ($fecha === $t['fecha']) {
+        $json ? responder_json(['ok' => true, 'mensaje' => 'La tarea ya estaba en ese día.']) : redirigir(volver_tarea($t));
+    }
+    if (!empty($t['recurrencia_id']) && valor('SELECT id FROM tareas WHERE recurrencia_id = ? AND fecha = ? AND id <> ?', [$t['recurrencia_id'], $fecha, $id])) {
+        $fallo('Ese día ya tiene su propia «' . $t['nombre'] . '» (es una tarea que se repite). Elige otro día.');
+    }
+    $c = cabe_en_dia($t, $fecha);
+    if (!$c['cabe'] && !entrada_bool('forzar')) {
+        $texto = 'El ' . fecha($fecha) . ' no hay tiempo suficiente para «' . $t['nombre'] . '»: faltan ' . formato_horas($c['falta']) . ' de ' . formato_horas($c['restantes']) . '. Si la mueves, lo que no quepa seguirá al día siguiente.';
+        if ($json) {
+            responder_json(['ok' => false, 'confirmar' => true, 'mensaje' => $texto . ' ¿Moverla igualmente?']);
+        }
+        vista('tareas/confirmar_dia', ['titulo' => 'Mover tarea', 'seccion' => 'calendario', 't' => $t, 'fecha' => $fecha, 'texto' => $texto, 'volver' => volver_tarea($t)]);
+        return;
+    }
+    // Al cambiar de día se quita la hora fija: si hace falta, se pone otra en la ficha.
+    actualizar('tareas', $id, ['fecha' => $fecha, 'hora' => null, 'actualizada' => date('Y-m-d H:i:s')]);
+    $m = '«' . $t['nombre'] . '» movida al ' . fecha($fecha) . '.';
+    if ($json) {
+        aviso($m);
+        responder_json(['ok' => true, 'mensaje' => $m]);
+    }
+    aviso($m);
+    redirigir(volver_tarea($t));
+}
+
+/* ---------- Registros de tiempo ---------- */
+
+function registro_crear(int $tareaId): void
+{
+    $t = tarea($tareaId);
+    exigir_editable($t);
+    $fecha = leer_fecha('fecha');
+    $ini = entrada('inicio');
+    $fin = entrada('fin');
+    $ok = $fecha && preg_match('/^\d{2}:\d{2}$/', $ini) && preg_match('/^\d{2}:\d{2}$/', $fin);
+    if (!$ok || $fin <= $ini) {
+        aviso('Indica el día y una hora de fin posterior a la de inicio.', 'error');
+        redirigir('/tareas/' . $tareaId . '#tiempo');
+    }
+    if (strtotime("$fecha $fin") > time()) {
+        aviso('No se puede apuntar tiempo en el futuro.', 'error');
+        redirigir('/tareas/' . $tareaId . '#tiempo');
+    }
+    insertar('registros_tiempo', ['tarea_id' => $tareaId, 'inicio' => "$fecha $ini:00", 'fin' => "$fecha $fin:00", 'manual' => 1]);
+    aviso('Tiempo añadido.');
+    redirigir('/tareas/' . $tareaId . '#tiempo');
+}
+
+function registro_borrar(int $id): void
+{
+    $r = fila('SELECT * FROM registros_tiempo WHERE id = ?', [$id]) ?: no_encontrado();
+    $t = tarea((int) $r['tarea_id']);
+    exigir_editable($t);
+    if ($r['fin'] === null) {
+        aviso('Ese tramo está en marcha. Pausa la tarea antes de borrarlo.', 'error');
+        redirigir('/tareas/' . $t['id'] . '#tiempo');
+    }
+    consulta('DELETE FROM registros_tiempo WHERE id = ?', [$id]);
+    aviso('Tramo de tiempo borrado.');
+    redirigir('/tareas/' . $t['id'] . '#tiempo');
 }

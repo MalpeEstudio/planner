@@ -145,3 +145,235 @@
     requestAnimationFrame(paso);
   }
 })();
+
+// ---------- Fase 3: cronómetro, flechas, arrastrar en Calendario y Gantt ----------
+(function () {
+  'use strict';
+
+  function csrf() {
+    var m = document.querySelector('meta[name="csrf"]');
+    return m ? m.getAttribute('content') : '';
+  }
+  function base() {
+    // La app puede vivir en una subcarpeta: se toma de la hoja de estilos.
+    var l = document.querySelector('link[rel="stylesheet"]');
+    var h = l ? l.getAttribute('href') : '';
+    var i = h.indexOf('/assets/');
+    return i > 0 ? h.slice(0, i) : '';
+  }
+  function avisar(texto, error) {
+    var cont = document.querySelector('.mensajes');
+    if (!cont) { window.alert(texto); return; }
+    var m = document.createElement('div');
+    m.className = 'mensaje' + (error ? ' mensaje--error' : '');
+    m.setAttribute('role', 'status');
+    m.textContent = texto;
+    cont.appendChild(m);
+    setTimeout(function () { m.remove(); }, error ? 8000 : 3500);
+  }
+  // Envía un formulario por POST pidiendo la respuesta en JSON.
+  function enviar(ruta, datos) {
+    var cuerpo = new URLSearchParams();
+    cuerpo.append('_csrf', csrf());
+    Object.keys(datos).forEach(function (k) { cuerpo.append(k, datos[k]); });
+    return fetch(base() + ruta, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'X-CSRF': csrf() },
+      body: cuerpo
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, mensaje: 'Respuesta inesperada del servidor (' + r.status + ').' }; });
+    });
+  }
+  // Mueve una tarea a un día; si no cabe, pide confirmación y vuelve a intentarlo forzando.
+  function moverTarea(id, fecha, alTerminar) {
+    enviar('/tareas/' + id + '/dia', { fecha: fecha }).then(function (r) {
+      if (r.confirmar) {
+        if (window.confirm(r.mensaje || 'No hay tiempo suficiente ese día. ¿Moverla igualmente?')) {
+          return enviar('/tareas/' + id + '/dia', { fecha: fecha, forzar: 1 });
+        }
+        return { cancelada: true };
+      }
+      return r;
+    }).then(function (r) {
+      if (r.cancelada) { alTerminar(false); return; }
+      if (!r.ok) { avisar(r.mensaje || 'No se ha podido mover la tarea.', true); alTerminar(false); return; }
+      alTerminar(true);
+    }).catch(function () {
+      avisar('Sin conexión: no se ha podido mover la tarea.', true);
+      alTerminar(false);
+    });
+  }
+
+  // Cronómetro: el servidor da los segundos al cargar; aquí solo se suma el tiempo que pasa.
+  var relojes = document.querySelectorAll('[data-cronometro]');
+  if (relojes.length) {
+    var arranque = Date.now();
+    var pintar = function () {
+      var extra = Math.floor((Date.now() - arranque) / 1000);
+      relojes.forEach(function (r) {
+        var s = parseInt(r.getAttribute('data-cronometro'), 10) + extra;
+        var h = Math.floor(s / 3600);
+        var m = Math.floor((s % 3600) / 60);
+        r.textContent = h + ':' + (m < 10 ? '0' : '') + m;
+      });
+    };
+    pintar();
+    setInterval(pintar, 15000);
+  }
+
+  // Selects que envían su formulario al cambiar.
+  document.addEventListener('change', function (ev) {
+    if (ev.target.matches('[data-enviar-al-cambiar]')) ev.target.form.submit();
+  });
+
+  // Contenedores anchos: flechas ‹ › en vez de barra de desplazamiento horizontal.
+  document.querySelectorAll('[data-desliza]').forEach(function (caja) {
+    var pista = document.createElement('div');
+    pista.className = 'desliza__pista';
+    while (caja.firstChild) pista.appendChild(caja.firstChild);
+    caja.appendChild(pista);
+    var izq = document.createElement('button');
+    var der = document.createElement('button');
+    izq.type = der.type = 'button';
+    izq.className = 'desliza__flecha desliza__flecha--izq';
+    der.className = 'desliza__flecha desliza__flecha--der';
+    izq.textContent = '‹';
+    der.textContent = '›';
+    izq.setAttribute('aria-label', 'Ver lo anterior');
+    der.setAttribute('aria-label', 'Ver lo siguiente');
+    caja.appendChild(izq);
+    caja.appendChild(der);
+    var revisar = function () {
+      var max = pista.scrollWidth - pista.clientWidth;
+      izq.hidden = pista.scrollLeft <= 2;
+      der.hidden = pista.scrollLeft >= max - 2;
+    };
+    var paso = function () { return Math.max(200, pista.clientWidth * 0.8); };
+    izq.addEventListener('click', function () { pista.scrollLeft -= paso(); });
+    der.addEventListener('click', function () { pista.scrollLeft += paso(); });
+    pista.addEventListener('scroll', revisar, { passive: true });
+    window.addEventListener('resize', revisar);
+    // Al desplegar filas (Gantt) cambia el tamaño.
+    caja.addEventListener('toggle', revisar, true);
+    revisar();
+  });
+
+  // Calendario: arrastrar una tarea a otro día (solo días de hoy en adelante).
+  var cal = document.querySelector('[data-calendario]');
+  if (cal) {
+    var arrastrada = null;
+    cal.addEventListener('dragstart', function (ev) {
+      var item = ev.target.closest('[data-tarea]');
+      if (!item) return;
+      arrastrada = item;
+      item.classList.add('arrastrando');
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', item.getAttribute('data-tarea'));
+    });
+    cal.addEventListener('dragend', function () {
+      if (arrastrada) arrastrada.classList.remove('arrastrando');
+      cal.querySelectorAll('.cal-dia--soltar').forEach(function (d) { d.classList.remove('cal-dia--soltar'); });
+    });
+    cal.addEventListener('dragover', function (ev) {
+      var dia = ev.target.closest('.cal-dia--destino');
+      if (!dia || !arrastrada) return;
+      ev.preventDefault();
+      ev.dataTransfer.dropEffect = 'move';
+      cal.querySelectorAll('.cal-dia--soltar').forEach(function (d) { if (d !== dia) d.classList.remove('cal-dia--soltar'); });
+      dia.classList.add('cal-dia--soltar');
+    });
+    cal.addEventListener('drop', function (ev) {
+      var dia = ev.target.closest('.cal-dia--destino');
+      if (!dia || !arrastrada) return;
+      ev.preventDefault();
+      var origen = arrastrada.closest('.cal-dia');
+      if (origen === dia) return;
+      var id = arrastrada.getAttribute('data-tarea');
+      dia.querySelector('.cal-dia__lista').appendChild(arrastrada);
+      moverTarea(id, dia.getAttribute('data-fecha'), function (hecho) {
+        if (!hecho && origen) origen.querySelector('.cal-dia__lista').appendChild(arrastrada);
+        if (hecho) window.location.reload();
+      });
+    });
+  }
+
+  // Gantt: arrastrar los extremos de un proyecto (inicio y entrega) o la barra de una tarea.
+  var gantt = document.querySelector('.gantt');
+  if (gantt) {
+    var desde = new Date(gantt.getAttribute('data-desde') + 'T12:00:00');
+    var fechaDeColumna = function (n) {
+      var d = new Date(desde.getTime());
+      d.setDate(d.getDate() + n - 1);
+      var m = d.getMonth() + 1, dd = d.getDate();
+      return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dd < 10 ? '0' : '') + dd;
+    };
+    var claseNum = function (el, pref) {
+      var m = el.className.match(new RegExp('(?:^| )' + pref + '-(\\d+)'));
+      return m ? parseInt(m[1], 10) : 0;
+    };
+    var ponerClase = function (el, pref, n) {
+      el.className = el.className.replace(new RegExp('(^| )' + pref + '-\\d+'), '$1' + pref + '-' + n);
+    };
+    var dias = parseInt(gantt.getAttribute('data-dias'), 10);
+    var estado = null;
+
+    gantt.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0) return;
+      var asa = ev.target.closest('[data-asa]');
+      var barra = asa ? asa.closest('.gantt-barra') : ev.target.closest('.gantt-barra--movible');
+      if (!barra) return;
+      var dia = gantt.querySelector('.gantt-fila--cabeza .gantt-dia');
+      estado = {
+        barra: barra, asa: asa ? asa.getAttribute('data-asa') : null,
+        x: ev.clientX, ancho: dia ? dia.getBoundingClientRect().width : 24,
+        gs: claseNum(barra, 'gs'), ge: claseNum(barra, 'ge'), movido: 0
+      };
+      ev.preventDefault();
+      barra.setPointerCapture(ev.pointerId);
+      document.body.classList.add('gantt-arrastrando');
+    });
+    gantt.addEventListener('pointermove', function (ev) {
+      if (!estado) return;
+      var d = Math.round((ev.clientX - estado.x) / estado.ancho);
+      var gs = estado.gs, ge = estado.ge;
+      if (estado.asa === 'fecha_inicio') gs = Math.min(Math.max(1, gs + d), ge - 1);
+      else if (estado.asa === 'fecha_entrega') ge = Math.max(Math.min(dias + 1, ge + d), gs + 1);
+      else { d = Math.min(Math.max(d, 1 - gs), dias + 1 - ge); gs += d; ge += d; }
+      estado.movido = d;
+      ponerClase(estado.barra, 'gs', gs);
+      ponerClase(estado.barra, 'ge', ge);
+      estado.barra.classList.toggle('movida', d !== 0);
+    });
+    var soltar = function () {
+      if (!estado) return;
+      var e = estado;
+      estado = null;
+      document.body.classList.remove('gantt-arrastrando');
+      if (!e.movido) { e.barra.classList.remove('movida'); return; }
+      var deshacer = function () {
+        ponerClase(e.barra, 'gs', e.gs);
+        ponerClase(e.barra, 'ge', e.ge);
+        e.barra.classList.remove('movida');
+      };
+      if (e.asa) {
+        var datos = {};
+        datos[e.asa] = e.asa === 'fecha_inicio' ? fechaDeColumna(claseNum(e.barra, 'gs')) : fechaDeColumna(claseNum(e.barra, 'ge') - 1);
+        enviar('/proyectos/' + e.barra.getAttribute('data-proyecto') + '/fechas', datos).then(function (r) {
+          if (!r.ok) { avisar(r.mensaje || 'No se han podido cambiar las fechas.', true); deshacer(); return; }
+          window.location.reload();
+        }).catch(function () { avisar('Sin conexión: no se han guardado las fechas.', true); deshacer(); });
+      } else {
+        moverTarea(e.barra.getAttribute('data-tarea'), fechaDeColumna(claseNum(e.barra, 'gs')), function (hecho) {
+          if (hecho) window.location.reload(); else deshacer();
+        });
+      }
+    };
+    gantt.addEventListener('pointerup', soltar);
+    gantt.addEventListener('pointercancel', function () { if (estado) { estado.movido = 0; } soltar(); });
+    // Un clic en un asa no debe abrir o cerrar la fila del proyecto.
+    gantt.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-asa], .gantt-barra--movible')) ev.preventDefault();
+    });
+  }
+})();

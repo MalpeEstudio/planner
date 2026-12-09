@@ -2,7 +2,7 @@
 
 App web de gestión de proyectos, tareas y tiempos de una sola usuaria. En español. PHP + MySQL, sin dependencias externas: funciona en un hosting compartido normal.
 
-Estado: **fases 1 (base) y 2 (clientes, proyectos y tareas)** terminadas. Ver [Fases](#fases).
+Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas)** terminadas. Ver [Fases](#fases).
 
 ## Qué hay en la fase 1
 
@@ -24,6 +24,17 @@ Estado: **fases 1 (base) y 2 (clientes, proyectos y tareas)** terminadas. Ver [F
 - **Tareas recurrentes** del proyecto Propio «Malpe (tareas propias)», ya cargadas con las del brief. Reglas: cada día laborable, un día de la semana o fechas fijas del año (si caen en no laborable, se mueven al laborable anterior o siguiente).
 - **Hoy** muestra las tareas en curso, atrasadas y fechadas hoy, y las entregas de los próximos 14 días.
 - **Festivos** editables en Ajustes.
+
+## Qué hay en la fase 3
+
+- **Cronómetro**: arranca solo al poner una tarea En curso y se para al pausarla, terminarla o cambiar el proyecto a un estado sin trabajo. Barra fina arriba con la tarea en curso, Pausar y Finalizar. En la ficha de la tarea: tiempo trabajado, tramos registrados (se pueden borrar) y «Apuntar tiempo a mano».
+- **Reparto automático**: el horario laboral menos lo ocupado en Google Calendar, menos un margen diario. Las tareas largas se parten entre días; las de «una por unidad» de la plantilla (p. ej. una página web) no se parten. Orden: tareas con hora → en curso → lo que sigue del día anterior → fechadas ese día y atrasadas → el resto por urgente, entrega del proyecto, prioridad y orden.
+- **Hoy**: plan del día con horas, capacidad, tarea en curso, mini calendario del mes, «No cabe hoy» y entregas con semáforo. Se puede ver otro día con las flechas.
+- **Calendario** mensual (lunes a domingo; el fin de semana se oculta si no se usa). Bloques gris claro con el borde del color de la prioridad, llamadas en verde pistacho, eventos de Google en blanco. Días pasados con el tiempo real. «⋯ ver más» abre un panel lateral con el día. En el ordenador se arrastra una tarea a otro día; si no cabe, pide confirmación.
+- **Kanban** de tareas y de proyectos, agrupado por estado (o prioridad / proyecto), con botones y flechas ‹ › en vez de barra horizontal.
+- **Semáforo** en proyectos, tareas, Hoy, Kanban y Gantt: tres luces, la activa en color pleno; el texto sale al pasar por encima.
+- **Gantt** (solo ordenador): una fila por proyecto con tareas desplegables, selector de proyecto, ventana de un mes con flecha para ampliar hasta el proyecto más largo, tareas terminadas plegadas. Se arrastran los extremos del proyecto (inicio y entrega) y las barras de tareas.
+- **Google Calendar** en Ajustes → Conexiones.
 
 ## Requisitos del hosting
 
@@ -101,13 +112,22 @@ tests/          pruebas
 - Las recurrentes semanales caen siempre ese día de la semana, aunque sea festivo.
 - Los estados de documento son texto libre con sugerencias.
 - Horas que no son múltiplo de 15 min se muestran como «2 h 5 min».
-- El semáforo, el cronómetro y el calendario son de la fase 3; Hoy todavía no reparte tareas en huecos.
+
+### Fase 3 (propuestas mías, sin confirmar)
+
+- **Google Calendar se lee con la «Dirección secreta en formato iCal»**, no con OAuth: es solo lectura, no caduca y no hay que registrar la app en Google. Se relee cada 15 min al usar la app. Si la cuenta es de Google Workspace, puede que la persona administradora tenga que permitirlo. Los eventos de todo el día y los marcados como «Disponible» no ocupan tiempo. **No lo he podido probar contra Google de verdad** (el entorno de pruebas no tiene acceso a Google); sí con eventos de prueba y con el lector de iCal en las pruebas automáticas.
+- **Margen diario del 15 %** del tiempo libre, al final de cada jornada. Se cambia en Ajustes.
+- El semáforo de un proyecto compara su trabajo pendiente con el tiempo libre hasta la entrega **sin restar el trabajo de otros proyectos**; el plan del día sí los tiene en cuenta.
+- Kanban: las tareas hechas solo de los últimos 7 días y los proyectos terminados de los últimos 30.
+- El proyecto Propio no sale en el Gantt.
+- Al mover una tarea de día se le quita la hora fija. Una tarea que se repite no se puede mover a un día que ya tiene su propia repetición.
+- Si una tarea se mueve a un día lleno, queda con esa fecha y lo que no cabe pasa a los días siguientes.
 
 ## Fases
 
 1. ✅ Base: acceso, perfil, ajustes, tipos de tarea, Servicios y plantillas.
 2. ✅ Clientes, proyectos y tareas (incluidas las recurrentes de Propio).
-3. Tiempos y vistas: cronómetro, Hoy, Kanban, Calendario con Google Calendar, reparto de huecos, semáforo y Gantt.
+3. ✅ Tiempos y vistas: cronómetro, Hoy, Kanban, Calendario con Google Calendar, reparto de huecos, semáforo y Gantt.
 4. Más adelante: Avisos y PWA.
 5. Presupuestos.
 6. Propuestas.

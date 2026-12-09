@@ -35,9 +35,12 @@ const ICONOS = [
     'pausa' => '<line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/>',
     'check' => '<polyline points="5 12 10 17 19 7"/>',
     'deshacer' => '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    'columnas' => '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
+    'gantt' => '<line x1="4" y1="4" x2="4" y2="20"/><rect x="6" y="6" width="8" height="3" rx="1"/><rect x="10" y="11" width="9" height="3" rx="1"/><rect x="8" y="16" width="6" height="3" rx="1"/>',
     'carpeta' => '<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     'repetir' => '<polyline points="17 2 21 6 17 10"/><path d="M3 12V10a4 4 0 0 1 4-4h14"/><polyline points="7 22 3 18 7 14"/><path d="M21 12v2a4 4 0 0 1-4 4H3"/>',
     'izquierda' => '<polyline points="15 18 9 12 15 6"/>',
+    'derecha' => '<polyline points="9 18 15 12 9 6"/>',
 ];
 
 const ICONOS_TAREA = ['tarea', 'telefono', 'calendario', 'documento', 'reloj', 'camara', 'video', 'estrella', 'lapiz', 'correo', 'persona', 'euro', 'bandera', 'pantalla'];

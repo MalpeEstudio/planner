@@ -193,6 +193,7 @@ function crear_tareas_de_plantilla(int $proyectoId, int $proyectoServicioId, arr
                 'tipo_tarea_id' => $t['tipo_tarea_id'],
                 'minutos_estimados' => $minutos,
                 'notas' => $t['notas'],
+                'no_partir' => (int) $t['una_por_unidad'] === 1 ? 1 : 0,
                 'orden' => ++$orden,
                 'creada' => date('Y-m-d H:i:s'),
             ]);

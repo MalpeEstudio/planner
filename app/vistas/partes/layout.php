@@ -2,6 +2,9 @@
 $seccion ??= '';
 $navegacion = [
     ['hoy', '/', 'Hoy', 'casa'],
+    ['calendario', '/calendario', 'Calendario', 'calendario'],
+    ['kanban', '/kanban', 'Kanban', 'columnas'],
+    ['gantt', '/gantt', 'Gantt', 'gantt'],
     ['proyectos', '/proyectos', 'Proyectos', 'carpeta'],
     ['clientes', '/clientes', 'Clientes', 'persona'],
     ['servicios', '/servicios', 'Servicios', 'capas'],
@@ -10,6 +13,12 @@ $navegacion = [
     ['ajustes', '/ajustes', 'Ajustes', 'ajustes'],
 ];
 // Con los mensajes breves apagados solo se muestran los de error.
+try {
+    $enCurso = usuaria_actual() ? tarea_en_curso() : null;
+} catch (Throwable) {
+    $enCurso = null; // p. ej. con la base de datos sin actualizar
+}
+$aqui = (string) ($_SERVER['REQUEST_URI'] ?? '/');
 $todos = tomar_avisos();
 $celebrar = ajuste_bool('confeti') && in_array('celebrar', array_column($todos, 'tipo'), true);
 $avisos = array_filter($todos, fn ($a) => ajuste_bool('mensajes_breves') || $a['tipo'] === 'error');
@@ -21,6 +30,7 @@ $avisos = array_filter($todos, fn ($a) => ajuste_bool('mensajes_breves') || $a['
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#F6F5F2">
+<meta name="csrf" content="<?= e(token_csrf()) ?>">
 <title><?= e($titulo ?? '') ?> · Planner</title>
 <link rel="stylesheet" href="<?= e(url('/assets/app.css')) ?>?v=<?= VERSION_APP ?>">
 <script src="<?= e(url('/assets/app.js')) ?>?v=<?= VERSION_APP ?>" defer></script>
@@ -40,6 +50,18 @@ $avisos = array_filter($todos, fn ($a) => ajuste_bool('mensajes_breves') || $a['
   </nav>
 
   <main id="contenido" class="contenido">
+    <?php if ($enCurso): $seg = segundos_reales((int) $enCurso['id']); ?>
+    <div class="barra-curso" role="region" aria-label="Tarea en curso">
+      <a class="barra-curso__tarea" href="<?= e(url('/tareas/' . $enCurso['id'])) ?>">
+        <span class="barra-curso__punto" aria-hidden="true"></span>
+        <span class="barra-curso__nombre"><?= e($enCurso['nombre']) ?></span>
+        <span class="barra-curso__proyecto"><?= e(($enCurso['cliente_nombre'] ? $enCurso['cliente_nombre'] . ' · ' : '') . $enCurso['proyecto_nombre']) ?></span>
+      </a>
+      <span class="barra-curso__reloj"><span data-cronometro="<?= $seg ?>"><?= e(reloj($seg)) ?></span><?= (int) $enCurso['minutos_estimados'] ? ' <span class="barra-curso__de">de ' . e(formato_horas((int) $enCurso['minutos_estimados'])) . '</span>' : '' ?></span>
+      <?= boton_accion('/tareas/' . $enCurso['id'] . '/estado', 'Pausar', 'pausa', '', 'boton boton--suave boton--mini', ['estado' => 'por_hacer', 'volver' => $aqui]) ?>
+      <?= boton_accion('/tareas/' . $enCurso['id'] . '/estado', 'Finalizar', 'check', '', 'boton boton--principal boton--mini', ['estado' => 'hecha', 'volver' => $aqui]) ?>
+    </div>
+    <?php endif; ?>
     <?= $contenido ?>
   </main>
 </div>
@@ -62,7 +84,7 @@ $avisos = array_filter($todos, fn ($a) => ajuste_bool('mensajes_breves') || $a['
     <div class="hoja__asa" aria-hidden="true"></div>
     <h2 id="hoja-mas-titulo">Más</h2>
     <?php foreach ($navegacion as [$clave, $ruta, $texto, $ico]): ?>
-      <a class="hoja__opcion" href="<?= e(url($ruta)) ?>"><?= icono($ico) ?><span><?= e($texto) ?></span></a>
+      <a class="hoja__opcion<?= $clave === 'gantt' ? ' hoja__opcion--escritorio' : '' ?>" href="<?= e(url($ruta)) ?>"><?= icono($ico) ?><span><?= e($texto) ?></span></a>
     <?php endforeach; ?>
     <form method="post" action="<?= e(url('/salir')) ?>">
       <?= campo_csrf() ?>
