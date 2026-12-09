@@ -20,6 +20,58 @@ function rutas(): array
 
         ['GET', '/', 'hoy_ver'],
 
+        ['GET', '/clientes', 'clientes_ver'],
+        ['GET', '/clientes/nuevo', 'cliente_nuevo_ver'],
+        ['POST', '/clientes', 'cliente_crear'],
+        ['GET', '/clientes/{id}', 'cliente_ver'],
+        ['POST', '/clientes/{id}', 'cliente_guardar'],
+        ['POST', '/clientes/{id}/archivar', 'cliente_archivar'],
+        ['POST', '/clientes/{id}/borrar', 'cliente_borrar'],
+        ['POST', '/clientes/{id}/contactos', 'contacto_crear'],
+        ['POST', '/contactos/{id}', 'contacto_guardar'],
+        ['POST', '/contactos/{id}/borrar', 'contacto_borrar'],
+        ['POST', '/contactos/{id}/mover', 'contacto_mover'],
+        ['POST', '/clientes/{id}/redes', 'red_crear'],
+        ['POST', '/redes/{id}/borrar', 'red_borrar'],
+        ['POST', '/clientes/{id}/notas', 'nota_crear'],
+        ['POST', '/notas/{id}', 'nota_guardar'],
+        ['POST', '/notas/{id}/borrar', 'nota_borrar'],
+        ['POST', '/clientes/{id}/documentos', 'documento_subir'],
+        ['POST', '/documentos/{id}', 'documento_guardar'],
+        ['POST', '/documentos/{id}/borrar', 'documento_borrar'],
+        ['GET', '/documentos/{id}/descargar', 'documento_descargar'],
+
+        ['GET', '/proyectos', 'proyectos_ver'],
+        ['GET', '/proyectos/nuevo', 'proyecto_nuevo_ver'],
+        ['POST', '/proyectos/nuevo', 'proyecto_nuevo_paso2'],
+        ['POST', '/proyectos', 'proyecto_crear'],
+        ['GET', '/proyectos/{id}', 'proyecto_ver'],
+        ['POST', '/proyectos/{id}', 'proyecto_guardar'],
+        ['POST', '/proyectos/{id}/estado', 'proyecto_estado'],
+        ['POST', '/proyectos/{id}/borrar', 'proyecto_borrar'],
+        ['POST', '/proyectos/{id}/servicios', 'proyecto_servicio_nuevo'],
+        ['POST', '/proyecto-servicios/{id}', 'proyecto_servicio_guardar'],
+        ['POST', '/proyecto-servicios/{id}/borrar', 'proyecto_servicio_borrar'],
+        ['POST', '/proyectos/{id}/recurrentes', 'recurrencia_crear'],
+        ['POST', '/recurrentes/{id}', 'recurrencia_guardar'],
+        ['POST', '/recurrentes/{id}/activar', 'recurrencia_activar'],
+        ['POST', '/recurrentes/{id}/borrar', 'recurrencia_borrar'],
+
+        ['GET', '/tareas/nueva', 'tarea_nueva_ver'],
+        ['POST', '/tareas', 'tarea_crear'],
+        ['GET', '/llamadas/nueva', 'llamada_nueva_ver'],
+        ['POST', '/llamadas', 'llamada_crear'],
+        ['GET', '/tareas/{id}', 'tarea_ver'],
+        ['POST', '/tareas/{id}', 'tarea_guardar'],
+        ['POST', '/tareas/{id}/estado', 'tarea_estado'],
+        ['POST', '/tareas/{id}/borrar', 'tarea_borrar'],
+        ['POST', '/tareas/{id}/mover', 'tarea_mover'],
+        ['POST', '/tareas/{id}/subtareas', 'subtarea_crear'],
+        ['POST', '/subtareas/{id}', 'subtarea_guardar'],
+        ['POST', '/subtareas/{id}/marcar', 'subtarea_marcar'],
+        ['POST', '/subtareas/{id}/borrar', 'subtarea_borrar'],
+        ['POST', '/subtareas/{id}/mover', 'subtarea_mover'],
+
         ['GET', '/perfil', 'perfil_ver'],
         ['POST', '/perfil', 'perfil_guardar'],
         ['POST', '/perfil/logo/{id}', 'perfil_logo_subir'],
@@ -88,6 +140,7 @@ function atender_peticion(string $metodo, string $uri): void
                     redirigir('/instalar');
                 }
                 exigir_acceso();
+                generar_recurrencias_si_se_puede();
             }
             if ($metodo === 'POST') {
                 comprobar_csrf();
@@ -109,5 +162,15 @@ function atender_peticion(string $metodo, string $uri): void
         http_response_code(500);
         $mensaje = config('depuracion') ? $t->getMessage() . ' en ' . $t->getFile() . ':' . $t->getLine() : 'Algo ha fallado. El error ha quedado anotado en storage/logs/errores.log.';
         vista('error', ['titulo' => 'Error', 'mensaje' => $mensaje], 'layout_simple');
+    }
+}
+
+function generar_recurrencias_si_se_puede(): void
+{
+    try {
+        generar_recurrencias();
+    } catch (PDOException $e) {
+        // Si falta la tabla (base de datos sin actualizar), Ajustes > Mantenimiento lo avisa.
+        error_log('Recurrencias: ' . $e->getMessage());
     }
 }

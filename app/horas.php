@@ -7,6 +7,10 @@ function formato_horas(int $minutos): string
     if ($minutos > 0 && $minutos < 60) {
         return $minutos . ' min';
     }
+    if ($minutos % 15 !== 0) {
+        // Con llamadas de 5 o 10 min, «83 h 5 min» se lee mejor que «83,08 h».
+        return intdiv($minutos, 60) . ' h ' . ($minutos % 60) . ' min';
+    }
     $h = $minutos / 60;
     $texto = rtrim(rtrim(number_format($h, 2, ',', '.'), '0'), ',');
     return $texto . ' h';

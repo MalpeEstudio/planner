@@ -50,9 +50,18 @@ function capturar_vista(string $nombre, array $datos = []): string
     if (!is_file($archivo)) {
         throw new RuntimeException("Vista inexistente: $nombre");
     }
-    extract($datos, EXTR_SKIP);
+    // Función aparte para que las variables de la vista no choquen con las de aquí ($datos, $nombre...).
+    $pintar = static function (string $__archivo, array $__datos): void {
+        extract($__datos, EXTR_SKIP);
+        require $__archivo;
+    };
     ob_start();
-    require $archivo;
+    try {
+        $pintar($archivo, $datos);
+    } catch (Throwable $e) {
+        ob_end_clean();
+        throw $e;
+    }
     return (string) ob_get_clean();
 }
 

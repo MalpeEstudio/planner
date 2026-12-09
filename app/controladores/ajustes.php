@@ -61,6 +61,18 @@ function ajustes_guardar(): void
         }
     }
 
+    $festivos = [];
+    foreach (preg_split('/[\s,;]+/', entrada('festivos'), -1, PREG_SPLIT_NO_EMPTY) as $f) {
+        if (preg_match('#^(\d{1,2})/(\d{1,2})$#', $f, $m) && checkdate((int) $m[2], (int) $m[1], 2024)) {
+            $festivos[] = sprintf('%02d-%02d', $m[2], $m[1]);
+        } else {
+            $errores['festivos'] = 'No entiendo «' . $f . '». Escribe cada fecha como día/mes, por ejemplo 6/1.';
+            break;
+        }
+    }
+    $festivos = array_unique($festivos);
+    sort($festivos);
+
     if ($errores) {
         recordar_formulario($errores);
         aviso('Revisa los campos marcados.', 'error');
@@ -70,6 +82,7 @@ function ajustes_guardar(): void
     guardar_ajuste('formato_fecha', $formatoFecha);
     guardar_ajuste('formato_hora', $formatoHora);
     guardar_ajuste('semana_empieza', $semana);
+    guardar_ajuste('festivos', implode(',', $festivos));
     guardar_ajuste('semaforo_verde_cerca', (string) (float) $verdeCerca);
     guardar_ajuste('semaforo_verde_lejos', (string) (float) $verdeLejos);
     guardar_ajuste('semaforo_amarillo', (string) (float) $amarillo);

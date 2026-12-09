@@ -2,13 +2,18 @@
 $seccion ??= '';
 $navegacion = [
     ['hoy', '/', 'Hoy', 'casa'],
+    ['proyectos', '/proyectos', 'Proyectos', 'carpeta'],
+    ['clientes', '/clientes', 'Clientes', 'persona'],
     ['servicios', '/servicios', 'Servicios', 'capas'],
     ['perfil', '/perfil', 'Perfil de empresa', 'edificio'],
     ['tipos', '/tipos-tarea', 'Tipos de tarea', 'etiqueta'],
     ['ajustes', '/ajustes', 'Ajustes', 'ajustes'],
 ];
 // Con los mensajes breves apagados solo se muestran los de error.
-$avisos = array_filter(tomar_avisos(), fn ($a) => ajuste_bool('mensajes_breves') || $a['tipo'] === 'error');
+$todos = tomar_avisos();
+$celebrar = ajuste_bool('confeti') && in_array('celebrar', array_column($todos, 'tipo'), true);
+$avisos = array_filter($todos, fn ($a) => ajuste_bool('mensajes_breves') || $a['tipo'] === 'error');
+// «celebrar» se muestra como un mensaje de éxito; el confeti es aparte y depende de su propio ajuste.
 ?><!doctype html>
 <html lang="es">
 <head>
@@ -20,7 +25,7 @@ $avisos = array_filter(tomar_avisos(), fn ($a) => ajuste_bool('mensajes_breves')
 <link rel="stylesheet" href="<?= e(url('/assets/app.css')) ?>?v=<?= VERSION_APP ?>">
 <script src="<?= e(url('/assets/app.js')) ?>?v=<?= VERSION_APP ?>" defer></script>
 </head>
-<body data-confeti="<?= ajuste_bool('confeti') ? '1' : '0' ?>">
+<body<?= $celebrar ? ' data-celebrar="1"' : '' ?>>
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 <div class="marco">
   <nav class="lateral" aria-label="Principal">
@@ -40,12 +45,12 @@ $avisos = array_filter(tomar_avisos(), fn ($a) => ajuste_bool('mensajes_breves')
 </div>
 
 <nav class="barra-movil" aria-label="Acciones rápidas">
-  <button type="button" class="barra-movil__boton" data-proximamente="Las llamadas llegan con la fase 2 (proyectos y tareas).">
+  <a class="barra-movil__boton" href="<?= e(url('/llamadas/nueva')) ?>">
     <?= icono('telefono') ?><span>Llamada</span>
-  </button>
-  <button type="button" class="barra-movil__boton" data-proximamente="Las tareas llegan con la fase 2 (proyectos y tareas).">
+  </a>
+  <a class="barra-movil__boton" href="<?= e(url('/tareas/nueva')) ?>">
     <?= icono('tarea') ?><span>Tarea</span>
-  </button>
+  </a>
   <button type="button" class="barra-movil__boton" data-abrir="hoja-mas" aria-haspopup="dialog">
     <?= icono('puntos') ?><span>Más</span>
   </button>

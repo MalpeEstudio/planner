@@ -12,6 +12,8 @@ const AJUSTES_DEFECTO = [
     'semaforo_verde_cerca' => '0.6',
     'semaforo_verde_lejos' => '0.8',
     'semaforo_amarillo' => '1',
+    // Festivos fijos (MM-DD) que no cuentan como laborables. Por defecto, los nacionales de fecha fija.
+    'festivos' => '01-01,01-06,05-01,08-15,10-12,11-01,12-06,12-08,12-25',
     // Mensajes
     'mensajes_breves' => '1',
     'confeti' => '0',

@@ -31,6 +31,7 @@ $marcado = fn (string $k) => (valor_anterior('_enviado') ? isset($_SESSION['form
         <select id="semana_empieza" name="semana_empieza"><?= opciones(['lunes' => 'Lunes', 'domingo' => 'Domingo'], $sel('semana_empieza')) ?></select>
       </div>
     </div>
+    <?= campo('festivos', 'Festivos (día/mes, separados por comas)', fechas_legibles(ajuste('festivos')), $errores, 'textarea', 'rows="2"', 'Se repiten cada año. Las tareas recurrentes los saltan. Semana Santa y los festivos locales cambian de fecha: añádelos tú.') ?>
   </section>
 
   <section class="tarjeta">

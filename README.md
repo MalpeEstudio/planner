@@ -2,7 +2,7 @@
 
 App web de gestión de proyectos, tareas y tiempos de una sola usuaria. En español. PHP + MySQL, sin dependencias externas: funciona en un hosting compartido normal.
 
-Estado: **fase 1 (base)** terminada. Ver [Fases](#fases).
+Estado: **fases 1 (base) y 2 (clientes, proyectos y tareas)** terminadas. Ver [Fases](#fases).
 
 ## Qué hay en la fase 1
 
@@ -11,8 +11,19 @@ Estado: **fase 1 (base)** terminada. Ver [Fases](#fases).
 - **Ajustes**: formato de fecha y hora, inicio de semana, horario laboral por tramos, umbrales del semáforo, mensajes breves (encendidos) y confeti (apagado), valores de los avisos, cambio de contraseña y actualización de la base de datos.
 - **Tipos de tarea**: Trabajo, Llamada, Fecha fija y Administrativa, más los que se creen, con nombre, icono y paso de 15 o 5 minutos.
 - **Servicios** con sus plantillas: los 15 servicios del Checklist con todas sus tareas, horas y subtareas (✱ incluidas). Se pueden crear, duplicar, desactivar, borrar y reordenar servicios, tareas y subtareas con botones; las horas pueden ser fijas o depender de un dato (páginas, fotos, segundos de vídeo, duración del evento) y hay una calculadora de horas por servicio.
-- Pantalla Hoy provisional y barra inferior en móvil (Llamada, Tarea, Más). Llamada y Tarea avisan de que llegan con la fase 2.
+- Barra inferior en móvil (Llamada, Tarea, Más).
 - `noindex` en cabecera y meta, `robots.txt` que bloquea buscadores, CSRF en todos los formularios y cabeceras de seguridad.
+
+## Qué hay en la fase 2
+
+- **Clientes**: datos fiscales, varios contactos (con enlace para llamar y escribir), web y redes, notas fechadas (opcionalmente ligadas a un proyecto) y documentos guardados en el almacenamiento de la app (PDF, imágenes, Office, ZIP; hasta 50 MB). Búsqueda, archivo y cliente recurrente. Un cliente con proyectos no se puede borrar, solo archivar.
+- **Proyectos** en dos pasos: datos y servicios; después, por cada servicio, los datos que cambian las horas (páginas, fotos, segundos...) y **qué incluye**, tarea a tarea. Se crean las tareas con sus subtareas copiadas de la plantilla. Se pueden añadir servicios a un proyecto ya creado.
+- Estados del proyecto con confirmación al pasar a Terminado. Lista de proyectos con pestañas (activos, presupuestos, terminados, todos) y recuento de tareas.
+- **Tareas**: por hacer, en curso (solo una a la vez) y hecha; prioridad; fecha y hora opcionales; subtareas que se marcan, editan, ordenan y borran. Una tarea hecha no se edita salvo que se reabra.
+- **Llamadas**: las de 10 min o menos se apuntan como subtarea en la tarea «Llamadas» del proyecto (sus horas son la suma); las más largas se crean como tarea.
+- **Tareas recurrentes** del proyecto Propio «Malpe (tareas propias)», ya cargadas con las del brief. Reglas: cada día laborable, un día de la semana o fechas fijas del año (si caen en no laborable, se mueven al laborable anterior o siguiente).
+- **Hoy** muestra las tareas en curso, atrasadas y fechadas hoy, y las entregas de los próximos 14 días.
+- **Festivos** editables en Ajustes.
 
 ## Requisitos del hosting
 
@@ -20,7 +31,7 @@ Estado: **fase 1 (base)** terminada. Ver [Fases](#fases).
 - MySQL 5.7+ o MariaDB 10.3+.
 - Apache con `mod_rewrite` (o equivalente; ver Nginx abajo).
 - HTTPS válido (Let's Encrypt suele venir incluido).
-- Espacio para los archivos que se suban (logos ahora; documentos de clientes en la fase 2).
+- Espacio para los archivos que se suban (logos ahora; y documentos de clientes).
 
 ## Instalar en el hosting
 
@@ -78,12 +89,24 @@ tests/          pruebas
 - Las horas que dependen de un dato se redondean hacia arriba al paso del tipo de tarea (15 min en Trabajo).
 - Logos en PNG, JPG o WebP. SVG no se admite: puede llevar código y no es seguro servirlo.
 - En la app el IBAN se ve abreviado (`ES91 •••• 1332`). Para cambiarlo se escribe entero de nuevo.
-- Las tareas recurrentes de Propio llegan en la fase 2, con las tareas.
+
+### Fase 2 (propuestas mías, sin confirmar)
+
+- Estados de proyecto añadidos al brief: **Por empezar** (estado inicial) y **En curso**.
+- Estados de tarea: Por hacer, En curso y Hecha. Prioridades: Baja, Normal, Alta y Urgente (colores provisionales).
+- Una tarea hecha se puede **reabrir**. Solo puede haber una tarea en curso: al empezar otra, la anterior vuelve a «por hacer».
+- Llamadas de **10 min o menos** → subtarea de «Llamadas»; más largas → tarea propia. El límite es mío.
+- Las recurrentes se crean con **14 días** de antelación. Las que no se hacen quedan como atrasadas; no se borran solas.
+- Festivos por defecto: los nacionales de fecha fija. **Viernes Santo y los festivos locales no están** porque cambian cada año: se añaden en Ajustes. Cambiar los festivos no mueve las ocurrencias ya creadas.
+- Las recurrentes semanales caen siempre ese día de la semana, aunque sea festivo.
+- Los estados de documento son texto libre con sugerencias.
+- Horas que no son múltiplo de 15 min se muestran como «2 h 5 min».
+- El semáforo, el cronómetro y el calendario son de la fase 3; Hoy todavía no reparte tareas en huecos.
 
 ## Fases
 
 1. ✅ Base: acceso, perfil, ajustes, tipos de tarea, Servicios y plantillas.
-2. Clientes, proyectos y tareas (incluidas las recurrentes de Propio).
+2. ✅ Clientes, proyectos y tareas (incluidas las recurrentes de Propio).
 3. Tiempos y vistas: cronómetro, Hoy, Kanban, Calendario con Google Calendar, reparto de huecos, semáforo y Gantt.
 4. Más adelante: Avisos y PWA.
 5. Presupuestos.

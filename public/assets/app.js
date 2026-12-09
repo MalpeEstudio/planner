@@ -90,3 +90,58 @@
     }
   });
 })();
+
+(function () {
+  'use strict';
+
+  // Recurrencias: muestra solo los campos de la regla elegida.
+  function actualizarRegla(form) {
+    var marcada = form.querySelector('[data-regla]:checked');
+    var regla = marcada ? marcada.value : '';
+    form.querySelectorAll('[data-solo-regla]').forEach(function (b) {
+      b.hidden = b.getAttribute('data-solo-regla').split(' ').indexOf(regla) === -1;
+    });
+  }
+  document.querySelectorAll('form').forEach(function (f) {
+    if (f.querySelector('[data-regla]')) actualizarRegla(f);
+  });
+  document.addEventListener('change', function (ev) {
+    if (ev.target.matches('[data-regla]')) actualizarRegla(ev.target.closest('form'));
+  });
+
+  // Confeti sencillo al terminar una tarea o un proyecto (solo si está activado en Ajustes).
+  if (document.body.getAttribute('data-celebrar') === '1' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var lienzo = document.createElement('canvas');
+    lienzo.className = 'confeti';
+    lienzo.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(lienzo);
+    var ctx = lienzo.getContext('2d');
+    var w = lienzo.width = window.innerWidth;
+    var h = lienzo.height = window.innerHeight;
+    var colores = ['#1F6F5C', '#E0A526', '#D9534F', '#6C8EBF', '#B07CC6'];
+    var piezas = [];
+    for (var i = 0; i < 120; i++) {
+      piezas.push({
+        x: w / 2, y: h / 3,
+        vx: (Math.random() - 0.5) * 12, vy: Math.random() * -12 - 2,
+        r: Math.random() * 6 + 3, c: colores[i % colores.length],
+        g: Math.random() * Math.PI
+      });
+    }
+    var inicio = null;
+    var paso = function (t) {
+      if (!inicio) inicio = t;
+      ctx.clearRect(0, 0, w, h);
+      piezas.forEach(function (p) {
+        p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.g += 0.2;
+        ctx.fillStyle = p.c;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.g);
+        ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        ctx.restore();
+      });
+      if (t - inicio < 2500) requestAnimationFrame(paso); else lienzo.remove();
+    };
+    requestAnimationFrame(paso);
+  }
+})();

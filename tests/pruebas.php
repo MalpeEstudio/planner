@@ -31,6 +31,7 @@ comprobar('leer texto', leer_horas('abc'), null);
 comprobar('formato 90', formato_horas(90), '1,5 h');
 comprobar('formato 20', formato_horas(20), '20 min');
 comprobar('formato 3375', formato_horas(3375), '56,25 h');
+comprobar('formato 4985', formato_horas(4985), '83 h 5 min');
 comprobar('redondeo 61→75', redondear_arriba(61, 15), 75);
 comprobar('redondeo exacto', redondear_arriba(360.0000001, 15), 360);
 comprobar('redondeo paso 5', redondear_arriba(11, 5), 15);
@@ -48,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -69,6 +70,50 @@ comprobar('web con 8 páginas', minutos_servicio(tareas_plantilla($web), ['pagin
 $video = (int) valor("SELECT id FROM servicios WHERE nombre = 'Vídeo publicitario'");
 // 45 s: grabación 1,5 h; edición, montaje y audio 2,25 h cada una → 1,5 + 6,75 + 8 h fijas
 comprobar('vídeo publicitario 45 s', minutos_servicio(tareas_plantilla($video), ['segundos' => 45]) / 60, 16.25);
+
+
+echo "Recurrencias\n";
+$d = fn (string $f) => new DateTimeImmutable($f);
+$fmt = fn (array $fs) => array_map(fn ($f) => $f->format('Y-m-d'), $fs);
+comprobar('1/1 festivo y viernes → lunes 4', $fmt(fechas_recurrencia(['regla' => 'anual', 'fechas' => '01-01', 'ajuste' => 'siguiente'], $d('2027-01-01'), $d('2027-01-10'))), ['2027-01-04']);
+comprobar('29/3 domingo → viernes 27', $fmt(fechas_recurrencia(['regla' => 'anual', 'fechas' => '03-29', 'ajuste' => 'anterior'], $d('2026-03-20'), $d('2026-04-05'))), ['2026-03-27']);
+comprobar('laborables con Navidad', $fmt(fechas_recurrencia(['regla' => 'laborable'], $d('2026-12-21'), $d('2026-12-27'))), ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24']);
+comprobar('semanal viernes', $fmt(fechas_recurrencia(['regla' => 'semanal', 'dia_semana' => 5], $d('2026-12-01'), $d('2026-12-14'))), ['2026-12-04', '2026-12-11']);
+comprobar('recurrencias sembradas', (int) valor('SELECT COUNT(*) FROM recurrencias'), 7);
+$creadas = generar_recurrencias(true);
+comprobar('genera ocurrencias', $creadas > 0, true);
+comprobar('no duplica', generar_recurrencias(true), 0);
+
+echo "Proyectos desde plantilla\n";
+$cliente = insertar('clientes', ['nombre_comercial' => 'Cliente de prueba', 'creado' => date('Y-m-d H:i:s')]);
+$tipoCliente = (int) valor("SELECT id FROM tipos_proyecto WHERE clave <> 'propio' ORDER BY id LIMIT 1");
+$proy = insertar('proyectos', ['nombre' => 'Prueba', 'cliente_id' => $cliente, 'tipo_proyecto_id' => $tipoCliente, 'creado' => date('Y-m-d H:i:s')]);
+$plantillaWeb = tareas_plantilla($web);
+$ps = insertar('proyecto_servicios', ['proyecto_id' => $proy, 'servicio_id' => $web, 'nombre' => 'Web', 'tipo_proyecto_id' => $tipoCliente, 'valores' => '{"paginas":3}']);
+$porUnidad = array_values(array_filter($plantillaWeb, fn ($t) => (int) $t['una_por_unidad'] === 1));
+$todas = array_map(fn ($t) => (int) $t['id'], $plantillaWeb);
+$n = crear_tareas_de_plantilla($proy, $ps, $plantillaWeb, $todas, ['paginas' => 3], []);
+comprobar('tareas creadas (una por página donde toca)', $n, count($plantillaWeb) + count($porUnidad) * 2);
+comprobar('horas del proyecto = horas del servicio', (int) valor('SELECT SUM(minutos_estimados) FROM tareas WHERE proyecto_id = ?', [$proy]) >= minutos_servicio($plantillaWeb, ['paginas' => 3]), true);
+$subPlantilla = array_sum(array_map(fn ($t) => count($t['subtareas']) * ((int) $t['una_por_unidad'] ? 3 : 1), $plantillaWeb));
+comprobar('subtareas copiadas', (int) valor('SELECT COUNT(*) FROM subtareas s JOIN tareas t ON t.id = s.tarea_id WHERE t.proyecto_id = ?', [$proy]), $subPlantilla);
+$sin = array_slice($todas, 1);
+$ps2 = insertar('proyecto_servicios', ['proyecto_id' => $proy, 'servicio_id' => $web, 'nombre' => 'Web 2', 'tipo_proyecto_id' => $tipoCliente, 'valores' => '{"paginas":0}']);
+$n2 = crear_tareas_de_plantilla($proy, $ps2, $plantillaWeb, $sin, ['paginas' => 0], [$plantillaWeb[0]['nombre'] => ' · X']);
+comprobar('excluir una tarea', (int) valor('SELECT COUNT(*) FROM tareas WHERE proyecto_servicio_id = ? AND plantilla_tarea_id = ?', [$ps2, $todas[0]]), 0);
+$b = ['s' => ['nombre' => 'Web A', 'tipo_nombre' => 'Diseño web'], 'plantilla' => [['id' => 1, 'nombre' => 'Reunión inicial'], ['id' => 2, 'nombre' => 'Maquetar']], 'incluidas' => [1, 2]];
+$c = ['s' => ['nombre' => 'Logo', 'tipo_nombre' => 'Identidad'], 'plantilla' => [['id' => 3, 'nombre' => 'Reunión inicial']], 'incluidas' => [3]];
+comprobar('sufijos por tipo', sufijos_tareas([10 => $b, 11 => $c]), [10 => ['Reunión inicial' => ' · Diseño web'], 11 => ['Reunión inicial' => ' · Identidad']]);
+$b2 = $b; $b2['s']['nombre'] = 'Web B';
+comprobar('sufijos con el mismo tipo', sufijos_tareas([10 => $b, 12 => $b2])[12]['Reunión inicial'], ' · Web B');
+
+echo "Llamadas\n";
+$tl = tarea_llamadas($proy);
+comprobar('misma tarea de llamadas', tarea_llamadas($proy), $tl);
+insertar('subtareas', ['tarea_id' => $tl, 'texto' => 'Ana', 'minutos' => 5, 'orden' => 1]);
+insertar('subtareas', ['tarea_id' => $tl, 'texto' => 'Luis', 'minutos' => 10, 'orden' => 2]);
+recalcular_llamadas($tl);
+comprobar('suma de llamadas', (int) valor('SELECT minutos_estimados FROM tareas WHERE id = ?', [$tl]), 15);
 
 echo "Orden\n";
 $ids = array_map('intval', array_column(filas('SELECT id FROM tipos_tarea ORDER BY orden'), 'id'));
