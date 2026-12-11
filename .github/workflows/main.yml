@@ -1,6 +1,6 @@
 # Pruebas de Planner en GitHub Actions.
 # Se lanza en cada push y pull request, y a mano desde la pestaña «Actions» (Run workflow).
-# 1. Pruebas: revisa la sintaxis y pasa las pruebas automáticas con PHP 8.1 y 8.3.
+# 1. Pruebas: revisa la sintaxis y pasa las pruebas automáticas con PHP 8.1, 8.3 y 8.5.
 # 2. Prueba de humo: instala la app en una base de datos vacía, entra, recorre las páginas,
 #    crea un presupuesto y una propuesta y guarda sus PDF para que los descargues y los mires.
 # 3. Paquete: un zip listo para instalar (hosting u ordenador), descargable desde la ejecución.
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.1', '8.3']
+        php: ['8.1', '8.3', '8.5']
     services:
       mariadb:
         image: mariadb:10.11
@@ -93,7 +93,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.5'
           extensions: pdo_mysql, mbstring, iconv, fileinfo, gd, dom
           coverage: none
 

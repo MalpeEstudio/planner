@@ -93,7 +93,7 @@ PLANNER_CONFIG=$PWD/config.test.php php tests/pruebas.php
 
 Cada vez que se sube algo a GitHub se lanza el flujo **Pruebas** (`.github/workflows/main.yml`). También se puede lanzar a mano: pestaña **Actions** → **Pruebas** → **Run workflow**.
 
-- **Pruebas (PHP 8.1 y 8.3)**: revisa la sintaxis y pasa las pruebas automáticas contra una base de datos MariaDB vacía.
+- **Pruebas (PHP 8.1, 8.3 y 8.5)**: revisa la sintaxis y pasa las pruebas automáticas contra una base de datos MariaDB vacía.
 - **Prueba de humo**: instala la app desde cero, entra, abre las páginas principales, crea un cliente, una plantilla, un presupuesto y una propuesta, y descarga sus PDF. Falla si alguna página da error o si PHP apunta algún error.
 - **Paquete para instalar**: si todo lo anterior pasa, deja un zip con la app (sin pruebas) listo para subir al hosting o instalar en el ordenador.
 
