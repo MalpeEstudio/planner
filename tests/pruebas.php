@@ -391,6 +391,11 @@ $hc = contenido_hueco('columnas', $dc, elemento_base('hueco'), []);
 comprobar('formato: texto corrido en párrafos', [substr_count($hc, '<p class="corrido">'), str_contains($hc, 'Primer párrafo<br />'), substr_count($hc, '<li>')], [2, true, 2]);
 comprobar('formato: datos antiguos son lista', tabla_columnas(['tabla' => [[['titulo' => 'X', 'items' => ['a']]]]])[0][0]['formato'], 'lista');
 
+echo "Interlineado igual que el editor\n";
+comprobar('interlineado: factor de Helvetica', factor_linea_fuente('helvetica'), 1.0175);
+$famT = ['texto' => "'Helvetica'", 'titulos' => "'Helvetica'", '_factor' => ['texto' => 1.34, 'titulos' => 1.0175]];
+comprobar('interlineado: se corrige por la fuente', str_contains(css_texto(['fuente' => 'texto', 'tam' => 10, 'interlineado' => 0.8, 'color' => '', 'alinear' => 'left', 'negrita' => false, 'cursiva' => false, 'mayus' => false, 'espaciado' => 0], plantilla_basica(), $famT), 'line-height:' . round(0.8 / 1.34, 4) . ';'), true);
+
 echo "Etiquetas de tarea\n";
 $tp = fn (int $id, int $min, array $extra = []) => array_merge(['id' => $id, 'proyecto_id' => 1, 'nombre' => "T$id", 'estado' => 'por_hacer', 'prioridad' => 'normal',
     'minutos_estimados' => $min, 'restantes' => $min, 'fecha' => null, 'hora' => null, 'orden' => $id, 'no_partir' => 0, 'fecha_entrega' => null, 'fecha_inicio' => null], $extra);

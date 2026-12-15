@@ -173,6 +173,7 @@ tests/          pruebas
 - Los textos, las columnas y las tarjetas de servicios no llevan fondo. En el diseñador solo las formas tienen relleno; si un texto tenía relleno de antes, deja de salir.
 - Los títulos de cada columna (servicios, tabla de columnas y nombres de fase de la línea de tiempo) tienen su propio color, tamaño y negrita en el diseñador: al elegir el hueco aparece «Título de cada columna». Por defecto van en negrita y del color del texto del hueco.
 - Si una página de la propuesta no lleva título (o se deja vacío cualquier otro dato), no sale y lo que está justo debajo sube a ocupar su sitio y se estira hasta donde acababa. Solo se mueven textos y huecos que empiezan como mucho 40 pt por debajo; el pie, el número de página, las formas y las imágenes se quedan donde están. Precios y Línea de tiempo ya no ponen un título por defecto.
+- El PDF de la propuesta mide 960 × 540 pt (33,87 × 19,05 cm, 16:9), igual que el lienzo del diseñador. El interlineado del PDF se corrige según la tipografía para que las líneas queden a la misma distancia que en el editor (tamaño × interlineado): Dompdf, por su cuenta, las separa más con fuentes altas como Montserrat.
 
 ## Fases
 

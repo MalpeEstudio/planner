@@ -372,7 +372,10 @@ function css_titulos(array $el, array $plantilla): string
 function css_texto(array $el, array $plantilla, array $familias): string
 {
     $familia = $familias[$el['fuente']] ?? $familias['texto'];
-    $css = 'font-family:' . $familia . ';font-size:' . $el['tam'] . 'pt;line-height:' . $el['interlineado'] . ';'
+    // Dompdf multiplica el interlineado por la altura propia de la fuente; se divide para que las
+    // líneas queden a la misma distancia que en el editor (tamaño × interlineado).
+    $factor = $familias['_factor'][$el['fuente']] ?? $familias['_factor']['texto'] ?? 1.0;
+    $css = 'font-family:' . $familia . ';font-size:' . $el['tam'] . 'pt;line-height:' . round($el['interlineado'] / $factor, 4) . ';'
         . 'color:' . (color_diseno($el['color'], $plantilla) ?: '#000000') . ';text-align:' . $el['alinear'] . ';'
         . 'font-weight:' . ($el['negrita'] ? 'bold' : 'normal') . ';font-style:' . ($el['cursiva'] ? 'italic' : 'normal') . ';';
     if ($el['mayus']) {
@@ -415,7 +418,7 @@ function html_imagen_caja(string $ruta, string $uri, float $w, float $h, string 
  */
 function caracteres_por_columna(array $hueco): int
 {
-    $base = 1300 * ($hueco['h'] / 344) * ($hueco['w'] / 832) * (9.5 / max(4, $hueco['tam'])) ** 2;
+    $base = 1300 * ($hueco['h'] / 344) * ($hueco['w'] / 832) * (9.5 / max(4, $hueco['tam'])) ** 2 * (1.35 / max(0.5, (float) ($hueco['interlineado'] ?? 1.35)));
     return max(200, (int) $base);
 }
 
@@ -440,6 +443,7 @@ function familias_diseno(array $plantilla, array $disenos): array
     foreach ($claves as $alias => $clave) {
         [$familia, $reglas] = css_fuente((string) $clave);
         $familias[$alias] = $familia;
+        $familias['_factor'][$alias] = factor_linea_fuente((string) $clave);
         if ($reglas !== '') {
             $css[$reglas] = true;
         }

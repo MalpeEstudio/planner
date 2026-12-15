@@ -87,6 +87,48 @@ function css_fuente(string $clave): array
     return ["'$familia'", $css];
 }
 
+/**
+ * Cuánto más alta que su tamaño hace Dompdf cada línea con esta tipografía: (ascendente − descendente)
+ * de la fuente × 1,1. Un navegador hace la línea exactamente «tamaño × interlineado»; Dompdf la hace
+ * «tamaño × interlineado × este factor». Con Helvetica es 1,02, pero con fuentes como Montserrat llega
+ * a 1,34, y el PDF salía con mucho más espacio entre líneas que el editor. Se usa para corregirlo.
+ */
+function factor_linea_fuente(string $clave): float
+{
+    static $memoria = [];
+    if (isset($memoria[$clave])) {
+        return $memoria[$clave];
+    }
+    $serie = ['helvetica' => 'Helvetica.afm', 'times' => 'Times-Roman.afm', 'dejavu-sans' => 'DejaVuSans.ufm', 'dejavu-serif' => 'DejaVuSerif.ufm'];
+    $metricas = '';
+    if (isset($serie[$clave])) {
+        $metricas = (string) @file_get_contents(RAIZ . '/vendor/dompdf/dompdf/lib/fonts/' . $serie[$clave]);
+    } elseif (str_starts_with($clave, 'f') && ($f = fila('SELECT normal FROM fuentes WHERE id = ?', [(int) substr($clave, 1)]))) {
+        // Las mismas medidas que calcula Dompdf al registrar la fuente (php-font-lib → .ufm).
+        $ruta = carpeta_fuentes() . '/' . basename((string) $f['normal']);
+        try {
+            require_once RAIZ . '/vendor/autoload.php';
+            $fuente = \FontLib\Font::load($ruta);
+            if ($fuente) {
+                $fuente->parse();
+                $tmp = tempnam(sys_get_temp_dir(), 'ufm');
+                $fuente->saveAdobeFontMetrics($tmp);
+                $fuente->close();
+                $metricas = (string) file_get_contents($tmp);
+                @unlink($tmp);
+            }
+        } catch (\Throwable) {
+            $metricas = '';
+        }
+    }
+    $factor = 1.0;
+    if (preg_match('/^Ascender\s+(-?[\d.]+)/m', $metricas, $a) && preg_match('/^Descender\s+(-?[\d.]+)/m', $metricas, $d)) {
+        $alto = ((float) $a[1] - (float) $d[1]) / 1000 * 1.1;
+        $factor = $alto > 0.5 && $alto < 3 ? $alto : 1.0;
+    }
+    return $memoria[$clave] = $factor;
+}
+
 /** ¿El archivo es una tipografía TrueType (o OpenType con contornos TrueType)? */
 function es_ttf(string $ruta): bool
 {
