@@ -6,9 +6,15 @@ const VERSION_APP = '0.4.0';
 
 $archivoConfig = getenv('PLANNER_CONFIG') ?: RAIZ . '/config.php';
 if (!is_file($archivoConfig)) {
-    http_response_code(500);
-    header('Content-Type: text/plain; charset=utf-8');
-    echo "Falta config.php. Copia config.example.php como config.php y rellena los datos de la base de datos.";
+    // Respuesta 200 a propósito: con un 500, algunos servidores (Plesk) cambian este aviso por su página de error.
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: no-store');
+    $carpeta = htmlspecialchars(realpath(RAIZ) ?: RAIZ, ENT_QUOTES, 'UTF-8');
+    echo '<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Falta config.php</title>'
+        . '<body style="font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px;line-height:1.5">'
+        . '<h1>Falta config.php</h1><p>La app está bien subida, pero no encuentra su configuración.</p>'
+        . '<p>Copia <code>config.example.php</code> como <code>config.php</code> en esta carpeta y rellena los datos de la base de datos:</p>'
+        . '<p><code>' . $carpeta . '</code></p><p>No va dentro de <code>public</code>.</p></body></html>';
     exit;
 }
 $GLOBALS['config'] = require $archivoConfig;
