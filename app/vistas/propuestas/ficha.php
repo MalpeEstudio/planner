@@ -80,6 +80,8 @@ $pid = (int) $p['id'];
 
 <section class="tarjeta" id="paginas">
   <h2>Páginas <span class="contador"><?= count($paginas) ?></span></h2>
+  <?php $conDesborde = array_filter($paginas, fn ($x) => !empty($x['desborde'])); ?>
+  <?php if ($conDesborde): ?><p class="aviso-desborde">Hay <?= count($conDesborde) === 1 ? 'una página' : count($conDesborde) . ' páginas' ?> con contenido que no cabe en el diseño de la plantilla y sale cortado en el PDF. Entra y recorta el texto (o cambia el diseño en la plantilla).</p><?php endif; ?>
   <?php if (!$paginas): ?><p class="vacio">La propuesta no tiene páginas. Añade la primera abajo.</p><?php endif; ?>
   <ol class="lista paginas-prop">
     <?php foreach ($paginas as $i => $pg): $gid = (int) $pg['id']; ?>
@@ -88,6 +90,7 @@ $pid = (int) $p['id'];
         <a class="lista__crece" href="<?= e(url('/paginas/' . $gid)) ?>">
           <span class="lista__titulo"><?= e(TIPOS_PAGINA[$pg['tipo']][0]) ?></span>
           <span class="lista__meta"><?= e($resumen($pg) ?: 'Sin rellenar') ?></span>
+          <?php if (!empty($pg['desborde'])): ?><span class="marca-desborde">No cabe: <?= e($pg['desborde']) ?></span><?php endif; ?>
         </a>
         <a class="boton-icono" href="<?= e(url('/paginas/' . $gid . '/pdf')) ?>" target="_blank" rel="noopener" aria-label="Ver la página <?= $i + 1 ?> en PDF" title="Ver en PDF"><?= icono('ojo') ?></a>
         <?php if ($editable): ?>

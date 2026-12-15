@@ -34,6 +34,7 @@ $avisos = array_filter($todos, fn ($a) => ajuste_bool('mensajes_breves') || $a['
 <meta name="csrf" content="<?= e(token_csrf()) ?>">
 <title><?= e($titulo ?? '') ?> · Planner</title>
 <link rel="stylesheet" href="<?= e(url('/assets/app.css')) ?>?v=<?= VERSION_APP ?>">
+<?php if (!empty($cssFuentes)): ?><link rel="stylesheet" href="<?= e(url('/fuentes.css')) ?>"><?php endif; ?>
 <script src="<?= e(url('/assets/app.js')) ?>?v=<?= VERSION_APP ?>" defer></script>
 </head>
 <body<?= $celebrar ? ' data-celebrar="1"' : '' ?>>

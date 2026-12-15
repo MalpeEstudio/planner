@@ -194,6 +194,15 @@ function leer_numero(string $v): ?float
 /** Hace el PDF. $formato: 'a4' (vertical) o '16:9' (presentación, 960 × 540 pt). */
 function pdf_desde_html(string $html, string $formato = 'a4'): string
 {
+    return pdf_y_medidas($html, $formato, false)[0];
+}
+
+/**
+ * Hace el PDF y, si $medir, apunta el alto que ocupa cada elemento con id que empiece por «m»
+ * (el contenido de los huecos de las propuestas). Devuelve [bytes, [id => alto en pt]].
+ */
+function pdf_y_medidas(string $html, string $formato = 'a4', bool $medir = true): array
+{
     require_once RAIZ . '/vendor/autoload.php';
     $cache = carpeta_archivos('cache-fuentes');
     $opciones = new \Dompdf\Options();
@@ -207,10 +216,20 @@ function pdf_desde_html(string $html, string $formato = 'a4'): string
     $opciones->setDefaultFont('Helvetica');
     $opciones->setDpi(96);
     $pdf = new \Dompdf\Dompdf($opciones);
+    $medidas = [];
+    if ($medir) {
+        $pdf->setCallbacks([['event' => 'end_frame', 'f' => function ($frame) use (&$medidas): void {
+            $nodo = $frame->get_node();
+            if ($nodo instanceof DOMElement && str_starts_with($nodo->getAttribute('id'), 'm')) {
+                $id = $nodo->getAttribute('id');
+                $medidas[$id] = max($medidas[$id] ?? 0, (float) $frame->get_border_box()['h']);
+            }
+        }]]);
+    }
     $pdf->loadHtml($html, 'UTF-8');
     $pdf->setPaper($formato === '16:9' ? [0, 0, 960, 540] : 'A4', 'portrait');
     $pdf->render();
-    return (string) $pdf->output();
+    return [(string) $pdf->output(), $medidas];
 }
 
 /** Envía un PDF al navegador para verlo (o descargarlo). */

@@ -44,6 +44,14 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - **Propuestas** (PDF 16:9) página a página: portada, servicios, separador, texto libre, columnas (1–3), imágenes (hasta 4), precios con unidad, línea de tiempo, condiciones y cierre con contacto. Se añaden, duplican, borran y ordenan páginas; se puede ver cada página sola en PDF. Nombre Cliente-AAAAMMDD (y -2 si hay otra ese día). Se puede partir de una propuesta anterior. Las condiciones se copian de la plantilla y se cambian solo para esa propuesta. Al aceptarla, la app lleva a crear el proyecto.
 - En la ficha del cliente salen sus presupuestos y propuestas, con botones para crear uno nuevo.
 
+## Diseño de páginas de propuesta (en la plantilla)
+
+- En cada plantilla, **Diseño de páginas** tiene un lienzo 16:9 por cada uno de los 10 tipos de página. En él se pone el fondo (color de la plantilla u otro, e imagen o ninguna) y se colocan con el ratón: logo, formas (rectángulos, círculos, franjas), imágenes subidas a la plantilla, textos fijos y **huecos de contenido** (título, subtítulo, lista de servicios, tabla de precios, fases, cláusulas, cliente, fecha, contacto, número de página…). De cada elemento se elige tipografía, tamaño, color, negrita, cursiva, mayúsculas, alineación, relleno, esquinas, borde y opacidad.
+- El diseño es **fijo**: en las propuestas solo se rellena el contenido, como antes. El presupuesto A4 no cambia.
+- Las plantillas que ya existían siguen con el diseño de serie (el de antes) hasta que diseñes una página. «Volver al diseño de serie» lo deshace página a página, y se puede copiar el fondo y los elementos fijos de otra página.
+- Si el contenido de una propuesta **no cabe** en su hueco, la app lo dice al guardar la página, al ver o guardar el PDF y en la lista de páginas. En el PDF sale cortado: hay que recortarlo (o agrandar el hueco en la plantilla).
+- El lienzo es una vista aproximada; el resultado exacto es «Ver PDF de muestra».
+
 ## Requisitos del hosting
 
 - PHP 8.1 o superior con PDO MySQL, `fileinfo`, `mbstring` e `iconv` (lo normal en cualquier hosting).
@@ -154,7 +162,8 @@ tests/          pruebas
 - Solo se edita en **borrador**. Para cambiar uno enviado, se vuelve a borrador.
 - El importe de cada servicio que pasa al proyecto es el que queda **después de los descuentos**, repartidos en proporción.
 - En las propuestas, el importe que pasa al proyecto es la suma de las filas de precios de **«pago único» y «1.er año»** enlazadas a cada servicio (las mensuales no).
-- Un texto o una lista muy largos no se parten solos en dos páginas (salvo las condiciones): hay que repartirlos a mano.
+- Un texto o una lista muy largos no se parten solos en dos páginas (salvo las condiciones): la app avisa de que no cabe y hay que recortarlo o repartirlo a mano.
+- Las condiciones se reparten en páginas según el tamaño del hueco «Cláusulas»; es un cálculo aproximado, y si aun así no caben, la app avisa.
 - La app no envía los documentos, no factura ni firma.
 
 ## Fases
@@ -164,5 +173,5 @@ tests/          pruebas
 3. ✅ Tiempos y vistas: cronómetro, Hoy, Kanban, Calendario con Google Calendar, reparto de huecos, semáforo y Gantt.
 4. Más adelante: Avisos y PWA.
 5. ✅ Presupuestos (y plantillas de documento).
-6. ✅ Propuestas.
+6. ✅ Propuestas (con diseño de páginas en la plantilla).
 7. Más adelante: pagos, gastos y resumen económico.

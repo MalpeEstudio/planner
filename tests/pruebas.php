@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -240,6 +240,43 @@ $pp = datos_pagina_de_post('precios', ['titulo' => 'Inversión', 'filas' => [
 comprobar('precios: vacía fuera', count($pp['filas']), 2);
 comprobar('precios: hereda grupo', $pp['filas'][1]['grupo'], 'Web');
 comprobar('precios: 1.500', $pp['filas'][0]['precio'], 1500.0);
+
+echo "Diseño de páginas\n";
+$todosHuecos = true;
+foreach (array_keys(TIPOS_PAGINA) as $t) {
+    if (huecos_que_faltan($t, diseno_serie($t)) !== []) {
+        $todosHuecos = false;
+    }
+}
+comprobar('el diseño de serie tiene todos los huecos', $todosHuecos, true);
+$nd = normalizar_diseno(['fondo' => ['color' => '#zzz', 'imagen' => '99'], 'elementos' => [
+    ['clase' => 'hueco', 'campo' => 'titulo', 'x' => 5000, 'tam' => 'grande', 'color' => 'principal', 'alinear' => 'raro'],
+    ['clase' => 'hueco', 'campo' => 'precios'],
+    ['clase' => 'script', 'x' => 1],
+    ['clase' => 'imagen', 'imagen' => 99],
+    ['clase' => 'forma', 'relleno' => '#ff0000', 'opacidad' => 300],
+]], 'portada', [], ['helvetica']);
+comprobar('diseño: color raro al de fondo', $nd['fondo']['color'], 'fondo');
+comprobar('diseño: imagen ajena fuera', $nd['fondo']['imagen'], '');
+comprobar('diseño: quita lo no válido', array_column($nd['elementos'], 'clase'), ['hueco', 'forma']);
+comprobar('diseño: posición limitada', $nd['elementos'][0]['x'], 960.0);
+comprobar('diseño: tamaño por defecto', $nd['elementos'][0]['tam'], 13.0);
+comprobar('diseño: alineación por defecto', $nd['elementos'][0]['alinear'], 'left');
+comprobar('diseño: color propio en mayúsculas', $nd['elementos'][1]['relleno'], '#FF0000');
+comprobar('diseño: opacidad máxima', $nd['elementos'][1]['opacidad'], 100);
+comprobar('diseño: falta el subtítulo', huecos_que_faltan('portada', $nd), ['«Subtítulo»']);
+comprobar('diseño: color de plantilla', color_diseno('principal', ['color_principal' => '#123456']), '#123456');
+comprobar('diseño: cambiar ids de imagen', cambiar_imagenes_diseno(['fondo' => ['imagen' => '3'], 'elementos' => [['clase' => 'imagen', 'imagen' => 3], ['clase' => 'imagen', 'imagen' => 4]]], [3 => 7]),
+    ['fondo' => ['imagen' => '7'], 'elementos' => [['clase' => 'imagen', 'imagen' => 7]]]);
+$plBase = plantilla_basica() + ['actualizada' => null];
+$pags = [['id' => 1, 'tipo' => 'portada', 'datos' => ['titulo' => 'Corto', 'subtitulo' => '']],
+    ['id' => 2, 'tipo' => 'portada', 'datos' => ['titulo' => str_repeat('Título larguísimo que no cabe ', 8), 'subtitulo' => '']]];
+$doc = documento_propuesta(propuesta_de_ejemplo(null), $pags, $plBase, []);
+[$bytesPdf, $med] = pdf_y_medidas($doc['html'], '16:9');
+$fuera = huecos_que_no_caben($doc['huecos'], $med);
+comprobar('no cabe: PDF hecho', str_starts_with($bytesPdf, '%PDF'), true);
+comprobar('no cabe: solo la página larga', array_column($fuera, 'id'), [2]);
+comprobar('no cabe: el título', $fuera[1]['huecos'] ?? [], ['Título']);
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

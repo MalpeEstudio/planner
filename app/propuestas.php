@@ -200,36 +200,97 @@ function columnas_condiciones(array $textos, int $maxCaracteres = 1300): array
  */
 function html_propuesta(array $propuesta, array $paginas, array $plantilla, array $condiciones, ?int $soloPagina = null): string
 {
+    return documento_propuesta($propuesta, $paginas, $plantilla, $condiciones, $soloPagina)['html'];
+}
+
+/**
+ * Como html_propuesta(), pero devuelve también los huecos que se pueden medir:
+ * ['html' => ..., 'huecos' => [id => [índice de página, id de la página, nombre del hueco, alto disponible]]].
+ */
+function documento_propuesta(array $propuesta, array $paginas, array $plantilla, array $condiciones, ?int $soloPagina = null): array
+{
     $cliente = $propuesta['cliente'] ?? (fila('SELECT * FROM clientes WHERE id = ?', [$propuesta['cliente_id']]) ?? []);
-    $fondo = '';
-    if (!empty($plantilla['imagen_fondo'])) {
-        $fondo = imagen_data_uri(carpeta_archivos('plantillas') . '/' . basename($plantilla['imagen_fondo']));
-    }
+    $plantillaId = isset($plantilla['id']) ? (int) $plantilla['id'] : null;
     $imagenes = [];
     if (!empty($propuesta['id'])) {
         foreach (filas('SELECT * FROM propuesta_imagenes WHERE propuesta_id = ?', [$propuesta['id']]) as $im) {
             $imagenes[(int) $im['id']] = ruta_imagen_propuesta((int) $propuesta['id'], $im['archivo']);
         }
     }
+    $textos = array_column($condiciones, 'texto');
+    // Lista de páginas a dibujar; las condiciones pueden ocupar varias.
     $lista = [];
     foreach ($paginas as $pg) {
         if ($soloPagina !== null && (int) ($pg['id'] ?? 0) !== $soloPagina) {
             continue;
         }
-        $lista[] = ['tipo' => $pg['tipo'], 'd' => is_array($pg['datos'] ?? null) ? array_merge(datos_pagina_nueva($pg['tipo']), $pg['datos']) : datos_pagina($pg)];
+        $d = is_array($pg['datos'] ?? null) ? array_merge(datos_pagina_nueva($pg['tipo']), $pg['datos']) : datos_pagina($pg);
+        $diseno = diseno_pagina($plantilla, $pg['tipo']);
+        $base = ['tipo' => $pg['tipo'], 'id' => (int) ($pg['id'] ?? 0), 'diseno' => $diseno];
+        if ($pg['tipo'] === 'condiciones') {
+            $hueco = null;
+            foreach ($diseno['elementos'] as $e) {
+                if ($e['clase'] === 'hueco' && $e['campo'] === 'clausulas') {
+                    $hueco = $e;
+                }
+            }
+            $trozos = $hueco ? (columnas_condiciones($textos, caracteres_por_columna($hueco)) ?: [[[]]]) : [[[]]];
+            foreach ($trozos as $i => $cols) {
+                $lista[] = $base + ['d' => $d + ['_cols' => $cols, '_sigue' => $i > 0]];
+            }
+        } else {
+            $lista[] = $base + ['d' => $d];
+        }
     }
-    return capturar_vista('pdf/propuesta', [
-        'propuesta' => $propuesta,
-        'paginas' => $lista,
-        'plantilla' => $plantilla,
-        'css' => css_documento($plantilla),
-        'logo' => logo_data_uri((int) $plantilla['logo']),
-        'fondoImagen' => $fondo,
-        'perfil' => perfil_doc(),
-        'cliente' => $cliente,
-        'condiciones' => array_column($condiciones, 'texto'),
+    [$familias, $cssFuentes] = familias_diseno($plantilla, array_column($lista, 'diseno'));
+    $perfil = perfil_doc();
+    $logos = $rutasLogo = [];
+    foreach ([1, 2] as $v) {
+        $nombre = valor('SELECT logo' . $v . ' FROM perfil_empresa WHERE id = 1');
+        $rutasLogo[$v] = $nombre ? carpeta_archivos('perfil') . '/' . basename((string) $nombre) : '';
+        $logos[$v] = imagen_data_uri($rutasLogo[$v]);
+    }
+    $ctx = [
+        'cliente' => ($cliente['nombre_comercial'] ?? '') ?: ($cliente['razon_social'] ?? ''),
+        'empresa' => $perfil['nombre_comercial'] ?? '',
+        'fecha' => fecha_larga(new DateTimeImmutable($propuesta['fecha'])) . ' de ' . substr($propuesta['fecha'], 0, 4),
+        'perfil' => $perfil,
         'imagenes' => $imagenes,
+        'imagenes_plantilla' => rutas_imagenes_plantilla($plantillaId),
+        'logos' => $logos,
+        'rutas_logo' => $rutasLogo,
+        'familias' => $familias,
+        'total' => count($lista),
+    ];
+    // Cada página: fondo y elementos ya en HTML. Los huecos llevan un id para medir si su contenido cabe.
+    $huecos = [];
+    $hojas = [];
+    foreach ($lista as $i => $pg) {
+        $ctx['num'] = $i + 1;
+        [$color, $rutaFondo] = fondo_pagina($pg['diseno'], $plantilla, $ctx);
+        $partes = [];
+        if ($rutaFondo !== '') {
+            $partes[] = '<div class="el" style="left:0;top:0;width:' . LIENZO_ANCHO . 'pt;height:' . LIENZO_ALTO . 'pt">'
+                . html_imagen_caja($rutaFondo, imagen_data_uri_cache($rutaFondo), LIENZO_ANCHO, LIENZO_ALTO, 'cubrir') . '</div>';
+        }
+        $nombres = huecos_de_tipo($pg['tipo']);
+        foreach ($pg['diseno']['elementos'] as $j => $el) {
+            $id = $el['clase'] === 'hueco' ? 'm' . $i . '-' . $j : '';
+            $trozo = html_elemento($el, $pg['tipo'], $pg['d'], $plantilla, $ctx, $id);
+            if ($trozo !== '' && $id !== '') {
+                $huecos[$id] = [$i, $pg['id'], $nombres[$el['campo']] ?? $el['campo'], max(1, $el['h'] - 2 * $el['borde'])];
+            }
+            $partes[] = $trozo;
+        }
+        $hojas[] = ['color' => $color, 'html' => implode("\n", array_filter($partes))];
+    }
+    $html = capturar_vista('pdf/propuesta', [
+        'propuesta' => $propuesta,
+        'hojas' => $hojas,
+        'css' => css_documento($plantilla) . $cssFuentes
+            . '.precios .grupo td{border-bottom-color:' . (color_diseno('principal', $plantilla) ?: '#000000') . ';}',
     ]);
+    return ['html' => $html, 'huecos' => $huecos];
 }
 
 /* ---------- Ejemplo para ver una plantilla ---------- */
@@ -242,19 +303,38 @@ function propuesta_de_ejemplo(?int $plantillaId): array
 
 function paginas_de_ejemplo(): array
 {
-    return [
-        ['tipo' => 'portada', 'datos' => ['titulo' => 'Propuesta de identidad y web', 'subtitulo' => 'Una marca clara y una web que se entiende a la primera']],
-        ['tipo' => 'servicios', 'datos' => ['items' => [
+    return array_map(fn ($t) => ['tipo' => $t, 'datos' => datos_ejemplo($t)], ['portada', 'servicios', 'precios', 'condiciones', 'cierre']);
+}
+
+/** Contenido de ejemplo de cada tipo de página, para ver cómo queda un diseño. */
+function datos_ejemplo(string $tipo): array
+{
+    return match ($tipo) {
+        'portada' => ['titulo' => 'Propuesta de identidad y web', 'subtitulo' => 'Una marca clara y una web que se entiende a la primera'],
+        'servicios' => ['items' => [
             ['nombre' => 'Identidad', 'texto' => 'Logotipo, colores y tipografías.'],
             ['nombre' => 'Web', 'texto' => 'Diseño y desarrollo de la web.'],
             ['nombre' => 'Fotografía', 'texto' => 'Sesión de producto y equipo.'],
-        ]]],
-        ['tipo' => 'precios', 'datos' => ['titulo' => 'Inversión', 'nota' => '', 'filas' => [
+        ]],
+        'separador' => ['numero' => '01', 'titulo' => 'Nuestra propuesta', 'subtitulo' => 'Qué haremos y cómo'],
+        'texto' => ['titulo' => 'Lo que nos habéis contado', 'texto' => "Queréis una imagen que se reconozca y una web que traiga clientes.\n\nProponemos empezar por la identidad y, con ella aprobada, diseñar la web."],
+        'columnas' => ['titulo' => 'Elige la opción', 'columnas' => [
+            ['titulo' => 'Básica', 'items' => ['Logotipo', 'Paleta de colores'], 'nota' => 'Dos rondas de cambios.'],
+            ['titulo' => 'Completa', 'items' => ['Logotipo', 'Paleta de colores', 'Manual de marca'], 'nota' => 'Tres rondas de cambios.'],
+        ]],
+        'imagenes' => ['titulo' => 'Trabajos parecidos', 'imagenes' => []],
+        'precios' => ['titulo' => 'Inversión', 'nota' => '', 'filas' => [
             ['grupo' => 'Diseño', 'concepto' => 'Logotipo', 'precio' => 600, 'unidad' => 'unico'],
             ['grupo' => 'Diseño', 'concepto' => 'Web corporativa', 'precio' => 1500, 'unidad' => 'unico'],
             ['grupo' => 'Mantenimiento', 'concepto' => 'Mantenimiento de la web', 'precio' => 45, 'unidad' => 'mes'],
-        ]]],
-        ['tipo' => 'condiciones', 'datos' => []],
-        ['tipo' => 'cierre', 'datos' => ['titulo' => 'Gracias', 'texto' => 'Cualquier duda, aquí estamos.']],
-    ];
+        ]],
+        'linea_tiempo' => ['titulo' => 'Cómo trabajaremos', 'fases' => [
+            ['nombre' => 'Arranque', 'fecha' => 'Semana 1', 'texto' => 'Reunión y briefing.'],
+            ['nombre' => 'Diseño', 'fecha' => 'Semanas 2-3', 'texto' => 'Propuestas y cambios.'],
+            ['nombre' => 'Entrega', 'fecha' => 'Semana 4', 'texto' => 'Archivos finales.'],
+        ]],
+        'condiciones' => ['titulo' => 'Términos y condiciones'],
+        'cierre' => ['titulo' => 'Gracias', 'texto' => 'Cualquier duda, aquí estamos.'],
+        default => [],
+    };
 }

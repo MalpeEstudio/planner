@@ -40,9 +40,19 @@
   <div class="acciones"><button class="boton boton--principal" type="submit">Guardar plantilla</button></div>
 </form>
 
+<section class="tarjeta" id="diseno">
+  <h2>Diseño de páginas de propuesta</h2>
+  <p class="ayuda">Diseña a tu forma cada tipo de página: fondo, logo, formas, imágenes, textos fijos y dónde va el contenido. Es fijo para todas las propuestas con esta plantilla; en cada propuesta solo se rellena el contenido. Los presupuestos (A4) no cambian.</p>
+  <ul class="disenos-lista">
+    <?php foreach (TIPOS_PAGINA as $clave => [$nombre]): ?>
+      <li><a href="<?= e(url('/plantillas/' . $p['id'] . '/diseno?tipo=' . $clave)) ?>"><span><?= e($nombre) ?></span><small><?= in_array($clave, $disenos, true) ? 'Diseño propio' : 'De serie' ?></small></a></li>
+    <?php endforeach; ?>
+  </ul>
+</section>
+
 <section class="tarjeta" id="fondo">
-  <h2>Imagen de fondo <small class="ayuda">opcional</small></h2>
-  <p class="ayuda">Se pone detrás de las páginas de las propuestas (16:9), ocupando toda la página. Los presupuestos usan solo el color de fondo para que se lean bien al imprimir.</p>
+  <h2>Imagen de fondo general <small class="ayuda">opcional</small></h2>
+  <p class="ayuda">En el diseño de serie se pone detrás de las páginas de contenido de las propuestas (16:9). En «Diseño de páginas» puedes elegir, página a página, esta imagen, otra o ninguna. Los presupuestos usan solo el color de fondo para que se lean bien al imprimir.</p>
   <?php if ($p['imagen_fondo']): ?>
     <p><img class="fondo-previa" src="<?= e(url('/plantillas/' . $p['id'] . '/fondo')) ?>" alt="Imagen de fondo actual"></p>
     <?= boton_accion('/plantillas/' . $p['id'] . '/fondo/borrar', 'Quitar la imagen', 'papelera', '¿Quitar la imagen de fondo?', 'boton boton--peligro') ?>

@@ -215,28 +215,75 @@ function propuesta_guardar(int $id): void
     }
     actualizar('propuestas', $id, $datos);
     aviso('Datos guardados.' . (isset($datos['nombre']) ? ' Ahora se llama ' . $datos['nombre'] . '.' : ''));
+    if ((int) $datos['plantilla_id'] !== (int) $p['plantilla_id']) {
+        // Con otra plantilla cambia el diseño: se vuelve a mirar qué cabe.
+        avisar_desbordes($p, pdf_y_avisos(propuesta($id))[1]);
+    }
     redirigir('/propuestas/' . $id);
 }
 
 function pdf_propuesta(array $p, ?int $soloPagina = null): string
 {
-    $html = html_propuesta($p, paginas_propuesta((int) $p['id']), plantilla_doc($p['plantilla_id'] ? (int) $p['plantilla_id'] : null),
+    return pdf_y_avisos($p, $soloPagina)[0];
+}
+
+/**
+ * Hace el PDF, mide qué huecos no caben y lo apunta en cada página (columna «desborde»).
+ * Devuelve [bytes, [id de página => [nombres de huecos]]].
+ */
+function pdf_y_avisos(array $p, ?int $soloPagina = null): array
+{
+    $paginas = paginas_propuesta((int) $p['id']);
+    $doc = documento_propuesta($p, $paginas, plantilla_doc($p['plantilla_id'] ? (int) $p['plantilla_id'] : null),
         condiciones_propuesta((int) $p['id']), $soloPagina);
-    return pdf_desde_html($html, '16:9');
+    [$bytes, $medidas] = pdf_y_medidas($doc['html'], '16:9');
+    $porPagina = [];
+    foreach (huecos_que_no_caben($doc['huecos'], $medidas) as $f) {
+        $porPagina[$f['id']] = array_values(array_unique(array_merge($porPagina[$f['id']] ?? [], $f['huecos'])));
+    }
+    foreach ($paginas as $pg) {
+        if ($soloPagina !== null && (int) $pg['id'] !== $soloPagina) {
+            continue;
+        }
+        $texto = isset($porPagina[(int) $pg['id']]) ? mb_substr(implode(', ', $porPagina[(int) $pg['id']]), 0, 500) : null;
+        if ($texto !== $pg['desborde']) {
+            actualizar('propuesta_paginas', (int) $pg['id'], ['desborde' => $texto]);
+        }
+    }
+    return [$bytes, $porPagina];
+}
+
+/** Aviso con las páginas que tienen algo que no cabe. */
+function avisar_desbordes(array $p, array $porPagina): void
+{
+    if (!$porPagina) {
+        return;
+    }
+    $numeros = [];
+    foreach (paginas_propuesta((int) $p['id']) as $i => $pg) {
+        if (isset($porPagina[(int) $pg['id']])) {
+            $numeros[] = 'página ' . ($i + 1) . ' (' . implode(', ', $porPagina[(int) $pg['id']]) . ')';
+        }
+    }
+    aviso('Hay contenido que no cabe en su sitio y sale cortado en el PDF: ' . implode('; ', $numeros) . '. Recórtalo.', 'error');
 }
 
 function propuesta_pdf(int $id): void
 {
     $p = propuesta($id);
-    enviar_pdf(pdf_propuesta($p), $p['nombre'] . '.pdf', isset($_GET['descargar']));
+    [$bytes, $fuera] = pdf_y_avisos($p);
+    avisar_desbordes($p, $fuera);
+    enviar_pdf($bytes, $p['nombre'] . '.pdf', isset($_GET['descargar']));
 }
 
 function guardar_pdf_propuesta(array $p): int
 {
+    [$bytes, $fuera] = pdf_y_avisos($p);
     $docId = guardar_pdf_en_cliente((int) $p['cliente_id'], $p['proyecto_id'] ? (int) $p['proyecto_id'] : null,
         $p['documento_id'] ? (int) $p['documento_id'] : null, 'Propuesta ' . $p['nombre'], 'propuesta',
-        ESTADO_PROPUESTA[$p['estado']], pdf_propuesta($p));
+        ESTADO_PROPUESTA[$p['estado']], $bytes);
     actualizar('propuestas', (int) $p['id'], ['documento_id' => $docId]);
+    avisar_desbordes($p, $fuera);
     return $docId;
 }
 
@@ -368,6 +415,8 @@ function pagina_ver(int $id): void
         'servicios' => servicios_para_paginas(),
         'imagenes' => array_column(filas('SELECT * FROM propuesta_imagenes WHERE propuesta_id = ?', [$p['id']]), null, 'id'),
         'condiciones' => condiciones_propuesta((int) $p['id']),
+        'faltan' => huecos_que_faltan($pg['tipo'], diseno_pagina(plantilla_doc($p['plantilla_id'] ? (int) $p['plantilla_id'] : null), $pg['tipo'])),
+        'plantillaId' => $p['plantilla_id'] ? (int) $p['plantilla_id'] : null,
     ]);
 }
 
@@ -383,7 +432,12 @@ function pagina_guardar(int $id): void
     if ($pg['tipo'] === 'imagenes') {
         borrar_imagenes_sin_usar((int) $p['id']);
     }
-    aviso('Página guardada.');
+    $fuera = pdf_y_avisos($p, $id)[1];
+    if ($fuera) {
+        aviso('Página guardada, pero no cabe: ' . implode(', ', reset($fuera)) . '. En el PDF sale cortado; recorta el texto.', 'error');
+    } else {
+        aviso('Página guardada.');
+    }
     $siguiente = entrada('ir');
     redirigir($siguiente === 'propuesta' ? '/propuestas/' . $p['id'] . '#paginas' : '/paginas/' . $id);
 }

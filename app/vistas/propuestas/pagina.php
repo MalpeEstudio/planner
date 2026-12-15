@@ -15,6 +15,8 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
     <a class="boton boton--borde" href="<?= e(url('/paginas/' . $gid . '/pdf')) ?>" target="_blank" rel="noopener"><?= icono('ojo') ?><span>Ver esta página</span></a>
   </div>
 </header>
+<?php if (!empty($pg['desborde'])): ?><p class="aviso-desborde">No cabe en el diseño de la plantilla: <strong><?= e($pg['desborde']) ?></strong>. En el PDF sale cortado. Recorta el texto y guarda.</p><?php endif; ?>
+<?php if ($faltan): ?><p class="aviso-fijo">El diseño de esta página en la plantilla no tiene sitio para: <?= e(implode(', ', $faltan)) ?>. Eso no saldrá en el PDF<?php if ($plantillaId): ?> (se cambia en <a href="<?= e(url('/plantillas/' . $plantillaId . '/diseno?tipo=' . $tipo)) ?>">el diseño de la plantilla</a>)<?php endif; ?>.</p><?php endif; ?>
 <?php if (!$editable): ?><section class="tarjeta tarjeta--aviso"><p>La propuesta no está en borrador: solo se puede ver. Para cambiarla, vuelve a ponerla en borrador.</p></section><?php endif; ?>
 
 <form method="post" action="<?= e(url('/paginas/' . $gid)) ?>" class="tarjeta formulario">

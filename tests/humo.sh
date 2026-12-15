@@ -63,7 +63,7 @@ PRES="$(echo "$r" | grep -o '/presupuestos/[0-9]*' | grep -o '[0-9]*$' || true)"
 r="$(enviar /propuestas "cliente_id=$CLIENTE" "plantilla_id=$PLANTILLA" 'habituales=1')"; echo "  propuesta: $r"
 PROP="$(echo "$r" | grep -o '/propuestas/[0-9]*' | grep -o '[0-9]*$' || true)"
 [ -n "$PRES" ] && [ -n "$PROP" ] || { falla "no se han creado el presupuesto o la propuesta"; exit 1; }
-for p in "/clientes/$CLIENTE" "/plantillas/$PLANTILLA" "/presupuestos/$PRES" "/propuestas/$PROP"; do
+for p in "/clientes/$CLIENTE" "/plantillas/$PLANTILLA" "/presupuestos/$PRES" "/propuestas/$PROP" "/plantillas/$PLANTILLA/diseno?tipo=portada" "/plantillas/$PLANTILLA/diseno?tipo=precios" "/fuentes.css"; do
   c="$(codigo "$p")"
   if [ "$c" = 200 ]; then echo "  ok  $p"; else falla "$p da $c"; fi
 done
@@ -78,6 +78,13 @@ pdf "/presupuestos/$PRES/pdf" presupuesto.pdf
 pdf "/propuestas/$PROP/pdf" propuesta.pdf
 pdf "/plantillas/$PLANTILLA/ejemplo" ejemplo-presupuesto.pdf
 pdf "/plantillas/$PLANTILLA/ejemplo?formato=16:9" ejemplo-propuesta.pdf
+
+echo "Diseño de páginas"
+TOKEN="$(csrf "/plantillas/$PLANTILLA/diseno?tipo=portada")"
+r="$(enviar "/plantillas/$PLANTILLA/diseno" 'tipo=portada' 'diseno={"fondo":{"color":"secundario","imagen":""},"elementos":[{"clase":"forma","x":0,"y":0,"w":960,"h":80,"relleno":"principal"},{"clase":"hueco","campo":"titulo","x":64,"y":200,"w":800,"h":100,"tam":40,"negrita":true},{"clase":"texto","texto":"Propuesta","x":64,"y":20,"w":400,"h":40,"color":"fondo"}]}')"
+case "$r" in 303*diseno*) echo "  ok  diseño guardado";; *) falla "guardar diseño: $r";; esac
+pdf "/plantillas/$PLANTILLA/diseno/pdf?tipo=portada" diseno-portada.pdf
+pdf "/propuestas/$PROP/pdf" propuesta-con-diseno.pdf
 
 if [ "$fallos" -gt 0 ]; then echo; echo "$fallos fallos"; exit 1; fi
 echo; echo "Todo bien"

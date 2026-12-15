@@ -47,6 +47,7 @@ function plantilla_ver(int $id): void
         'fuentes' => fuentes_disponibles(),
         'cuentas' => opciones_cuentas(),
         'perfil' => perfil_doc(),
+        'disenos' => array_column(filas('SELECT tipo FROM plantilla_disenos WHERE plantilla_id = ?', [$id]), 'tipo'),
         'errores' => errores_formulario(),
     ]);
 }
@@ -143,6 +144,23 @@ function plantilla_duplicar(int $id): void
         foreach (filas('SELECT texto, orden FROM plantilla_condiciones WHERE plantilla_id = ? ORDER BY orden, id', [$id]) as $c) {
             insertar('plantilla_condiciones', ['plantilla_id' => $nid, 'texto' => $c['texto'], 'orden' => $c['orden']]);
         }
+        // Imágenes del diseño (copia del archivo) y diseños, cambiando los ids de las imágenes por los nuevos.
+        $mapa = [];
+        foreach (filas('SELECT * FROM plantilla_imagenes WHERE plantilla_id = ? ORDER BY id', [$id]) as $im) {
+            $origen = ruta_imagen_plantilla($im['archivo']);
+            $nombre = date('Ymd') . '-' . bin2hex(random_bytes(8)) . '.' . pathinfo($origen, PATHINFO_EXTENSION);
+            if (is_file($origen) && copy($origen, ruta_imagen_plantilla($nombre))) {
+                $mapa[(int) $im['id']] = insertar('plantilla_imagenes', ['plantilla_id' => $nid, 'archivo' => $nombre, 'nombre' => $im['nombre'], 'subida' => date('Y-m-d H:i:s')]);
+            }
+        }
+        foreach (filas('SELECT tipo, diseno FROM plantilla_disenos WHERE plantilla_id = ?', [$id]) as $fila) {
+            $d = json_decode((string) $fila['diseno'], true);
+            if (!is_array($d)) {
+                continue;
+            }
+            insertar('plantilla_disenos', ['plantilla_id' => $nid, 'tipo' => $fila['tipo'],
+                'diseno' => json_encode(cambiar_imagenes_diseno($d, $mapa), JSON_UNESCAPED_UNICODE), 'actualizado' => date('Y-m-d H:i:s')]);
+        }
         return $nid;
     });
     aviso('Plantilla duplicada.');
@@ -159,7 +177,11 @@ function plantilla_borrar(int $id): void
         aviso($p['archivada'] ? 'Plantilla recuperada.' : 'La usan ' . $usos . ' documentos: se ha archivado en lugar de borrarla. Esos documentos no cambian.');
         redirigir('/plantillas');
     }
+    $archivos = array_column(filas('SELECT archivo FROM plantilla_imagenes WHERE plantilla_id = ?', [$id]), 'archivo');
     consulta('DELETE FROM plantillas_documento WHERE id = ?', [$id]);
+    foreach ($archivos as $a) {
+        @unlink(ruta_imagen_plantilla($a));
+    }
     if ($p['imagen_fondo']) {
         @unlink(carpeta_archivos('plantillas') . '/' . basename($p['imagen_fondo']));
     }
