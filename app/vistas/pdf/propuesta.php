@@ -41,6 +41,7 @@ li { margin-bottom: .3em; }
 .clausulas td { width: 50%; }
 .clausulas td.izq { padding-right: 2.7em; }
 .clausula { margin-bottom: .85em; }
+.clausula--ultima { margin-bottom: 0; }
 .imgs { width: 100%; }
 .imgs td { text-align: center; vertical-align: middle; padding: 0 0 8pt 0; }
 .imgs td.sep { padding-right: 8pt; }

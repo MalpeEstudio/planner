@@ -592,11 +592,15 @@ function contenido_hueco(string $campo, array $d, array $el, array $ctx): string
             if (!$cols || !array_filter($cols)) {
                 return '<p class="nota">Esta propuesta no tiene cláusulas.</p>';
             }
+            // Siempre dos columnas, aunque la segunda vaya vacía (última página), para que el ancho no cambie.
+            $cols = array_pad(array_values($cols), 2, []);
             $h .= '<table class="clausulas"><tr>';
             foreach ($cols as $i => $col) {
-                $h .= '<td' . ($i === 0 && count($cols) > 1 ? ' class="izq"' : '') . '>';
-                foreach ($col as [$num, $texto]) {
-                    $h .= '<div class="clausula"><b class="principal">' . $num . '.</b> ' . nl2br(e($texto)) . '</div>';
+                $h .= '<td' . ($i === 0 ? ' class="izq"' : '') . '>';
+                $ultima = count($col) - 1;
+                foreach (array_values($col) as $k => [$num, $texto]) {
+                    // La última de la columna sin margen debajo: si no, cuenta como «no cabe» sin verse nada.
+                    $h .= '<div class="clausula' . ($k === $ultima ? ' clausula--ultima' : '') . '"><b class="principal">' . $num . '.</b> ' . nl2br(e($texto)) . '</div>';
                 }
                 $h .= '</td>';
             }

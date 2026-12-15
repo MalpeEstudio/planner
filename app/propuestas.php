@@ -278,7 +278,52 @@ function encajar_imagen(string $ruta, float $ancho, float $alto): array
     return [round($tam[0] * $escala, 1), round($tam[1] * $escala, 1)];
 }
 
-/** Reparte las cláusulas en columnas de unos 1.300 caracteres (dos por página). */
+/**
+ * Reparte las cláusulas midiendo de verdad con Dompdf cuánto ocupa cada una en el hueco del diseño
+ * (con su tipografía, tamaño e interlineado): llena la columna de la izquierda, luego la de la derecha
+ * y, si no caben, sigue en otra página. Devuelve lo mismo que columnas_condiciones().
+ * Si no se puede medir, usa la estimación por caracteres.
+ */
+function partir_condiciones(array $textos, array $hueco, array $plantilla, array $diseno): array
+{
+    if (!$textos) {
+        return [];
+    }
+    [$familias, $cssFuentes] = familias_diseno($plantilla, [$diseno]);
+    $tam = (float) $hueco['tam'];
+    $ancho = max(40, ($hueco['w'] - 2 * $hueco['borde']) / 2 - 2.7 * $tam);
+    $alto = max(1, $hueco['h'] - 2 * $hueco['borde']);
+    $html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{margin:0}body{margin:0}' . $cssFuentes
+        . '.clausula{margin:0;page-break-inside:avoid}</style></head><body><div style="' . css_texto($hueco, $plantilla, $familias) . '">';
+    foreach ($textos as $i => $t) {
+        $html .= '<div id="mc' . $i . '" class="clausula" style="width:' . round($ancho, 2) . 'pt"><b>' . ($i + 1) . '.</b> ' . nl2br(e($t)) . '</div>';
+    }
+    try {
+        [, $medidas] = pdf_y_medidas($html . '</div></body></html>', '16:9');
+    } catch (\Throwable) {
+        return columnas_condiciones($textos, caracteres_por_columna($hueco));
+    }
+    $separacion = 0.85 * $tam;
+    $cols = [[]];
+    $usado = 0.0;
+    foreach ($textos as $i => $t) {
+        $h = (float) ($medidas['mc' . $i] ?? 0);
+        if ($h <= 0) {
+            return columnas_condiciones($textos, caracteres_por_columna($hueco));
+        }
+        $necesita = ($usado > 0 ? $separacion : 0) + $h;
+        if ($usado > 0 && $usado + $necesita > $alto + TOLERANCIA_CABE) {
+            $cols[] = [];
+            $usado = 0.0;
+            $necesita = $h;
+        }
+        $cols[count($cols) - 1][] = [$i + 1, $t];
+        $usado += $necesita;
+    }
+    return array_chunk($cols, 2);
+}
+
+/** Reparte las cláusulas en columnas de unos 1.300 caracteres (dos por página). Estimación de reserva. */
 function columnas_condiciones(array $textos, int $maxCaracteres = 1300): array
 {
     $cols = [[]];
@@ -335,7 +380,7 @@ function documento_propuesta(array $propuesta, array $paginas, array $plantilla,
                     $hueco = $e;
                 }
             }
-            $trozos = $hueco ? (columnas_condiciones($textos, caracteres_por_columna($hueco)) ?: [[[]]]) : [[[]]];
+            $trozos = $hueco ? (partir_condiciones($textos, $hueco, $plantilla, $diseno) ?: [[[]]]) : [[[]]];
             foreach ($trozos as $i => $cols) {
                 $lista[] = $base + ['d' => $d + ['_cols' => $cols, '_sigue' => $i > 0]];
             }

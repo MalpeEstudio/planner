@@ -396,6 +396,16 @@ comprobar('interlineado: factor de Helvetica', factor_linea_fuente('helvetica'),
 $famT = ['texto' => "'Helvetica'", 'titulos' => "'Helvetica'", '_factor' => ['texto' => 1.34, 'titulos' => 1.0175]];
 comprobar('interlineado: se corrige por la fuente', str_contains(css_texto(['fuente' => 'texto', 'tam' => 10, 'interlineado' => 0.8, 'color' => '', 'alinear' => 'left', 'negrita' => false, 'cursiva' => false, 'mayus' => false, 'espaciado' => 0], plantilla_basica(), $famT), 'line-height:' . round(0.8 / 1.34, 4) . ';'), true);
 
+echo "Condiciones medidas\n";
+$hc = null;
+foreach (diseno_serie('condiciones')['elementos'] as $e) { if (($e['campo'] ?? '') === 'clausulas') { $hc = $e; } }
+$pc = partir_condiciones(['Una.', 'Dos.', 'Tres.'], $hc, plantilla_basica(), diseno_serie('condiciones'));
+comprobar('condiciones: cortas, todas en la primera columna', [count($pc), count($pc[0]), count($pc[0][0])], [1, 1, 3]);
+$largas = array_fill(0, 40, str_repeat('Texto de una cláusula bastante larga para llenar varias líneas. ', 4));
+$pc = partir_condiciones($largas, $hc, plantilla_basica(), diseno_serie('condiciones'));
+comprobar('condiciones: largas, siguen en otra página', count($pc) > 1 && count($pc[0]) === 2, true);
+comprobar('condiciones: no se pierde ninguna', array_sum(array_map(fn ($pg) => array_sum(array_map('count', $pg)), $pc)), 40);
+
 echo "Etiquetas de tarea\n";
 $tp = fn (int $id, int $min, array $extra = []) => array_merge(['id' => $id, 'proyecto_id' => 1, 'nombre' => "T$id", 'estado' => 'por_hacer', 'prioridad' => 'normal',
     'minutos_estimados' => $min, 'restantes' => $min, 'fecha' => null, 'hora' => null, 'orden' => $id, 'no_partir' => 0, 'fecha_entrega' => null, 'fecha_inicio' => null], $extra);

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const RAIZ = __DIR__ . '/..';
-const VERSION_APP = '0.7.5';
+const VERSION_APP = '0.7.6';
 
 $archivoConfig = getenv('PLANNER_CONFIG') ?: RAIZ . '/config.php';
 if (!is_file($archivoConfig)) {
