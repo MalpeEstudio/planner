@@ -59,6 +59,23 @@
   </div>
 </section>
 
+<section class="tarjeta" id="icono">
+  <h2>Icono de la app</h2>
+  <p class="ayuda">Es el que sale al añadir Planner a la pantalla de inicio del móvil y en la pestaña del navegador. Mejor una imagen <strong>cuadrada de 512 × 512 píxeles o más</strong>, en PNG o JPG, con el símbolo centrado y algo de margen (el móvil redondea las esquinas). Si tiene fondo transparente, en el iPhone se pone blanco.</p>
+  <div class="icono-app">
+    <img src="<?= e(url('/icono/192')) ?>?v=<?= version_icono() ?>" alt="Icono actual" width="96" height="96">
+    <div>
+      <form method="post" action="<?= e(url('/perfil/icono')) ?>" enctype="multipart/form-data" class="logo__subir">
+        <?= campo_csrf() ?>
+        <label class="campo"><span class="sr">Imagen del icono</span><input type="file" name="icono" accept="image/png,image/jpeg,image/webp" required></label>
+        <button class="boton boton--borde" type="submit"><?= ajuste('icono_app') !== '' ? 'Cambiar' : 'Subir' ?></button>
+      </form>
+      <?php if (ajuste('icono_app') !== ''): ?><?= boton_accion('/perfil/icono/borrar', 'Volver al de serie', 'papelera', '¿Quitar tu icono y volver al de serie?', 'boton boton--texto') ?><?php endif; ?>
+    </div>
+  </div>
+  <p class="ayuda">Después de cambiarlo, en el móvil quita la app de la pantalla de inicio y vuelve a añadirla: el teléfono guarda el icono que había cuando la añadiste.</p>
+</section>
+
 <section class="tarjeta" id="cuentas">
   <h2>Cuentas bancarias</h2>
   <p class="ayuda">Cada presupuesto o plantilla elegirá cuál mostrar. Aquí solo se ve el principio y el final del IBAN; el número completo sale en el documento.</p>

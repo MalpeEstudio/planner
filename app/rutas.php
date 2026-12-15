@@ -15,6 +15,10 @@ function rutas(): array
         ['GET', '/instalar', 'instalar_ver', ['publica' => true]],
         ['POST', '/instalar', 'instalar_guardar', ['publica' => true]],
         ['GET', '/entrar', 'entrar_ver', ['publica' => true]],
+        ['GET', '/icono/{id}', 'icono_ver', ['publica' => true]],
+        ['GET', '/manifest.webmanifest', 'manifiesto_ver', ['publica' => true]],
+        ['POST', '/perfil/icono', 'icono_subir'],
+        ['POST', '/perfil/icono/borrar', 'icono_borrar'],
         ['POST', '/entrar', 'entrar_enviar', ['publica' => true]],
         ['POST', '/salir', 'salir_enviar'],
 

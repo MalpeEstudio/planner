@@ -1025,3 +1025,7 @@ h1 .estado { font-size: 13px; }
 /* Calendarios de Google: color de cada uno */
 .punto-color { display: inline-block; width: 8px; height: 8px; vertical-align: middle; flex: 0 0 8px; }
 .calendario .muestra-color { flex: 0 0 20px; }
+
+/* Icono de la app (Perfil de empresa) */
+.icono-app { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.icono-app img { border-radius: 22px; border: 1px solid var(--borde); background: #FFFFFF; }
