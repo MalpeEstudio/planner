@@ -257,7 +257,7 @@
   }
 
   // Color: uno de la plantilla o uno propio. permitirNinguno añade «Sin color».
-  function selectorColor(etiqueta, valor, permitirNinguno, alCambiar) {
+  function selectorColor(etiqueta, valor, permitirNinguno, alCambiar, textoNinguno) {
     var c = crear('div', 'campo campo--color');
     var id = 'dz-' + Math.random().toString(36).slice(2, 8);
     var l = crear('label', '', etiqueta);
@@ -266,7 +266,7 @@
     var s = crear('select');
     s.id = id;
     var opciones = {};
-    if (permitirNinguno) opciones[''] = 'Sin color';
+    if (permitirNinguno) opciones[''] = textoNinguno || 'Sin color';
     Object.keys(D.nombresColores).forEach(function (k) { opciones[k] = D.nombresColores[k] + ' (plantilla)'; });
     opciones.otro = 'Otro…';
     var esPropio = valor && !D.colores[valor];
@@ -390,6 +390,16 @@
       marcas.appendChild(casilla('Cursiva', el.cursiva, function (v) { cambiar('cursiva', v); }));
       marcas.appendChild(casilla('Mayúsculas', el.mayus, function (v) { cambiar('mayus', v); }));
       t.appendChild(marcas);
+      if (['servicios', 'columnas', 'fases'].indexOf(el.campo) !== -1) {
+        var tits = crear('fieldset', 'subgrupo-panel');
+        tits.appendChild(crear('legend', '', el.campo === 'fases' ? 'Nombre de cada fase' : 'Título de cada columna'));
+        tits.appendChild(selectorColor('Color', el.tit_color || '', true, function (v) { cambiar('tit_color', v); }, 'Igual que el texto'));
+        var rt = crear('div', 'rejilla-panel');
+        rt.appendChild(campo('Tamaño (pt, 0 = automático)', numero(el.tit_tam || 0, 0.5, function (v) { cambiar('tit_tam', Math.max(0, v)); }, 0, 200), 'corto'));
+        tits.appendChild(rt);
+        tits.appendChild(casilla('Negrita', el.tit_negrita !== false, function (v) { cambiar('tit_negrita', v); }));
+        t.appendChild(tits);
+      }
       var r3 = crear('div', 'rejilla-panel');
       r3.appendChild(campo('Alineación', lista(D.alineaciones, el.alinear, function (v) { cambiar('alinear', v); })));
       r3.appendChild(campo('Vertical', lista(D.verticales, el.vertical, function (v) { cambiar('vertical', v); })));
@@ -500,7 +510,8 @@
       fuente: 'texto', tam: 13, color: 'texto', negrita: false, cursiva: false, mayus: false,
       alinear: 'left', vertical: 'top', interlineado: 1.35, espaciado: 0,
       relleno: '', radio: 0, borde: 0, borde_color: 'principal', opacidad: 100,
-      imagen: 0, ajuste: 'contener', version: 0
+      imagen: 0, ajuste: 'contener', version: 0,
+      tit_color: '', tit_negrita: true, tit_tam: 0
     };
     if (clase === 'hueco') {
       el.campo = selHueco.value;

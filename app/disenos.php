@@ -107,6 +107,9 @@ function elemento_base(string $clase): array
         'alinear' => 'left', 'vertical' => 'top', 'interlineado' => 1.35, 'espaciado' => 0,
         'relleno' => $clase === 'forma' ? 'principal' : '', 'radio' => 0, 'borde' => 0, 'borde_color' => 'principal', 'opacidad' => 100,
         'imagen' => 0, 'ajuste' => 'contener', 'version' => 0,
+        // Títulos de cada columna en servicios, tabla de columnas y línea de tiempo.
+        // tit_color '' = el mismo que el texto; tit_tam 0 = automático (un 15 % mayor que el texto).
+        'tit_color' => '', 'tit_negrita' => true, 'tit_tam' => 0,
     ];
 }
 
@@ -244,6 +247,10 @@ function normalizar_diseno(mixed $crudo, string $tipo, array $imagenes, array $f
         foreach (['negrita', 'cursiva', 'mayus'] as $k) {
             $n[$k] = !empty($e[$k]);
         }
+        $n['tit_color'] = color_guardable($e['tit_color'] ?? '', '', true);
+        $n['tit_negrita'] = array_key_exists('tit_negrita', $e) ? !empty($e['tit_negrita']) : true;
+        $tt = (float) ($e['tit_tam'] ?? 0);
+        $n['tit_tam'] = $tt > 0 ? numero_entre($tt, 4, 200, 0) : 0;
         $n['alinear'] = isset(ALINEACIONES[$e['alinear'] ?? '']) ? $e['alinear'] : 'left';
         $n['vertical'] = isset(ALINEACIONES_VERTICALES[$e['vertical'] ?? '']) ? $e['vertical'] : 'top';
         $n['interlineado'] = numero_entre($e['interlineado'] ?? null, 0.8, 3, $b['interlineado']);
@@ -343,6 +350,20 @@ function css_caja(array $el, array $plantilla): string
     }
     if ($el['opacidad'] < 100) {
         $css .= 'opacity:' . ($el['opacidad'] / 100) . ';';
+    }
+    return $css;
+}
+
+/** Estilo CSS de los títulos de cada columna de un hueco (servicios, columnas, fases). */
+function css_titulos(array $el, array $plantilla): string
+{
+    $el += elemento_base('hueco');
+    $css = 'font-weight:' . ($el['tit_negrita'] ? 'bold' : 'normal') . ';';
+    if ($el['tit_color'] !== '' && ($c = color_diseno($el['tit_color'], $plantilla)) !== '') {
+        $css .= 'color:' . $c . ';';
+    }
+    if ($el['tit_tam'] > 0) {
+        $css .= 'font-size:' . $el['tit_tam'] . 'pt;';
     }
     return $css;
 }
@@ -478,7 +499,7 @@ function contenido_hueco(string $campo, array $d, array $el, array $ctx): string
             foreach (array_chunk($items, $porFila) as $fila) {
                 $h .= '<tr>';
                 foreach ($fila as $it) {
-                    $h .= '<td width="' . round(100 / $porFila) . '%"><div class="tarjeta"><div class="tit">' . e($it['nombre']) . '</div>'
+                    $h .= '<td width="' . round(100 / $porFila) . '%"><div class="tarjeta"><div class="tit" style="' . ($ctx['estilo_tit'] ?? '') . '">' . e($it['nombre']) . '</div>'
                         . ($it['texto'] !== '' ? '<div>' . nl2br(e($it['texto'])) . '</div>' : '') . '</div></td>';
                 }
                 $h .= '</tr>';
@@ -494,7 +515,7 @@ function contenido_hueco(string $campo, array $d, array $el, array $ctx): string
                 $h .= '<table class="rejilla"><tr>';
                 foreach ($celdas as $c) {
                     $h .= '<td width="' . round(100 / count($celdas), 2) . '%"><div class="tarjeta">'
-                        . ($c['titulo'] !== '' ? '<div class="tit">' . e($c['titulo']) . '</div>' : '');
+                        . ($c['titulo'] !== '' ? '<div class="tit" style="' . ($ctx['estilo_tit'] ?? '') . '">' . e($c['titulo']) . '</div>' : '');
                     if ($c['items']) {
                         $h .= '<ul>' . implode('', array_map(fn ($li) => '<li>' . e($li) . '</li>', $c['items'])) . '</ul>';
                     }
@@ -556,7 +577,7 @@ function contenido_hueco(string $campo, array $d, array $el, array $ctx): string
             foreach ($fases as $f) {
                 $h .= '<td width="' . round(100 / count($fases)) . '%"><div class="raya fondo-principal"></div>'
                     . ($f['fecha'] !== '' ? '<div class="fase-fecha principal">' . e($f['fecha']) . '</div>' : '')
-                    . '<div class="fase-nombre">' . e($f['nombre']) . '</div>'
+                    . '<div class="fase-nombre" style="' . ($ctx['estilo_tit'] ?? '') . '">' . e($f['nombre']) . '</div>'
                     . ($f['texto'] !== '' ? '<div class="fase-texto">' . nl2br(e($f['texto'])) . '</div>' : '') . '</td>';
             }
             return $h . '</tr></table>';
@@ -621,7 +642,7 @@ function html_elemento(array $el, string $tipo, array $d, array $plantilla, arra
                 return '<div class="el" style="' . $caja . '">' . html_imagen_caja($ruta, imagen_data_uri_cache($ruta), $w, $h, $el['ajuste'], $el['alinear'], $el['vertical']) . '</div>';
             }
             $interior = in_array($el['campo'], HUECOS_COMPLEJOS, true)
-                ? contenido_hueco($el['campo'], $d, $el, $ctx)
+                ? contenido_hueco($el['campo'], $d, $el, $ctx + ['estilo_tit' => css_titulos($el, $plantilla)])
                 : texto_hueco($el['campo'], $d, $tipo, $ctx);
             if ($interior !== '' && $el['prefijo'] !== '' && !in_array($el['campo'], HUECOS_COMPLEJOS, true)) {
                 $interior = e($el['prefijo']) . $interior;

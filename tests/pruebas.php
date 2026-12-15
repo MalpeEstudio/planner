@@ -353,6 +353,16 @@ $nd2 = normalizar_diseno(['fondo' => ['color' => 'fondo'], 'elementos' => [['cla
 comprobar('diseño: texto sin relleno, forma con relleno', array_column($nd2['elementos'], 'relleno'), ['', '#00FF00']);
 comprobar('diseño: caja de texto sin fondo', str_contains(css_caja(array_merge(elemento_base('texto'), ['relleno' => '#FF0000']), plantilla_basica()), 'background'), false);
 
+echo "Títulos de columna\n";
+$elTit = normalizar_diseno(['fondo' => ['color' => 'fondo'], 'elementos' => [['clase' => 'hueco', 'campo' => 'columnas', 'color' => 'texto', 'tit_color' => 'principal', 'tit_negrita' => false, 'tit_tam' => 18]]], 'columnas', [], ['helvetica'])['elementos'][0];
+comprobar('títulos: se guardan', [$elTit['tit_color'], $elTit['tit_negrita'], $elTit['tit_tam']], ['principal', false, 18.0]);
+$viejo = normalizar_diseno(['fondo' => ['color' => 'fondo'], 'elementos' => [['clase' => 'hueco', 'campo' => 'columnas']]], 'columnas', [], ['helvetica'])['elementos'][0];
+comprobar('títulos: diseño antiguo en negrita y color del texto', [$viejo['tit_color'], $viejo['tit_negrita'], $viejo['tit_tam']], ['', true, 0]);
+$pl = plantilla_basica();
+comprobar('títulos: css', css_titulos($elTit, $pl), 'font-weight:normal;color:' . color_diseno('principal', $pl) . ';font-size:18pt;');
+$htmlTit = contenido_hueco('columnas', $tb, $elTit, ['estilo_tit' => css_titulos($elTit, $pl)]);
+comprobar('títulos: en el PDF', str_contains($htmlTit, 'class="tit" style="font-weight:normal;'), true);
+
 echo "Etiquetas de tarea\n";
 $tp = fn (int $id, int $min, array $extra = []) => array_merge(['id' => $id, 'proyecto_id' => 1, 'nombre' => "T$id", 'estado' => 'por_hacer', 'prioridad' => 'normal',
     'minutos_estimados' => $min, 'restantes' => $min, 'fecha' => null, 'hora' => null, 'orden' => $id, 'no_partir' => 0, 'fecha_entrega' => null, 'fecha_inicio' => null], $extra);

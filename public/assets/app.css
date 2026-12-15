@@ -1165,3 +1165,5 @@ h1 .estado { font-size: 13px; }
 .campo--en-linea input { width: 220px; }
 .lz-complejo--imagen { color: #7A4FB5; background: repeating-linear-gradient(45deg, rgba(122, 79, 181, .10) 0 8px, rgba(122, 79, 181, .03) 8px 16px); }
 .titulo-seccion { font-size: 1.0625rem; margin: 20px 0 4px; }
+.subgrupo-panel { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 8px 12px 10px; margin: 4px 0 8px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.subgrupo-panel > legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
