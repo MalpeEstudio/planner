@@ -172,6 +172,7 @@ tests/          pruebas
 - La app no envía los documentos, no factura ni firma.
 - Los textos, las columnas y las tarjetas de servicios no llevan fondo. En el diseñador solo las formas tienen relleno; si un texto tenía relleno de antes, deja de salir.
 - Los títulos de cada columna (servicios, tabla de columnas y nombres de fase de la línea de tiempo) tienen su propio color, tamaño y negrita en el diseñador: al elegir el hueco aparece «Título de cada columna». Por defecto van en negrita y del color del texto del hueco.
+- Si una página de la propuesta no lleva título (o se deja vacío cualquier otro dato), no sale y lo que está justo debajo sube a ocupar su sitio y se estira hasta donde acababa. Solo se mueven textos y huecos que empiezan como mucho 40 pt por debajo; el pie, el número de página, las formas y las imágenes se quedan donde están. Precios y Línea de tiempo ya no ponen un título por defecto.
 
 ## Fases
 

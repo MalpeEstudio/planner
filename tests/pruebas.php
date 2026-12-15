@@ -363,6 +363,23 @@ comprobar('títulos: css', css_titulos($elTit, $pl), 'font-weight:normal;color:'
 $htmlTit = contenido_hueco('columnas', $tb, $elTit, ['estilo_tit' => css_titulos($elTit, $pl)]);
 comprobar('títulos: en el PDF', str_contains($htmlTit, 'class="tit" style="font-weight:normal;'), true);
 
+echo "Página sin título\n";
+$serie = diseno_serie('columnas')['elementos'];
+$iTit = array_search('titulo', array_column($serie, 'campo'));
+$iCol = array_search('columnas', array_column($serie, 'campo'));
+$iPie = array_search('pie', array_column($serie, 'campo'));
+$re = reajustar_huecos_vacios($serie, [$iTit]);
+comprobar('sin título: las columnas suben a su sitio', [$re[$iCol]['y'], $re[$iCol]['y'] + $re[$iCol]['h']], [$serie[$iTit]['y'], $serie[$iCol]['y'] + $serie[$iCol]['h']]);
+comprobar('sin título: el pie no se mueve', $re[$iPie], $serie[$iPie]);
+comprobar('con título: nada cambia', reajustar_huecos_vacios($serie, []), $serie);
+$port = diseno_serie('portada')['elementos'];
+$cp = array_column($port, 'campo');
+$re = reajustar_huecos_vacios($port, [array_search('subtitulo', $cp)]);
+comprobar('portada sin subtítulo: cliente se queda donde está', $re[array_search('cliente', $cp)], $port[array_search('cliente', $cp)]);
+$re = reajustar_huecos_vacios($port, [array_search('titulo', $cp)]);
+comprobar('portada sin título: sube el subtítulo', $re[array_search('subtitulo', $cp)]['y'], $port[array_search('titulo', $cp)]['y']);
+comprobar('sin título no sale nada', texto_hueco('titulo', ['titulo' => ''], 'precios', []), '');
+
 echo "Etiquetas de tarea\n";
 $tp = fn (int $id, int $min, array $extra = []) => array_merge(['id' => $id, 'proyecto_id' => 1, 'nombre' => "T$id", 'estado' => 'por_hacer', 'prioridad' => 'normal',
     'minutos_estimados' => $min, 'restantes' => $min, 'fecha' => null, 'hora' => null, 'orden' => $id, 'no_partir' => 0, 'fecha_entrega' => null, 'fecha_inicio' => null], $extra);

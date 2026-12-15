@@ -452,10 +452,8 @@ function texto_hueco(string $campo, array $d, string $tipo, array $ctx): string
 {
     switch ($campo) {
         case 'titulo':
+            // Sin título no sale nada: lo de debajo sube a ocupar su sitio (reajustar_huecos_vacios).
             $t = (string) ($d['titulo'] ?? '');
-            if ($t === '') {
-                $t = match ($tipo) { 'precios' => 'Precios', 'linea_tiempo' => 'Línea de tiempo', default => '' };
-            }
             return $t === '' ? '' : e($t) . (!empty($d['_sigue']) ? ' (continuación)' : '');
         case 'subtitulo':
         case 'numero':
@@ -658,6 +656,51 @@ function html_elemento(array $el, string $tipo, array $d, array $plantilla, arra
         $dentro = '<table class="vt" style="height:' . $alto . 'pt"><tr><td style="vertical-align:' . $el['vertical'] . ';height:' . $alto . 'pt">' . $dentro . '</td></tr></table>';
     }
     return '<div class="el" style="' . $caja . '">' . $dentro . '</div>';
+}
+
+/**
+ * Cuando un hueco se queda vacío (por ejemplo, una página sin título), lo que está justo debajo sube
+ * a ocupar su sitio y se estira hasta donde acababa, para que no quede un hueco en blanco.
+ * Solo se mueven huecos y textos que empiezan como mucho HUECO_PEGADO pt por debajo y se solapan en
+ * horizontal; las formas, imágenes, logos y lo que está más lejos (pie, número de página) no se tocan.
+ * $vacios: índices de los elementos que no dibujan nada. Devuelve los elementos con las nuevas medidas.
+ */
+const HUECO_PEGADO = 40;
+
+function reajustar_huecos_vacios(array $elementos, array $vacios): array
+{
+    $vacios = array_flip($vacios);
+    $orden = array_keys($elementos);
+    usort($orden, fn ($a, $b) => [$elementos[$a]['y'], $a] <=> [$elementos[$b]['y'], $b]);
+    foreach ($orden as $i) {
+        $e = $elementos[$i];
+        if (!isset($vacios[$i]) || $e['clase'] !== 'hueco') {
+            continue;
+        }
+        $abajo = $e['y'] + $e['h'];
+        $debajo = [];
+        foreach ($elementos as $j => $c) {
+            if ($j === $i || !in_array($c['clase'], ['hueco', 'texto'], true)) {
+                continue;
+            }
+            $solapa = $c['x'] < $e['x'] + $e['w'] && $c['x'] + $c['w'] > $e['x'];
+            if ($solapa && $c['y'] >= $abajo - 2 && $c['y'] - $abajo <= HUECO_PEGADO) {
+                $debajo[$j] = $c['y'];
+            }
+        }
+        if (!$debajo) {
+            continue;
+        }
+        $arriba = min($debajo);
+        foreach ($debajo as $j => $y) {
+            if ($y - $arriba <= 2) {
+                $sube = $y - $e['y'];
+                $elementos[$j]['y'] = $e['y'];
+                $elementos[$j]['h'] += $sube;
+            }
+        }
+    }
+    return $elementos;
 }
 
 /** imagen_data_uri con memoria: una imagen fija sale en muchas páginas. */

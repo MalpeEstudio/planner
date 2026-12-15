@@ -34,20 +34,20 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
   <?php elseif ($tipo === 'separador'): ?>
     <div class="rejilla">
       <?= campo('numero', 'Número (opcional)', $d['numero'], [], 'text', 'maxlength="10" placeholder="01"') ?>
-      <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
+      <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     </div>
     <?= campo('subtitulo', 'Subtítulo (opcional)', $d['subtitulo'], [], 'text', 'maxlength="300"') ?>
 
   <?php elseif ($tipo === 'texto'): ?>
-    <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
+    <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     <?= editor_texto('texto', 'Texto', $d, 10, 'Si es muy largo no cabe: pártelo en dos páginas.') ?>
 
   <?php elseif ($tipo === 'cierre'): ?>
-    <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
+    <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     <?= editor_texto('texto', 'Texto (opcional)', $d, 4, 'Los datos de contacto salen de tu perfil.') ?>
 
   <?php elseif ($tipo === 'condiciones'): ?>
-    <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
+    <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     <p class="ayuda">Las cláusulas (<?= count($condiciones) ?>) se editan en <a href="<?= e(url('/propuestas/' . $pid . '#condiciones')) ?>">la propuesta</a>. Si no caben, la página se alarga a las que hagan falta.</p>
 
   <?php elseif ($tipo === 'servicios'): ?>
@@ -65,7 +65,7 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
     <?= filas_ampliables($fila, $d['items'], ['servicio_id' => null, 'nombre' => '', 'texto' => ''], 'Añadir servicio', MAX_ITEMS_SERVICIOS) ?>
 
   <?php elseif ($tipo === 'columnas'): $nFilas = count($d['tabla']); ?>
-    <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
+    <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     <div class="campo campo--filas-tabla">
       <label for="n-filas">Número de filas</label>
       <select id="n-filas" name="n_filas" data-filas-tabla><?= opciones([1 => '1 fila', 2 => '2 filas', 3 => '3 filas'], $nFilas) ?></select>
@@ -92,7 +92,7 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
     <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
 
   <?php elseif ($tipo === 'precios'): ?>
-    <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
+    <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     <p class="ayuda">Si dejas el grupo vacío, el concepto va en el mismo grupo que el de arriba. Precios sin IVA. Para crear el proyecto se suman los de «pago único» y «1.er año» de cada servicio enlazado.</p>
     <?php $fila = function ($i, array $f) use ($opServ, $d) { $n = 'filas[' . $i . ']'; $grupoAnterior = is_int($i) && $i > 0 ? ($d['filas'][$i - 1]['grupo'] ?? null) : null; ob_start(); ?>
         <li class="fila-pagina">
@@ -111,7 +111,7 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
     <p class="ayuda">Un concepto sin texto no sale. En el PDF siempre sale «I.V.A. no incluido».</p>
 
   <?php elseif ($tipo === 'linea_tiempo'): ?>
-    <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
+    <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     <?php $fila = function ($i, array $f) { $n = 'fases[' . $i . ']'; ob_start(); ?>
         <li class="fila-pagina">
           <div class="rejilla">

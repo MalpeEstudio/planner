@@ -365,9 +365,17 @@ function documento_propuesta(array $propuesta, array $paginas, array $plantilla,
                 . html_imagen_caja($rutaFondo, imagen_data_uri_cache($rutaFondo), LIENZO_ANCHO, LIENZO_ALTO, 'cubrir') . '</div>';
         }
         $nombres = huecos_de_tipo($pg['tipo']);
-        foreach ($pg['diseno']['elementos'] as $j => $el) {
+        // Primero se mira qué huecos se quedan vacíos; lo que tienen justo debajo sube a ocupar su sitio.
+        $elementos = $pg['diseno']['elementos'];
+        $trozos = [];
+        foreach ($elementos as $j => $el) {
+            $trozos[$j] = html_elemento($el, $pg['tipo'], $pg['d'], $plantilla, $ctx, $el['clase'] === 'hueco' ? 'm' . $i . '-' . $j : '');
+        }
+        $vacios = array_keys(array_filter($trozos, fn ($t) => $t === ''));
+        $reajustados = $vacios ? reajustar_huecos_vacios($elementos, $vacios) : $elementos;
+        foreach ($reajustados as $j => $el) {
             $id = $el['clase'] === 'hueco' ? 'm' . $i . '-' . $j : '';
-            $trozo = html_elemento($el, $pg['tipo'], $pg['d'], $plantilla, $ctx, $id);
+            $trozo = $el === $elementos[$j] ? $trozos[$j] : html_elemento($el, $pg['tipo'], $pg['d'], $plantilla, $ctx, $id);
             if ($trozo !== '' && $id !== '') {
                 $huecos[$id] = [$i, $pg['id'], $nombres[$el['campo']] ?? $el['campo'], max(1, $el['h'] - 2 * $el['borde'])];
             }
