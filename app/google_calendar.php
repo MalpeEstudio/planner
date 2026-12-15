@@ -1,6 +1,7 @@
 <?php
-// Google Calendar en solo lectura, a través de la «dirección secreta en formato iCal» del calendario.
-// La app descarga el .ics, despliega los eventos repetidos y guarda una copia en eventos_calendario.
+// Google Calendar en solo lectura, a través de la «dirección secreta en formato iCal» de cada calendario.
+// Se pueden conectar varios calendarios (tabla calendarios), cada uno con su dirección, nombre y color.
+// La app descarga los .ics (a la vez), despliega los eventos repetidos y guarda una copia en eventos_calendario.
 // No escribe nunca en Google.
 
 const GCAL_MINUTOS_CACHE = 15;
@@ -8,10 +9,34 @@ const GCAL_DIAS_ATRAS = 62;
 const GCAL_DIAS_ADELANTE = 400;
 const GCAL_MAX_BYTES = 8 * 1024 * 1024;
 const GCAL_MAX_REPETICIONES = 2000;
+const GCAL_MAX_CALENDARIOS = 30;
+const COLOR_CALENDARIO_DEFECTO = '#3B6FD8';
+
+/** Calendarios conectados, en orden. [] si aún no existe la tabla (antes de actualizar la base de datos). */
+function calendarios(): array
+{
+    try {
+        return filas('SELECT * FROM calendarios ORDER BY orden, id');
+    } catch (PDOException) {
+        return [];
+    }
+}
 
 function gcal_conectado(): bool
 {
-    return ajuste('gcal_url') !== '';
+    return calendarios() !== [];
+}
+
+/** Errores de lectura: «Nombre: error» por cada calendario que falla. */
+function gcal_errores(): array
+{
+    $res = [];
+    foreach (calendarios() as $c) {
+        if ($c['error'] !== '') {
+            $res[] = $c['nombre'] . ': ' . $c['error'];
+        }
+    }
+    return $res;
 }
 
 /** Solo direcciones https de Google Calendar: evita que la app pida otras direcciones (o la red interna). */
@@ -24,98 +49,178 @@ function gcal_url_valida(string $url): bool
         && str_ends_with($p['path'] ?? '', '.ics');
 }
 
-/** Sincroniza si hace más de GCAL_MINUTOS_CACHE minutos de la última vez (o si se fuerza). No lanza errores. */
-function gcal_sincronizar(bool $forzar = false): bool
+/** Pasa «webcal://» a «https://» (Google a veces la da así) y quita espacios. */
+function gcal_limpiar_url(string $url): string
 {
-    $url = ajuste('gcal_url');
-    if ($url === '') {
-        return false;
-    }
-    $ultima = ajuste('gcal_actualizado');
-    if (!$forzar && $ultima !== '' && strtotime($ultima) > time() - GCAL_MINUTOS_CACHE * 60) {
-        return true;
-    }
-    try {
-        $ics = gcal_descargar($url);
-        $eventos = ics_eventos($ics, (new DateTimeImmutable('today'))->modify('-' . GCAL_DIAS_ATRAS . ' days'), (new DateTimeImmutable('today'))->modify('+' . GCAL_DIAS_ADELANTE . ' days'));
-        transaccion(function () use ($eventos) {
-            consulta('DELETE FROM eventos_calendario');
-            foreach ($eventos as $e) {
-                insertar('eventos_calendario', [
-                    'uid' => mb_substr($e['uid'], 0, 255),
-                    'titulo' => mb_substr($e['titulo'], 0, 255),
-                    'inicio' => $e['inicio']->format('Y-m-d H:i:s'),
-                    'fin' => $e['fin']->format('Y-m-d H:i:s'),
-                    'todo_el_dia' => $e['todo_el_dia'] ? 1 : 0,
-                    'ocupa' => $e['ocupa'] ? 1 : 0,
-                ]);
-            }
-        });
-        guardar_ajuste('gcal_actualizado', date('Y-m-d H:i:s'));
-        guardar_ajuste('gcal_error', '');
-        return true;
-    } catch (Throwable $e) {
-        // Se conserva la copia anterior. El error se ve en Ajustes > Conexiones.
-        // Se apunta la hora para no reintentar en cada petición.
-        guardar_ajuste('gcal_actualizado', date('Y-m-d H:i:s'));
-        guardar_ajuste('gcal_error', mb_substr($e->getMessage(), 0, 250));
-        return false;
-    }
+    return (string) preg_replace('#^webcal://#i', 'https://', trim($url));
 }
 
+/**
+ * Lee los calendarios que llevan más de GCAL_MINUTOS_CACHE minutos sin leerse (o todos, si se fuerza;
+ * o solo $soloId). Las descargas van a la vez. No lanza errores: cada calendario guarda el suyo.
+ * Devuelve true si todos los leídos han ido bien.
+ */
+function gcal_sincronizar(bool $forzar = false, ?int $soloId = null): bool
+{
+    $pendientes = [];
+    foreach (calendarios() as $c) {
+        if ($soloId !== null && (int) $c['id'] !== $soloId) {
+            continue;
+        }
+        if (!$forzar && $c['actualizado'] && strtotime($c['actualizado']) > time() - GCAL_MINUTOS_CACHE * 60) {
+            continue;
+        }
+        $pendientes[(int) $c['id']] = $c;
+    }
+    if (!$pendientes) {
+        return true;
+    }
+    $respuestas = gcal_descargar_varios(array_map(fn ($c) => $c['url'], $pendientes));
+    $desde = (new DateTimeImmutable('today'))->modify('-' . GCAL_DIAS_ATRAS . ' days');
+    $hasta = (new DateTimeImmutable('today'))->modify('+' . GCAL_DIAS_ADELANTE . ' days');
+    $todoBien = true;
+    foreach ($pendientes as $id => $c) {
+        try {
+            [$ics, $error] = $respuestas[$id];
+            if ($error !== null) {
+                throw new RuntimeException($error);
+            }
+            $eventos = ics_eventos($ics, $desde, $hasta);
+            transaccion(function () use ($eventos, $id) {
+                consulta('DELETE FROM eventos_calendario WHERE calendario_id = ?', [$id]);
+                foreach ($eventos as $e) {
+                    insertar('eventos_calendario', [
+                        'calendario_id' => $id,
+                        'uid' => mb_substr($e['uid'], 0, 255),
+                        'titulo' => mb_substr($e['titulo'], 0, 255),
+                        'inicio' => $e['inicio']->format('Y-m-d H:i:s'),
+                        'fin' => $e['fin']->format('Y-m-d H:i:s'),
+                        'todo_el_dia' => $e['todo_el_dia'] ? 1 : 0,
+                        'ocupa' => $e['ocupa'] ? 1 : 0,
+                    ]);
+                }
+                actualizar('calendarios', $id, ['actualizado' => date('Y-m-d H:i:s'), 'error' => '']);
+            });
+        } catch (Throwable $e) {
+            // Se conservan los eventos anteriores de ese calendario. El error se ve en Ajustes > Conexiones.
+            // Se apunta la hora para no reintentar en cada petición.
+            actualizar('calendarios', $id, ['actualizado' => date('Y-m-d H:i:s'), 'error' => mb_substr($e->getMessage(), 0, 250)]);
+            $todoBien = false;
+        }
+    }
+    return $todoBien;
+}
+
+/** Comprueba la respuesta de Google. Devuelve el texto de error, o null si es un iCal. */
+function gcal_error_respuesta(string|false $cuerpo, int $codigo, string $errorRed): ?string
+{
+    if ($cuerpo === false) {
+        return 'No se pudo conectar con Google' . ($errorRed !== '' ? ': ' . $errorRed : '.');
+    }
+    if ($codigo === 404 || $codigo === 403 || $codigo === 401) {
+        return "Google no da acceso a esa dirección (código $codigo). Puede que la dirección secreta se haya restablecido o que el calendario no sea tuyo.";
+    }
+    if ($codigo >= 400 || $codigo === 0 && $cuerpo === '') {
+        return "Google respondió con un error (código $codigo).";
+    }
+    if (!str_contains($cuerpo, 'BEGIN:VCALENDAR')) {
+        return 'La respuesta no es un calendario iCal.';
+    }
+    return null;
+}
+
+/** Descarga un calendario. Lanza RuntimeException si falla. */
 function gcal_descargar(string $url): string
 {
-    if (!gcal_url_valida($url)) {
-        throw new RuntimeException('La dirección no es una dirección iCal de Google Calendar.');
+    [$cuerpo, $error] = gcal_descargar_varios([0 => $url])[0];
+    if ($error !== null) {
+        throw new RuntimeException($error);
     }
-    if (function_exists('curl_init')) {
+    return $cuerpo;
+}
+
+/** Descarga varias direcciones a la vez. Devuelve [clave => [cuerpo o '', error o null]]. */
+function gcal_descargar_varios(array $urls): array
+{
+    $res = [];
+    foreach ($urls as $k => $url) {
+        if (!gcal_url_valida($url)) {
+            $res[$k] = ['', 'La dirección no es una dirección iCal de Google Calendar.'];
+        }
+    }
+    $validas = array_diff_key($urls, $res);
+    if (!$validas) {
+        return $res;
+    }
+    if (!function_exists('curl_multi_init')) {
+        foreach ($validas as $k => $url) {
+            $ctx = stream_context_create(['http' => ['timeout' => 15, 'follow_location' => 0, 'ignore_errors' => true, 'user_agent' => 'Planner/' . VERSION_APP]]);
+            $cuerpo = @file_get_contents($url, false, $ctx, 0, GCAL_MAX_BYTES);
+            $codigo = 0;
+            foreach ($http_response_header ?? [] as $h) {
+                if (preg_match('#^HTTP/\S+\s+(\d{3})#', $h, $m)) {
+                    $codigo = (int) $m[1];
+                }
+            }
+            $error = gcal_error_respuesta($cuerpo, $codigo, '');
+            $res[$k] = [$error === null ? (string) $cuerpo : '', $error];
+        }
+        return $res;
+    }
+    $multi = curl_multi_init();
+    $manejadores = [];
+    foreach ($validas as $k => $url) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT => 15,
+            CURLOPT_TIMEOUT => 20,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_USERAGENT => 'Planner/' . VERSION_APP,
             CURLOPT_NOPROGRESS => false,
             CURLOPT_PROGRESSFUNCTION => fn ($c, $total, $bajado) => $bajado > GCAL_MAX_BYTES ? 1 : 0,
         ]);
-        $cuerpo = curl_exec($ch);
-        $codigo = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        $error = curl_error($ch);
+        curl_multi_add_handle($multi, $ch);
+        $manejadores[$k] = $ch;
+    }
+    do {
+        $estado = curl_multi_exec($multi, $activos);
+        if ($activos) {
+            curl_multi_select($multi, 1.0);
+        }
+    } while ($activos && $estado === CURLM_OK);
+    $resultados = [];
+    while ($info = curl_multi_info_read($multi)) {
+        $resultados[spl_object_id($info['handle'])] = (int) $info['result'];
+    }
+    foreach ($manejadores as $k => $ch) {
+        $codigoCurl = $resultados[spl_object_id($ch)] ?? CURLE_OK;
+        $cuerpo = $codigoCurl !== CURLE_OK ? false : (string) curl_multi_getcontent($ch);
+        $error = gcal_error_respuesta($cuerpo, (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE), $codigoCurl !== CURLE_OK ? curl_strerror($codigoCurl) : '');
+        $res[$k] = [$error === null ? $cuerpo : '', $error];
+        curl_multi_remove_handle($multi, $ch);
         curl_close($ch);
-        if ($cuerpo === false) {
-            throw new RuntimeException('No se pudo conectar con Google: ' . $error);
-        }
-    } else {
-        $ctx = stream_context_create(['http' => ['timeout' => 15, 'follow_location' => 0, 'ignore_errors' => true, 'user_agent' => 'Planner/' . VERSION_APP]]);
-        $cuerpo = @file_get_contents($url, false, $ctx, 0, GCAL_MAX_BYTES);
-        $codigo = 0;
-        foreach ($http_response_header ?? [] as $h) {
-            if (preg_match('#^HTTP/\S+\s+(\d{3})#', $h, $m)) {
-                $codigo = (int) $m[1];
-            }
-        }
-        if ($cuerpo === false) {
-            throw new RuntimeException('No se pudo conectar con Google.');
-        }
     }
-    if ($codigo === 404 || $codigo === 403 || $codigo === 401) {
-        throw new RuntimeException("Google no da acceso a esa dirección (código $codigo). Puede que la dirección secreta se haya restablecido.");
-    }
-    if ($codigo >= 400 || $codigo === 0 && $cuerpo === '') {
-        throw new RuntimeException("Google respondió con un error (código $codigo).");
-    }
-    if (!str_contains($cuerpo, 'BEGIN:VCALENDAR')) {
-        throw new RuntimeException('La respuesta no es un calendario iCal.');
-    }
-    return $cuerpo;
+    curl_multi_close($multi);
+    return $res;
 }
 
-/** Eventos guardados que se solapan con [desde, hasta). */
+/**
+ * Eventos guardados que se solapan con [desde, hasta), de los calendarios visibles, con el nombre y el color
+ * de su calendario. «ocupa» solo vale 1 si el evento está como ocupado y su calendario cuenta como tiempo ocupado.
+ */
 function eventos_entre(string $desde, string $hasta): array
 {
-    return filas('SELECT * FROM eventos_calendario WHERE inicio < ? AND fin > ? ORDER BY todo_el_dia DESC, inicio', [$hasta, $desde]);
+    try {
+        return filas('SELECT e.id, e.uid, e.titulo, e.inicio, e.fin, e.todo_el_dia, (e.ocupa AND c.ocupa) AS ocupa,
+                c.id AS calendario_id, c.nombre AS calendario, c.color
+            FROM eventos_calendario e JOIN calendarios c ON c.id = e.calendario_id
+            WHERE c.visible = 1 AND e.inicio < ? AND e.fin > ? ORDER BY e.todo_el_dia DESC, e.inicio', [$hasta, $desde]);
+    } catch (PDOException) {
+        // Base de datos sin actualizar todavía.
+        return [];
+    }
 }
 
 /* ---------- Lector de iCal (RFC 5545, lo que usa Google) ---------- */

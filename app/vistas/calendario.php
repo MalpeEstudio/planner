@@ -33,7 +33,7 @@ $textoItem = function (array $i): string {
     </p>
   </div>
   <div class="acciones">
-    <?php if ($gcal): ?><?= boton_accion('/conexiones/google/sincronizar', 'Actualizar Google', 'repetir', '', 'boton boton--borde', ['volver' => $volverCal]) ?><?php endif; ?>
+    <?php if ($gcal): ?><?= boton_accion('/conexiones/google/sincronizar', 'Actualizar calendarios', 'repetir', '', 'boton boton--borde', ['volver' => $volverCal]) ?><?php endif; ?>
   </div>
 </header>
 
@@ -87,7 +87,7 @@ $textoItem = function (array $i): string {
                 <?php foreach (array_slice($items, 0, CAL_VISIBLES) as $i): ?>
                   <li class="<?= $claseItem($i) ?>"<?= $i['movible'] ? ' draggable="true" data-tarea="' . (int) $i['tarea_id'] . '"' : '' ?>>
                     <?php if ($i['tarea_id']): ?><a href="<?= e(url('/tareas/' . $i['tarea_id'])) ?>" title="<?= e($textoItem($i)) ?>"><?php endif; ?>
-                    <span class="cal-item__hora"><?= $i['ini'] === null ? '' : e(hora_de_minutos($i['ini'])) ?></span><span class="cal-item__nombre"><?= e($i['nombre']) ?></span>
+                    <span class="cal-item__hora"><?= $i['ini'] === null ? '' : e(hora_de_minutos($i['ini'])) ?></span><span class="cal-item__nombre"><?= $i['tipo'] === 'evento' ? punto_color($i['color'] ?? null) . ' ' : '' ?><?= e($i['nombre']) ?></span>
                     <?php if ($i['tarea_id']): ?></a><?php endif; ?>
                   </li>
                 <?php endforeach; ?>
@@ -118,7 +118,7 @@ $textoItem = function (array $i): string {
         <li class="<?= $claseItem($i) ?> dia-lista__fila">
           <span class="dia-lista__hora"><?= $i['ini'] === null ? 'Todo el día' : e(hora_de_minutos($i['ini']) . '–' . hora_de_minutos($i['fin'])) ?></span>
           <span class="dia-lista__cuerpo">
-            <?php if ($i['tarea_id']): ?><a href="<?= e(url('/tareas/' . $i['tarea_id'])) ?>" class="lista__titulo"><?= e($i['nombre']) ?></a><?php else: ?><span class="lista__titulo"><?= e($i['nombre']) ?></span><?php endif; ?>
+            <?php if ($i['tarea_id']): ?><a href="<?= e(url('/tareas/' . $i['tarea_id'])) ?>" class="lista__titulo"><?= e($i['nombre']) ?></a><?php else: ?><span class="lista__titulo"><?= $i['tipo'] === 'evento' ? punto_color($i['color'] ?? null) . ' ' : '' ?><?= e($i['nombre']) ?></span><?php endif; ?>
             <span class="lista__meta"><?= e($i['detalle']) ?><?= !$i['real'] && $i['ini'] !== null ? ' · ' . e(formato_horas($i['min'])) : '' ?></span>
             <?php if ($i['movible']): ?>
               <form method="post" action="<?= e(url('/tareas/' . $i['tarea_id'] . '/dia')) ?>" class="mover-dia mover-dia--compacto">

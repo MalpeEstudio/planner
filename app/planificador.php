@@ -63,7 +63,8 @@ function eventos_por_dia(string $desde, string $hasta): array
             $a = intdiv(max($ini, $d)->getTimestamp() - $d->getTimestamp(), 60);
             $b = intdiv(min($fin, $finDia)->getTimestamp() - $d->getTimestamp(), 60);
             if ($b > $a) {
-                $res[$d->format('Y-m-d')][] = ['ini' => $a, 'fin' => $b, 'titulo' => $e['titulo'], 'todo_el_dia' => (int) $e['todo_el_dia'], 'ocupa' => (int) $e['ocupa']];
+                $res[$d->format('Y-m-d')][] = ['ini' => $a, 'fin' => $b, 'titulo' => $e['titulo'], 'todo_el_dia' => (int) $e['todo_el_dia'], 'ocupa' => (int) $e['ocupa'],
+                    'calendario' => $e['calendario'] ?? 'Google Calendar', 'color' => $e['color'] ?? COLOR_CALENDARIO_DEFECTO];
             }
         }
     }

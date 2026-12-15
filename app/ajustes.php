@@ -17,9 +17,6 @@ const AJUSTES_DEFECTO = [
     // Plan del día: parte de la jornada que se deja libre para imprevistos y llamadas (%).
     'margen_diario' => '15',
     // Google Calendar (solo lectura) por su dirección secreta iCal.
-    'gcal_url' => '',
-    'gcal_actualizado' => '',
-    'gcal_error' => '',
     // Mensajes
     'mensajes_breves' => '1',
     'confeti' => '0',

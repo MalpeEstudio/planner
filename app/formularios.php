@@ -76,6 +76,13 @@ function semaforo_html(?array $s, string $clase = '', bool $enfocable = true): s
 }
 
 /** Cuadradito de color. Va como SVG con «fill» porque la política de seguridad no deja estilos en línea. */
+/** Punto del color de un calendario, delante de sus eventos. */
+function punto_color(?string $hex): string
+{
+    $hex = color_valido((string) $hex) ? $hex : COLOR_CALENDARIO_DEFECTO;
+    return '<svg class="punto-color" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="' . e($hex) . '"/></svg>';
+}
+
 function muestra_color(string $hex): string
 {
     $hex = color_valido($hex) ? $hex : '#FFFFFF';

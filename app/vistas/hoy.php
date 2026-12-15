@@ -71,7 +71,7 @@ $tramoTexto = $tramos ? implode(' y ', array_map(fn ($t) => hora($t['inicio']) .
               <?php if ($i['tarea_id']): ?>
                 <a class="plan-fila__nombre" href="<?= e(url('/tareas/' . $i['tarea_id'])) ?>"><?= e($i['nombre']) ?></a>
               <?php else: ?>
-                <span class="plan-fila__nombre"><?= e($i['nombre']) ?></span>
+                <span class="plan-fila__nombre"><?= $i['tipo'] === 'evento' ? punto_color($i['color'] ?? null) . ' ' : '' ?><?= e($i['nombre']) ?></span>
               <?php endif; ?>
               <span class="plan-fila__detalle"><?= e($i['detalle']) ?><?= !$i['real'] && $i['tipo'] !== 'evento' ? ' · ' . e(formato_horas($i['min'])) : '' ?></span>
               <?php if ($i['etiquetas'] || ($i['prioridad'] !== 'normal' && $i['tipo'] !== 'evento')): ?>

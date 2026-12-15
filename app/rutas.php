@@ -78,9 +78,11 @@ function rutas(): array
         ['GET', '/kanban', 'kanban_ver'],
         ['GET', '/gantt', 'gantt_ver'],
         ['POST', '/proyectos/{id}/fechas', 'proyecto_fechas'],
-        ['POST', '/conexiones/google', 'gcal_guardar'],
+        ['POST', '/conexiones/google', 'calendario_crear'],
         ['POST', '/conexiones/google/sincronizar', 'gcal_sincronizar_ahora'],
-        ['POST', '/conexiones/google/desconectar', 'gcal_desconectar'],
+        ['POST', '/calendarios/{id}', 'calendario_guardar'],
+        ['POST', '/calendarios/{id}/borrar', 'calendario_borrar'],
+        ['POST', '/calendarios/{id}/mover', 'calendario_mover'],
 
         ['GET', '/presupuestos', 'presupuestos_ver'],
         ['GET', '/presupuestos/nuevo', 'presupuesto_nuevo_ver'],

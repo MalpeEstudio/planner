@@ -1021,3 +1021,7 @@ h1 .estado { font-size: 13px; }
   .disenador { grid-template-columns: 1fr; }
   .disenador__panel { position: static; max-height: none; }
 }
+
+/* Calendarios de Google: color de cada uno */
+.punto-color { display: inline-block; width: 8px; height: 8px; vertical-align: middle; flex: 0 0 8px; }
+.calendario .muestra-color { flex: 0 0 20px; }

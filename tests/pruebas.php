@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -163,7 +163,12 @@ comprobar('aprovecha los 10 min y salta Navidad y el fin de semana', [$p['tareas
 guardar_ajuste('margen_diario', '20');
 $p = plan_calcular([], $lunes, [$t(1, 510)]);
 comprobar('margen del 20 % (8,5 h → 6 h 50 min de tareas)', $p['dias']['2026-12-14']['tareas'], 410);
-insertar('eventos_calendario', ['uid' => 'x', 'titulo' => 'Reunión', 'inicio' => '2026-12-14 10:00:00', 'fin' => '2026-12-14 11:00:00', 'todo_el_dia' => 0, 'ocupa' => 1]);
+$cal1 = insertar('calendarios', ['nombre' => 'Reuniones', 'url' => 'https://calendar.google.com/calendar/ical/a/private-b/basic.ics', 'color' => '#AA0000', 'creado' => date('Y-m-d H:i:s')]);
+$cal2 = insertar('calendarios', ['nombre' => 'Cumpleaños', 'url' => 'https://calendar.google.com/calendar/ical/c/private-d/basic.ics', 'ocupa' => 0, 'creado' => date('Y-m-d H:i:s')]);
+insertar('eventos_calendario', ['calendario_id' => $cal1, 'uid' => 'x', 'titulo' => 'Reunión', 'inicio' => '2026-12-14 10:00:00', 'fin' => '2026-12-14 11:00:00', 'todo_el_dia' => 0, 'ocupa' => 1]);
+insertar('eventos_calendario', ['calendario_id' => $cal2, 'uid' => 'y', 'titulo' => 'Cumple', 'inicio' => '2026-12-14 12:00:00', 'fin' => '2026-12-14 13:00:00', 'todo_el_dia' => 0, 'ocupa' => 1]);
+$evs = eventos_entre('2026-12-14 00:00:00', '2026-12-15 00:00:00');
+comprobar('varios calendarios: con su nombre y color', array_map(fn ($e) => $e['calendario'] . ' ' . $e['color'] . ' ' . $e['ocupa'], $evs), ['Reuniones #AA0000 1', 'Cumpleaños #3B6FD8 0']);
 guardar_ajuste('margen_diario', '0');
 $p = plan_calcular([], $lunes, [$t(1, 120)]);
 comprobar('evento de Google parte la tarea', array_map(fn ($b) => hora_de_minutos($b['ini']) . '-' . hora_de_minutos($b['fin']), $p['dias']['2026-12-14']['bloques']), ['9:00-10:00', '11:00-12:00']);
@@ -172,7 +177,11 @@ comprobar('semáforo verde', semaforo(300, '2026-12-15', $lunes)['color'], 'verd
 comprobar('semáforo amarillo', semaforo(900, '2026-12-15', $lunes)['color'], 'amarillo');
 comprobar('semáforo rojo', semaforo(1000, '2026-12-15', $lunes)['color'], 'rojo');
 comprobar('semáforo con la fecha pasada', semaforo(60, '2026-12-11', $lunes)['color'], 'rojo');
+actualizar('calendarios', $cal1, ['visible' => 0]);
+comprobar('calendario oculto no sale', count(eventos_entre('2026-12-14 00:00:00', '2026-12-15 00:00:00')), 1);
+comprobar('dirección no válida da error sin descargar', gcal_descargar_varios(['k' => 'https://ejemplo.com/a.ics'])['k'][1] !== null, true);
 consulta('DELETE FROM eventos_calendario');
+consulta('DELETE FROM calendarios');
 guardar_ajuste('margen_diario', '15');
 
 echo "Cronómetro\n";

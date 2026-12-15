@@ -122,40 +122,64 @@ $marcado = fn (string $k) => (valor_anterior('_enviado') ? isset($_SESSION['form
 <section class="tarjeta" id="conexiones">
   <h2>Conexiones</h2>
   <h3>Google Calendar (solo lectura)</h3>
-  <?php $gUrl = ajuste('gcal_url'); $gErr = ajuste('gcal_error'); $gAct = ajuste('gcal_actualizado'); ?>
-  <div class="conexion">
-    <?php if ($gUrl === ''): ?>
-      <span class="conexion__estado">Desconectado</span>
-    <?php elseif ($gErr !== ''): ?>
-      <span class="conexion__estado conexion__estado--error">Conectado, con error</span>
-    <?php else: ?>
-      <span class="conexion__estado conexion__estado--si">Conectado</span>
-    <?php endif; ?>
-    <?php if ($gUrl !== ''): ?>
-      <span class="ayuda"><?= $gAct ? 'Última lectura: ' . e(fecha($gAct)) . ' a las ' . e(hora(substr($gAct, 11, 5))) . '.' : 'Aún no se ha leído.' ?> Se vuelve a leer cada 15 minutos al usar la app.</span>
-    <?php endif; ?>
-  </div>
-  <?php if ($gErr !== ''): ?><p class="error">No se pudo leer: <?= e($gErr) ?> Mientras tanto se usan los últimos eventos guardados.</p><?php endif; ?>
-  <?php if ($gUrl !== ''): ?>
-    <div class="acciones">
-      <?= boton_accion('/conexiones/google/sincronizar', 'Leer ahora', '', '', 'boton boton--borde') ?>
-      <?= boton_accion('/conexiones/google/desconectar', 'Desconectar', '', 'Se borrará la dirección y los eventos guardados. ¿Seguir?', 'boton boton--peligro') ?>
-    </div>
+  <?php $cals = calendarios(); ?>
+  <p class="ayuda">Puedes conectar varios calendarios (el tuyo, el de cumpleaños, el de vacaciones…). Cada uno tiene su propia dirección. La app solo los lee para no planificar tareas encima y se vuelven a leer cada 15 minutos al usarla. No crea, cambia ni borra nada en Google.</p>
+  <?php if ($cals): ?>
+    <ul class="lista calendarios">
+      <?php foreach ($cals as $i => $c): $cid = (int) $c['id']; ?>
+        <li class="lista__fila calendario" id="calendario-<?= $cid ?>">
+          <?= muestra_color($c['color']) ?>
+          <details class="editable lista__crece">
+            <summary>
+              <span class="lista__titulo"><?= e($c['nombre']) ?></span>
+              <span class="lista__meta">
+                <?php if ($c['error'] !== ''): ?><span class="conexion__estado conexion__estado--error">Error</span> <?= e($c['error']) ?>
+                <?php elseif ($c['actualizado']): ?>Leído el <?= e(fecha($c['actualizado'])) ?> a las <?= e(hora(substr($c['actualizado'], 11, 5))) ?>
+                <?php else: ?>Aún no se ha leído<?php endif; ?>
+                · <?= $c['visible'] ? ($c['ocupa'] ? 'ocupa tiempo' : 'se ve, no ocupa tiempo') : 'oculto' ?>
+              </span>
+              <span class="boton boton--texto editable__abrir"><?= icono('lapiz') ?><span>Editar</span></span>
+            </summary>
+            <form method="post" action="<?= e(url('/calendarios/' . $cid)) ?>" class="formulario">
+              <?= campo_csrf() ?>
+              <div class="rejilla">
+                <div class="campo"><label for="cn<?= $cid ?>">Nombre</label><input id="cn<?= $cid ?>" type="text" name="nombre" value="<?= e($c['nombre']) ?>" maxlength="80" required></div>
+                <div class="campo"><label for="cc<?= $cid ?>">Color</label><input id="cc<?= $cid ?>" type="color" name="color" value="<?= e(strtolower($c['color'])) ?>"></div>
+              </div>
+              <div class="campo"><label for="cu<?= $cid ?>">Cambiar la dirección <small class="ayuda">déjalo vacío para mantener la que tiene</small></label><input id="cu<?= $cid ?>" type="url" name="url" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off"></div>
+              <label class="casilla-linea"><input type="checkbox" name="visible" value="1"<?= $c['visible'] ? ' checked' : '' ?>> Mostrar sus eventos en Hoy y en el Calendario</label>
+              <label class="casilla-linea"><input type="checkbox" name="ocupa" value="1"<?= $c['ocupa'] ? ' checked' : '' ?>> Sus eventos ocupan tiempo (no se planifican tareas encima)</label>
+              <div class="acciones"><button class="boton boton--principal" type="submit">Guardar</button></div>
+            </form>
+            <div class="acciones"><?= boton_accion('/calendarios/' . $cid . '/borrar', 'Desconectar este calendario', 'papelera', '¿Desconectar «' . $c['nombre'] . '»? Se borrarán sus eventos guardados en la app (en Google no se toca nada).', 'boton boton--peligro') ?></div>
+          </details>
+          <?= botones_mover('/calendarios/' . $cid . '/mover', $c['nombre'], $i === 0, $i === count($cals) - 1) ?>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+    <div class="acciones"><?= boton_accion('/conexiones/google/sincronizar', 'Leer todos ahora', 'repetir', '', 'boton boton--borde') ?></div>
+  <?php else: ?>
+    <p class="ayuda"><span class="estado estado--apagado">Desconectado</span></p>
   <?php endif; ?>
-  <details class="anadir"<?= $gUrl === '' || !empty($errores['gcal_url']) ? ' open' : '' ?>>
-    <summary class="boton boton--texto"><?= $gUrl === '' ? 'Cómo conectarlo' : 'Cambiar la dirección' ?></summary>
-    <p class="ayuda">La app solo lee tus eventos para no planificar tareas encima. No crea, cambia ni borra nada en tu calendario. Usa la dirección secreta del calendario, así no hace falta darle permisos a tu cuenta de Google.</p>
+  <details class="anadir"<?= !$cals || !empty($errores['url']) || !empty($errores['nombre']) ? ' open' : '' ?>>
+    <summary class="boton boton--texto"><?= icono('mas') ?><span><?= $cals ? 'Añadir otro calendario' : 'Conectar un calendario' ?></span></summary>
     <ol class="pasos">
       <li>Abre Google Calendar en el ordenador.</li>
-      <li>En la lista «Mis calendarios», pasa por encima de tu calendario, pulsa ⋮ y elige «Configuración y uso compartido».</li>
+      <li>En la lista de la izquierda, pasa por encima del calendario, pulsa ⋮ y elige «Configuración y uso compartido».</li>
       <li>Baja hasta «Integrar el calendario» y copia la «Dirección secreta en formato iCal».</li>
-      <li>Pégala aquí. No la compartas con nadie: quien la tenga puede ver tus eventos.</li>
+      <li>Pégala aquí con el nombre del calendario. Repite con cada calendario. No compartas estas direcciones: quien las tenga puede ver los eventos.</li>
     </ol>
-    <p class="ayuda">Si usas Google Workspace y no aparece esa dirección, la persona que administra la cuenta tiene que permitir compartir calendarios fuera de la organización.</p>
-    <form method="post" action="<?= e(url('/conexiones/google')) ?>" class="formulario formulario--linea">
+    <p class="ayuda">Los calendarios que otra persona comparte contigo solo tienen «Dirección secreta» si te ha dado permiso para hacer cambios. Si no la ves, pide a esa persona que te lo dé, o usa la «Dirección pública en formato iCal» si el calendario es público. En Google Workspace, quien administra la cuenta tiene que permitir compartir calendarios fuera de la organización.</p>
+    <form method="post" action="<?= e(url('/conexiones/google')) ?>" class="formulario">
       <?= campo_csrf() ?>
-      <?= campo('gcal_url', 'Dirección secreta en formato iCal', '', $errores, 'url', 'placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" required') ?>
-      <button class="boton boton--principal" type="submit">Conectar</button>
+      <div class="rejilla">
+        <?= campo('nombre', 'Nombre', '', $errores, 'text', 'maxlength="80" required placeholder="Por ejemplo: Reuniones"') ?>
+        <?= campo('color', 'Color', strtolower(COLOR_CALENDARIO_DEFECTO), $errores, 'color') ?>
+      </div>
+      <?= campo('url', 'Dirección secreta en formato iCal', '', $errores, 'url', 'placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" autocomplete="off" required') ?>
+      <label class="casilla-linea"><input type="checkbox" name="visible" value="1" checked> Mostrar sus eventos en Hoy y en el Calendario</label>
+      <label class="casilla-linea"><input type="checkbox" name="ocupa" value="1" checked> Sus eventos ocupan tiempo (desmárcalo, por ejemplo, para Cumpleaños)</label>
+      <div class="acciones"><button class="boton boton--principal" type="submit">Conectar</button></div>
     </form>
   </details>
 

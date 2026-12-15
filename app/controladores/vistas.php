@@ -69,7 +69,7 @@ function elementos_dia(string $fecha, array $plan, array $eventosPorDia, string 
     foreach ($eventosPorDia[$fecha] ?? [] as $e) {
         $items[] = [
             'tipo' => 'evento', 'real' => false, 'movible' => false, 'nombre' => $e['titulo'],
-            'detalle' => 'Google Calendar' . ($e['ocupa'] ? '' : ' · no ocupa'),
+            'detalle' => ($e['calendario'] ?? 'Google Calendar') . ($e['ocupa'] ? '' : ' · no ocupa'), 'color' => $e['color'] ?? COLOR_CALENDARIO_DEFECTO,
             'ini' => $e['todo_el_dia'] ? null : $e['ini'], 'fin' => $e['todo_el_dia'] ? null : $e['fin'],
             'min' => $e['todo_el_dia'] ? 0 : $e['fin'] - $e['ini'], 'prioridad' => 'normal', 'tarea_id' => null, 'etiquetas' => [],
         ];
@@ -156,7 +156,7 @@ function hoy_ver(): void
         'perfilVacio' => trim((string) valor('SELECT nombre_comercial FROM perfil_empresa WHERE id = 1')) === '',
         'hechasHoy' => (int) valor("SELECT COUNT(*) FROM tareas WHERE estado = 'hecha' AND DATE(hecha_en) = ?", [$hoyIso]),
         'hayProyectos' => (bool) valor('SELECT COUNT(*) FROM proyectos WHERE cliente_id IS NOT NULL'),
-        'gcalError' => gcal_conectado() ? ajuste('gcal_error') : '',
+        'gcalError' => implode(' · ', gcal_errores()),
     ]);
 }
 
@@ -223,7 +223,7 @@ function calendario_ver(): void
         'verFinde' => $verFinde,
         'findeUsado' => $findeUsado,
         'gcal' => gcal_conectado(),
-        'gcalError' => gcal_conectado() ? ajuste('gcal_error') : '',
+        'gcalError' => implode(' · ', gcal_errores()),
     ]);
 }
 
@@ -440,37 +440,105 @@ function proyecto_fechas(int $id): void
     responder_json(['ok' => true, 'mensaje' => $m]);
 }
 
-/* ---------- Conexión con Google Calendar ---------- */
+/* ---------- Conexión con Google Calendar (varios calendarios) ---------- */
 
-function gcal_guardar(): void
+/** Lee nombre, color y casillas del formulario de un calendario. Devuelve [datos, errores]. */
+function datos_calendario_post(bool $conUrl): array
 {
-    $url = trim(entrada('gcal_url'));
-    // Google a veces la da con «webcal://».
-    $url = preg_replace('#^webcal://#i', 'https://', $url);
-    if (!gcal_url_valida($url)) {
-        recordar_formulario(['gcal_url' => 'Pega la «Dirección secreta en formato iCal» de Google Calendar (empieza por https://calendar.google.com/calendar/ical/ y acaba en .ics).']);
-        aviso('Esa dirección no es la de un calendario de Google.', 'error');
+    $errores = [];
+    $datos = ['nombre' => mb_substr(entrada('nombre'), 0, 80)];
+    if ($datos['nombre'] === '') {
+        $errores['nombre'] = 'Ponle un nombre (por ejemplo, el mismo que en Google).';
+    }
+    $color = strtoupper(entrada('color'));
+    $datos['color'] = color_valido($color) ? $color : COLOR_CALENDARIO_DEFECTO;
+    $datos['ocupa'] = isset($_POST['ocupa']) ? 1 : 0;
+    $datos['visible'] = isset($_POST['visible']) ? 1 : 0;
+    $url = gcal_limpiar_url(entrada('url'));
+    if ($conUrl || $url !== '') {
+        if (!gcal_url_valida($url)) {
+            $errores['url'] = 'Pega la «Dirección secreta en formato iCal» de ese calendario (empieza por https://calendar.google.com/calendar/ical/ y acaba en .ics).';
+        } else {
+            $datos['url'] = $url;
+        }
+    }
+    return [$datos, $errores];
+}
+
+function calendario_crear(): void
+{
+    if (count(calendarios()) >= GCAL_MAX_CALENDARIOS) {
+        aviso('Se pueden conectar como mucho ' . GCAL_MAX_CALENDARIOS . ' calendarios.', 'error');
         redirigir('/ajustes#conexiones');
     }
-    guardar_ajuste('gcal_url', $url);
-    $ok = gcal_sincronizar(true);
-    aviso($ok ? 'Google Calendar conectado: ' . (int) valor('SELECT COUNT(*) FROM eventos_calendario') . ' eventos leídos.' : 'Dirección guardada, pero no se pudo leer: ' . ajuste('gcal_error'), $ok ? 'ok' : 'error');
+    [$datos, $errores] = datos_calendario_post(true);
+    if (!$errores && valor('SELECT id FROM calendarios WHERE url = ?', [$datos['url']])) {
+        $errores['url'] = 'Ese calendario ya está conectado.';
+    }
+    if ($errores) {
+        recordar_formulario($errores);
+        aviso('Revisa los campos marcados.', 'error');
+        redirigir('/ajustes#conexiones');
+    }
+    $datos['orden'] = (int) valor('SELECT COALESCE(MAX(orden), 0) + 1 FROM calendarios');
+    $datos['creado'] = date('Y-m-d H:i:s');
+    $id = insertar('calendarios', $datos);
+    $ok = gcal_sincronizar(true, $id);
+    $c = fila('SELECT * FROM calendarios WHERE id = ?', [$id]);
+    aviso($ok
+        ? 'Calendario «' . $datos['nombre'] . '» conectado: ' . (int) valor('SELECT COUNT(*) FROM eventos_calendario WHERE calendario_id = ?', [$id]) . ' eventos leídos.'
+        : 'Calendario «' . $datos['nombre'] . '» guardado, pero no se pudo leer: ' . $c['error'], $ok ? 'ok' : 'error');
+    redirigir('/ajustes#conexiones');
+}
+
+function calendario(int $id): array
+{
+    return fila('SELECT * FROM calendarios WHERE id = ?', [$id]) ?? no_encontrado('Este calendario no existe.');
+}
+
+function calendario_guardar(int $id): void
+{
+    $c = calendario($id);
+    [$datos, $errores] = datos_calendario_post(false);
+    if (!$errores && isset($datos['url']) && valor('SELECT id FROM calendarios WHERE url = ? AND id <> ?', [$datos['url'], $id])) {
+        $errores['url'] = 'Ese calendario ya está conectado.';
+    }
+    if ($errores) {
+        aviso(implode(' ', $errores), 'error');
+        redirigir('/ajustes#calendario-' . $id);
+    }
+    actualizar('calendarios', $id, $datos);
+    if (isset($datos['url']) && $datos['url'] !== $c['url']) {
+        $ok = gcal_sincronizar(true, $id);
+        aviso($ok ? 'Calendario guardado y leído.' : 'Calendario guardado, pero no se pudo leer: ' . calendario($id)['error'], $ok ? 'ok' : 'error');
+    } else {
+        aviso('Calendario guardado.');
+    }
+    redirigir('/ajustes#calendario-' . $id);
+}
+
+function calendario_borrar(int $id): void
+{
+    $c = calendario($id);
+    transaccion(function () use ($id) {
+        consulta('DELETE FROM eventos_calendario WHERE calendario_id = ?', [$id]);
+        consulta('DELETE FROM calendarios WHERE id = ?', [$id]);
+    });
+    aviso('Calendario «' . $c['nombre'] . '» desconectado. Se han borrado sus eventos guardados en la app.');
+    redirigir('/ajustes#conexiones');
+}
+
+function calendario_mover(int $id): void
+{
+    calendario($id);
+    mover_orden('calendarios', $id, entrada('direccion'));
     redirigir('/ajustes#conexiones');
 }
 
 function gcal_sincronizar_ahora(): void
 {
     $ok = gcal_sincronizar(true);
-    aviso($ok ? 'Calendario actualizado.' : 'No se pudo leer el calendario: ' . ajuste('gcal_error'), $ok ? 'ok' : 'error');
+    $errores = gcal_errores();
+    aviso($ok ? 'Calendarios actualizados.' : 'No se pudieron leer todos: ' . implode(' · ', $errores), $ok ? 'ok' : 'error');
     redirigir(ruta_volver('/ajustes#conexiones'));
-}
-
-function gcal_desconectar(): void
-{
-    guardar_ajuste('gcal_url', '');
-    guardar_ajuste('gcal_actualizado', '');
-    guardar_ajuste('gcal_error', '');
-    consulta('DELETE FROM eventos_calendario');
-    aviso('Google Calendar desconectado. Se han borrado los eventos guardados en la app.');
-    redirigir('/ajustes#conexiones');
 }

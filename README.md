@@ -34,7 +34,7 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - **Kanban** de tareas y de proyectos, agrupado por estado (o prioridad / proyecto), con botones y flechas ‹ › en vez de barra horizontal.
 - **Semáforo** en proyectos, tareas, Hoy, Kanban y Gantt: tres luces, la activa en color pleno; el texto sale al pasar por encima.
 - **Gantt** (solo ordenador): una fila por proyecto con tareas desplegables, selector de proyecto, ventana de un mes con flecha para ampliar hasta el proyecto más largo, tareas terminadas plegadas. Se arrastran los extremos del proyecto (inicio y entrega) y las barras de tareas.
-- **Google Calendar** en Ajustes → Conexiones.
+- **Google Calendar** en Ajustes → Conexiones: se pueden conectar varios calendarios, cada uno con su dirección iCal, su nombre y su color. En cada uno se elige si se muestra y si sus eventos ocupan tiempo (por ejemplo, Cumpleaños se ve pero no ocupa). Se leen todos a la vez.
 
 ## Qué hay en las fases 5 y 6
 
