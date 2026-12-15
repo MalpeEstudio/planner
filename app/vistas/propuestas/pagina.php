@@ -22,6 +22,10 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
 <form method="post" action="<?= e(url('/paginas/' . $gid)) ?>" class="tarjeta formulario">
   <?= campo_csrf() ?>
   <fieldset class="sin-borde"<?= $dis ?>>
+  <?php if (count($variantes) > 1): ?>
+    <div class="campo"><label for="pg-diseno">Diseño de la página</label><select id="pg-diseno" name="diseno"><?= opciones($variantes, (int) ($d['diseno'] ?? 1)) ?></select>
+      <small class="ayuda">Los diseños de «<?= e(TIPOS_PAGINA[$tipo][0]) ?>» que tiene la plantilla. Guarda y pulsa «Ver esta página» para verlo.</small></div>
+  <?php endif; ?>
   <?php if ($tipo === 'portada'): ?>
     <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190" required') ?>
     <?= campo('subtitulo', 'Subtítulo (opcional)', $d['subtitulo'], [], 'text', 'maxlength="300"') ?>
@@ -36,30 +40,29 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
 
   <?php elseif ($tipo === 'texto'): ?>
     <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
-    <?= campo('texto', 'Texto', $d['texto'], [], 'textarea', 'rows="10"', 'Deja una línea en blanco para separar párrafos. Si es muy largo no cabe: pártelo en dos páginas.') ?>
+    <?= editor_texto('texto', 'Texto', $d, 10, 'Si es muy largo no cabe: pártelo en dos páginas.') ?>
 
   <?php elseif ($tipo === 'cierre'): ?>
     <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
-    <?= campo('texto', 'Texto (opcional)', $d['texto'], [], 'textarea', 'rows="4"', 'Los datos de contacto salen de tu perfil.') ?>
+    <?= editor_texto('texto', 'Texto (opcional)', $d, 4, 'Los datos de contacto salen de tu perfil.') ?>
 
   <?php elseif ($tipo === 'condiciones'): ?>
     <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     <p class="ayuda">Las cláusulas (<?= count($condiciones) ?>) se editan en <a href="<?= e(url('/propuestas/' . $pid . '#condiciones')) ?>">la propuesta</a>. Si no caben, la página se alarga a las que hagan falta.</p>
 
   <?php elseif ($tipo === 'servicios'): ?>
-    <p class="ayuda">Título fijo: «<?= e(TITULO_SERVICIOS) ?>». Enlaza cada punto a un servicio para que se marque al crear el proyecto. Si dejas el nombre vacío, se usa el del servicio. Hasta 9.</p>
-    <ol class="filas-pagina">
-      <?php foreach (array_merge($d['items'], array_fill(0, FILAS_EN_BLANCO, ['servicio_id' => null, 'nombre' => '', 'texto' => ''])) as $i => $it): $n = 'items[' . $i . ']'; ?>
+    <p class="ayuda">Título fijo: «<?= e(TITULO_SERVICIOS) ?>». Enlaza cada punto a un servicio para que se marque al crear el proyecto. Si dejas el nombre vacío, se usa el del servicio.</p>
+    <?php $fila = function ($i, array $it) use ($opServ) { $n = 'items[' . $i . ']'; ob_start(); ?>
         <li class="fila-pagina">
           <div class="rejilla">
             <div class="campo"><label for="it<?= $i ?>s">Servicio</label><select id="it<?= $i ?>s" name="<?= $n ?>[servicio_id]"><?= $opServ($it['servicio_id']) ?></select></div>
             <?= campo($n . '[nombre]', 'Nombre', $it['nombre'], [], 'text', 'maxlength="190"') ?>
           </div>
           <?= campo($n . '[texto]', 'Descripción breve', $it['texto'], [], 'textarea', 'rows="2" maxlength="600"') ?>
+          <button class="boton boton--texto boton--peq" type="button" data-quitar-fila><?= icono('papelera') ?><span>Quitar</span></button>
         </li>
-      <?php endforeach; ?>
-    </ol>
-    <p class="ayuda">Para quitar un punto, borra su nombre y deja el servicio sin enlazar. Guarda para tener más filas vacías.</p>
+    <?php return ob_get_clean(); }; ?>
+    <?= filas_ampliables($fila, $d['items'], ['servicio_id' => null, 'nombre' => '', 'texto' => ''], 'Añadir servicio', MAX_ITEMS_SERVICIOS) ?>
 
   <?php elseif ($tipo === 'columnas'): ?>
     <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
@@ -77,23 +80,11 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
 
   <?php elseif ($tipo === 'imagenes'): ?>
     <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>
-    <?php if (!$d['imagenes']): ?><p class="vacio">Sin imágenes. Súbelas abajo.</p><?php endif; ?>
-    <ol class="imagenes-pagina">
-      <?php foreach ($d['imagenes'] as $i => $im): $n = 'imagenes[' . $i . ']'; ?>
-        <li class="fila-pagina">
-          <input type="hidden" name="<?= $n ?>[id]" value="<?= (int) $im['id'] ?>">
-          <?php if (isset($imagenes[$im['id']])): ?><img class="imagen-pagina" src="<?= e(url('/propuesta-imagenes/' . (int) $im['id'])) ?>" alt="Imagen <?= $i + 1 ?>"><?php endif; ?>
-          <?= campo($n . '[pie]', 'Pie (opcional)', $im['pie'], [], 'text', 'maxlength="300"') ?>
-          <label class="interruptor"><input type="checkbox" name="<?= $n ?>[quitar]" value="1"><span>Quitar esta imagen</span></label>
-        </li>
-      <?php endforeach; ?>
-    </ol>
 
   <?php elseif ($tipo === 'precios'): ?>
     <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
     <p class="ayuda">Si dejas el grupo vacío, el concepto va en el mismo grupo que el de arriba. Precios sin IVA. Para crear el proyecto se suman los de «pago único» y «1.er año» de cada servicio enlazado.</p>
-    <ol class="filas-pagina">
-      <?php foreach (array_merge($d['filas'], array_fill(0, FILAS_EN_BLANCO, ['grupo' => '', 'concepto' => '', 'precio' => null, 'unidad' => 'unico', 'servicio_id' => null])) as $i => $f): $n = 'filas[' . $i . ']'; $grupoAnterior = $i > 0 ? ($d['filas'][$i - 1]['grupo'] ?? null) : null; ?>
+    <?php $fila = function ($i, array $f) use ($opServ, $d) { $n = 'filas[' . $i . ']'; $grupoAnterior = is_int($i) && $i > 0 ? ($d['filas'][$i - 1]['grupo'] ?? null) : null; ob_start(); ?>
         <li class="fila-pagina">
           <div class="rejilla rejilla--precios">
             <?= campo($n . '[grupo]', 'Grupo', $f['grupo'] === $grupoAnterior ? '' : $f['grupo'], [], 'text', 'maxlength="120"' . ($grupoAnterior !== null && $f['grupo'] === $grupoAnterior ? ' placeholder="' . e($grupoAnterior) . '"' : '')) ?>
@@ -102,26 +93,47 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
             <div class="campo"><label for="fu<?= $i ?>">Unidad</label><select id="fu<?= $i ?>" name="<?= $n ?>[unidad]"><?= opciones(UNIDADES_PRECIO, $f['unidad']) ?></select></div>
             <div class="campo"><label for="fs<?= $i ?>">Servicio</label><select id="fs<?= $i ?>" name="<?= $n ?>[servicio_id]"><?= $opServ($f['servicio_id']) ?></select></div>
           </div>
+          <button class="boton boton--texto boton--peq" type="button" data-quitar-fila><?= icono('papelera') ?><span>Quitar</span></button>
         </li>
-      <?php endforeach; ?>
-    </ol>
+    <?php return ob_get_clean(); }; ?>
+    <?= filas_ampliables($fila, $d['filas'], ['grupo' => '', 'concepto' => '', 'precio' => null, 'unidad' => 'unico', 'servicio_id' => null], 'Añadir servicio', MAX_FILAS_PRECIOS) ?>
     <?= campo('nota', 'Nota al pie (opcional)', $d['nota'], [], 'textarea', 'rows="2" maxlength="600"') ?>
-    <p class="ayuda">Para quitar un concepto, borra su texto. En el PDF siempre sale «I.V.A. no incluido».</p>
+    <p class="ayuda">Un concepto sin texto no sale. En el PDF siempre sale «I.V.A. no incluido».</p>
 
   <?php elseif ($tipo === 'linea_tiempo'): ?>
     <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
-    <ol class="filas-pagina">
-      <?php foreach (array_merge($d['fases'], array_fill(0, FILAS_EN_BLANCO, ['nombre' => '', 'fecha' => '', 'texto' => ''])) as $i => $f): $n = 'fases[' . $i . ']'; ?>
+    <?php $fila = function ($i, array $f) { $n = 'fases[' . $i . ']'; ob_start(); ?>
         <li class="fila-pagina">
           <div class="rejilla">
             <?= campo($n . '[nombre]', 'Fase', $f['nombre'], [], 'text', 'maxlength="120"') ?>
             <?= campo($n . '[fecha]', 'Fecha o plazo', $f['fecha'], [], 'text', 'maxlength="60" placeholder="Por ejemplo, semana 1-2"') ?>
           </div>
           <?= campo($n . '[texto]', 'Descripción (opcional)', $f['texto'], [], 'text', 'maxlength="300"') ?>
+          <button class="boton boton--texto boton--peq" type="button" data-quitar-fila><?= icono('papelera') ?><span>Quitar</span></button>
+        </li>
+    <?php return ob_get_clean(); }; ?>
+    <?= filas_ampliables($fila, $d['fases'], ['nombre' => '', 'fecha' => '', 'texto' => ''], 'Añadir fase', MAX_FASES) ?>
+  <?php endif; ?>
+
+  <?php $imgsPagina = $d['imagenes'] ?? []; ?>
+  <?php if ($imgsPagina || $tipo === 'imagenes' || $sitiosImagen): ?>
+    <h2 class="titulo-seccion">Imágenes de esta página</h2>
+    <?php if ($tipo !== 'imagenes'): ?>
+      <p class="ayuda"><?= $sitiosImagen
+          ? 'Salen donde el diseño de la plantilla tiene sitio: ' . e(implode(', ', array_map(fn ($n) => 'imagen ' . $n, $sitiosImagen))) . '. La 1.ª imagen va en «Imagen 1», la 2.ª en «Imagen 2»...'
+          : 'El diseño de esta página no tiene sitio para imágenes, así que no saldrán. Añade «Imagen de la propuesta» en el diseño de la plantilla.' ?></p>
+    <?php endif; ?>
+    <?php if (!$imgsPagina): ?><p class="vacio">Sin imágenes. Súbelas abajo.</p><?php endif; ?>
+    <ol class="imagenes-pagina">
+      <?php foreach ($imgsPagina as $i => $im): $n = 'imagenes[' . $i . ']'; ?>
+        <li class="fila-pagina">
+          <input type="hidden" name="<?= $n ?>[id]" value="<?= (int) $im['id'] ?>">
+          <?php if (isset($imagenes[$im['id']])): ?><img class="imagen-pagina" src="<?= e(url('/propuesta-imagenes/' . (int) $im['id'])) ?>" alt="Imagen <?= $i + 1 ?>"><?php endif; ?>
+          <?php if ($tipo === 'imagenes'): ?><?= campo($n . '[pie]', 'Pie (opcional)', $im['pie'], [], 'text', 'maxlength="300"') ?><?php else: ?><strong>Imagen <?= $i + 1 ?></strong><input type="hidden" name="<?= $n ?>[pie]" value="<?= e($im['pie']) ?>"><?php endif; ?>
+          <label class="interruptor"><input type="checkbox" name="<?= $n ?>[quitar]" value="1"><span>Quitar esta imagen</span></label>
         </li>
       <?php endforeach; ?>
     </ol>
-    <p class="ayuda">Hasta 8 fases. Para quitar una, borra su nombre.</p>
   <?php endif; ?>
   </fieldset>
   <?php if ($editable): ?>
@@ -132,14 +144,14 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
   <?php endif; ?>
 </form>
 
-<?php if ($editable && $tipo === 'imagenes' && count($d['imagenes']) < MAX_IMAGENES_PAGINA): ?>
+<?php if ($editable && ($tipo === 'imagenes' || $sitiosImagen || $imgsPagina) && count($imgsPagina) < MAX_IMAGENES_PAGINA): ?>
 <form method="post" action="<?= e(url('/paginas/' . $gid . '/imagenes')) ?>" enctype="multipart/form-data" class="tarjeta formulario">
   <?= campo_csrf() ?>
   <h2>Subir imagen</h2>
   <p class="ayuda">PNG, JPG o WebP, hasta <?= (int) (MAX_IMAGEN_DOC_BYTES / 1048576) ?> MB. Hasta <?= MAX_IMAGENES_PAGINA ?> por página. Guarda antes los cambios de arriba.</p>
   <div class="rejilla">
     <div class="campo"><label for="pi-a">Archivo</label><input id="pi-a" type="file" name="imagen" accept="image/png,image/jpeg,image/webp" required></div>
-    <?= campo('pie', 'Pie (opcional)', '', [], 'text', 'maxlength="300"') ?>
+    <?php if ($tipo === 'imagenes'): ?><?= campo('pie', 'Pie (opcional)', '', [], 'text', 'maxlength="300"') ?><?php endif; ?>
   </div>
   <div class="acciones"><button class="boton boton--borde" type="submit"><?= icono('mas') ?><span>Subir</span></button></div>
 </form>

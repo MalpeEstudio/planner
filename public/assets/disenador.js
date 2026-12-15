@@ -19,6 +19,11 @@
   var capas = raiz.querySelector('[data-capas]');
   var selHueco = raiz.querySelector('[data-nuevo-hueco]');
   var form = document.querySelector('[data-form-diseno]');
+  var huecosImagen = D.huecosImagen || [];
+
+  function esHuecoImagen(el) {
+    return el.clase === 'hueco' && huecosImagen.indexOf(el.campo) !== -1;
+  }
   var avisoCambios = document.querySelector('[data-sin-guardar]');
 
   /* ---------- Utilidades ---------- */
@@ -128,8 +133,8 @@
     var texto;
     if (el.clase === 'texto') {
       texto = el.texto;
-    } else if (D.complejos.indexOf(el.campo) !== -1) {
-      var caja = crear('span', 'lz-complejo', D.huecos[el.campo]);
+    } else if (D.complejos.indexOf(el.campo) !== -1 || esHuecoImagen(el)) {
+      var caja = crear('span', 'lz-complejo' + (esHuecoImagen(el) ? ' lz-complejo--imagen' : ''), D.huecos[el.campo]);
       n.appendChild(caja);
       return;
     } else {
@@ -191,7 +196,7 @@
     Object.keys(D.huecos).forEach(function (campo) {
       var o = crear('option', '', D.huecos[campo]);
       o.value = campo;
-      if (D.huecosTipo.indexOf(campo) !== -1 && hayHueco(campo)) {
+      if ((D.huecosTipo.indexOf(campo) !== -1 || huecosImagen.indexOf(campo) !== -1) && hayHueco(campo)) {
         o.disabled = true;
         o.textContent += ' (ya está)';
       }
@@ -338,7 +343,9 @@
   function panelElemento() {
     var el = diseno.elementos[sel];
     panel.appendChild(crear('h2', '', nombreElemento(el)));
-    if (el.clase === 'hueco') {
+    if (esHuecoImagen(el)) {
+      panel.appendChild(crear('p', 'ayuda', 'Aquí va una imagen que subes en cada propuesta, en la página de este tipo: la ' + el.campo.slice(6) + '.ª que subas. Si la página no tiene esa imagen, no sale nada.'));
+    } else if (el.clase === 'hueco') {
       var ayudaHueco = D.complejos.indexOf(el.campo) !== -1
         ? 'Aquí va el contenido de cada propuesta. El tamaño de letra es la base: títulos y notas se ajustan a partir de él.'
         : 'Aquí va el contenido de cada propuesta. En el lienzo se ve un texto de ejemplo.';
@@ -354,7 +361,7 @@
     pos.appendChild(rej);
     panel.appendChild(pos);
 
-    if (el.clase === 'texto' || el.clase === 'hueco') {
+    if (el.clase === 'texto' || (el.clase === 'hueco' && !esHuecoImagen(el))) {
       var t = grupo('Texto');
       if (el.clase === 'texto') {
         var area = crear('textarea');
@@ -390,9 +397,11 @@
       panel.appendChild(t);
     }
 
-    if (el.clase === 'imagen' || el.clase === 'logo') {
+    if (el.clase === 'imagen' || el.clase === 'logo' || esHuecoImagen(el)) {
       var g = grupo(el.clase === 'logo' ? 'Logo' : 'Imagen');
-      if (el.clase === 'imagen') {
+      if (esHuecoImagen(el)) {
+        g.appendChild(campo('Ajuste', lista(D.ajustes, el.ajuste, function (v) { cambiar('ajuste', v); })));
+      } else if (el.clase === 'imagen') {
         var ops = {};
         D.imagenes.forEach(function (im) { ops[String(im.id)] = im.nombre; });
         g.appendChild(campo('Imagen', lista(ops, el.imagen, function (v) { cambiar('imagen', Number(v)); })));
@@ -463,6 +472,22 @@
   /* ---------- Añadir, ordenar, borrar ---------- */
 
   function nuevo(clase) {
+    if (clase === 'imagen-hueco') {
+      var libre = huecosImagen.filter(function (c) { return !hayHueco(c); })[0];
+      if (!libre) {
+        window.alert('Esta página ya tiene sitio para las 4 imágenes de la propuesta.');
+        return;
+      }
+      selHueco.value = libre;
+      clase = 'hueco';
+    } else if (clase === 'imagen' && !D.imagenes.length) {
+      var zona = document.getElementById('imagenes');
+      zona.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      var archivo = zona.querySelector('input[type=file]');
+      if (archivo) archivo.focus();
+      window.alert('Primero sube la imagen aquí abajo, en «Imágenes de la plantilla». Los cambios del diseño se guardan al subirla.');
+      return;
+    }
     if (diseno.elementos.length >= D.maxElementos) {
       window.alert('Una página puede tener como mucho ' + D.maxElementos + ' elementos.');
       return;
@@ -479,6 +504,9 @@
       if (!el.campo) return;
       if (D.complejos.indexOf(el.campo) !== -1) {
         el.y = 128; el.w = 832; el.h = 344;
+      }
+      if (huecosImagen.indexOf(el.campo) !== -1) {
+        el.x = 520; el.y = 128; el.w = 376; el.h = 250; el.ajuste = 'cubrir';
       }
       if (el.campo === 'titulo') {
         el.fuente = 'titulos'; el.tam = 26; el.negrita = true; el.color = 'principal'; el.w = 832; el.h = 62; el.interlineado = 1.15;
@@ -514,7 +542,7 @@
     } else if (a === 'duplicar') {
       if (els.length >= D.maxElementos) return;
       var copia = JSON.parse(JSON.stringify(els[sel]));
-      if (copia.clase === 'hueco' && D.huecosTipo.indexOf(copia.campo) !== -1) {
+      if (copia.clase === 'hueco' && (D.huecosTipo.indexOf(copia.campo) !== -1 || huecosImagen.indexOf(copia.campo) !== -1)) {
         window.alert('Este hueco solo puede estar una vez en la página.');
         return;
       }
@@ -642,9 +670,14 @@
     if (c) return void elegir(Number(c.getAttribute('data-capa')));
   });
 
-  form.addEventListener('submit', function () {
-    form.querySelector('[data-campo-diseno]').value = JSON.stringify(diseno);
-    cambios = false;
+  // Guardar, crear otro diseño y subir una imagen llevan el diseño tal como está en el lienzo.
+  document.querySelectorAll('[data-form-diseno], [data-form-variante], [data-form-imagen]').forEach(function (f) {
+    f.addEventListener('submit', function () {
+      f.querySelector('[data-campo-diseno]').value = JSON.stringify(diseno);
+      var marca = f.querySelector('[data-campo-cambios]');
+      if (marca) marca.value = cambios ? '1' : '';
+      cambios = false;
+    });
   });
 
   window.addEventListener('beforeunload', function (ev) {

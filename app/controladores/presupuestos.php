@@ -151,7 +151,7 @@ function presupuesto_guardar(int $id): void
         'info_fecha' => mb_substr(entrada('info_fecha'), 0, 80),
         'info_lugar' => mb_substr(entrada('info_lugar'), 0, 190),
         'observaciones' => mb_substr(trim(str_replace("\r", '', (string) ($_POST['observaciones'] ?? ''))), 0, 5000),
-        'mostrar_total' => entrada_bool('mostrar_total') ? 1 : 0,
+        'mostrar_total' => entrada_bool('ocultar_total') ? 0 : 1,
         'descuento_concepto' => mb_substr(entrada('descuento_concepto'), 0, 190),
     ];
     $proyecto = entrada_int('proyecto_id');
@@ -240,7 +240,8 @@ function presupuesto_guardar(int $id): void
             'calculadora' => $calcu ? 1 : 0,
             'personas' => $personas, 'horas' => $horas, 'precio_hora' => $precioHora,
             'precio' => round($precio, 2), 'cantidad' => round($cantidad, 2),
-            'opcion' => !empty($l['opcion']) ? 1 : 0,
+            // Ya no hay líneas «opción»: para no sumar, se ocultan los totales.
+            'opcion' => 0,
             'orden' => (int) $orden + 1,
         ];
     }

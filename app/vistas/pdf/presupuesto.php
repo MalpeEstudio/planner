@@ -84,7 +84,6 @@ td, th { vertical-align: top; padding: 0; }
     <?php if ($aceptado && $op && !(int) $l['elegida']) { continue; } ?>
     <tr>
       <td>
-        <div class="serv"><?= e($l['servicio_nombre']) ?><?php if ($op && !$aceptado): ?> &nbsp;<span class="opcion principal borde-principal">Opción</span><?php endif; ?></div>
         <div class="desc"><?= e($l['descripcion'] ?: $l['servicio_nombre']) ?></div>
         <?php if (trim((string) $l['notas']) !== ''): ?><div class="notas"><?= nl2br(e($l['notas'])) ?></div><?php endif; ?>
       </td>

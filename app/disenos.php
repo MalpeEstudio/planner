@@ -54,6 +54,17 @@ const HUECOS_TIPO = [
     'cierre' => ['titulo' => 'Título', 'texto' => 'Texto'],
 ];
 
+/** Huecos de una sola imagen, que puede llevar cualquier página: la 1.ª, 2.ª... imagen subida a esa página. */
+const HUECOS_IMAGEN = [
+    'imagen1' => 'Imagen 1 de la página',
+    'imagen2' => 'Imagen 2 de la página',
+    'imagen3' => 'Imagen 3 de la página',
+    'imagen4' => 'Imagen 4 de la página',
+];
+
+/** Diseños distintos que puede tener cada tipo de página (para elegir uno en cada página de la propuesta). */
+const MAX_VARIANTES = 6;
+
 /** Huecos que llevan contenido con estructura (tablas, tarjetas, imágenes), no un texto sin más. */
 const HUECOS_COMPLEJOS = ['servicios', 'columnas', 'imagenes', 'precios', 'fases', 'clausulas'];
 
@@ -64,7 +75,26 @@ const AJUSTES_IMAGEN = ['contener' => 'Entera (sin recortar)', 'cubrir' => 'Llen
 /** Huecos disponibles para un tipo de página: clave => nombre. */
 function huecos_de_tipo(string $tipo): array
 {
-    return (HUECOS_TIPO[$tipo] ?? []) + HUECOS_COMUNES;
+    return (HUECOS_TIPO[$tipo] ?? []) + HUECOS_IMAGEN + HUECOS_COMUNES;
+}
+
+/** Nombre de un diseño (variante) para mostrarlo. */
+function nombre_variante(int $n, string $nombre = ''): string
+{
+    return $nombre !== '' ? $nombre : 'Diseño ' . $n;
+}
+
+/** Variantes guardadas de un tipo de página: número => nombre. La 1 está siempre (si no hay fila, es la de serie). */
+function variantes_diseno(?int $plantillaId, string $tipo): array
+{
+    $v = [1 => nombre_variante(1)];
+    if ($plantillaId) {
+        foreach (filas('SELECT variante, nombre FROM plantilla_disenos WHERE plantilla_id = ? AND tipo = ? ORDER BY variante', [$plantillaId, $tipo]) as $f) {
+            $v[(int) $f['variante']] = nombre_variante((int) $f['variante'], (string) $f['nombre']);
+        }
+    }
+    ksort($v);
+    return $v;
 }
 
 /** Valores de un elemento nuevo; los que falten en un elemento guardado se rellenan con estos. */
@@ -245,13 +275,13 @@ function ids_imagenes_plantilla(?int $plantillaId): array
     return array_map('intval', array_column(filas('SELECT id FROM plantilla_imagenes WHERE plantilla_id = ?', [$plantillaId]), 'id'));
 }
 
-/** ¿El tipo de página tiene un diseño propio guardado en la plantilla? */
-function diseno_guardado(?int $plantillaId, string $tipo): ?array
+/** ¿El tipo de página tiene un diseño propio guardado en la plantilla (en esa variante)? */
+function diseno_guardado(?int $plantillaId, string $tipo, int $variante = 1): ?array
 {
     if (!$plantillaId) {
         return null;
     }
-    $json = valor('SELECT diseno FROM plantilla_disenos WHERE plantilla_id = ? AND tipo = ?', [$plantillaId, $tipo]);
+    $json = valor('SELECT diseno FROM plantilla_disenos WHERE plantilla_id = ? AND tipo = ? AND variante = ?', [$plantillaId, $tipo, $variante]);
     if (!$json) {
         return null;
     }
@@ -259,14 +289,20 @@ function diseno_guardado(?int $plantillaId, string $tipo): ?array
     return is_array($d) ? $d : null;
 }
 
-/** Diseño de un tipo de página para una plantilla (el guardado o el de serie), ya limpio. */
-function diseno_pagina(array $plantilla, string $tipo): array
+/**
+ * Diseño de un tipo de página para una plantilla (el guardado o el de serie), ya limpio.
+ * Si la variante pedida no existe (por ejemplo, se borró), se usa la 1.
+ */
+function diseno_pagina(array $plantilla, string $tipo, int $variante = 1): array
 {
     static $cache = [];
     $id = isset($plantilla['id']) ? (int) $plantilla['id'] : 0;
-    $clave = $id . '|' . $tipo . '|' . ($plantilla['actualizada'] ?? '');
+    $clave = $id . '|' . $tipo . '|' . $variante . '|' . ($plantilla['actualizada'] ?? '');
     if (!isset($cache[$clave])) {
-        $guardado = diseno_guardado($id ?: null, $tipo);
+        $guardado = diseno_guardado($id ?: null, $tipo, $variante);
+        if ($guardado === null && $variante !== 1) {
+            return $cache[$clave] = diseno_pagina($plantilla, $tipo, 1);
+        }
         $cache[$clave] = $guardado === null
             ? diseno_serie($tipo)
             : normalizar_diseno($guardado, $tipo, ids_imagenes_plantilla($id ?: null), array_keys(fuentes_disponibles()));
@@ -403,7 +439,7 @@ function texto_hueco(string $campo, array $d, string $tipo, array $ctx): string
         case 'numero':
             return e((string) ($d[$campo] ?? ''));
         case 'texto':
-            return parrafos((string) ($d['texto'] ?? ''));
+            return html_de_texto($d);
         case 'cliente':
             return e($ctx['cliente']);
         case 'fecha':
@@ -569,6 +605,16 @@ function html_elemento(array $el, string $tipo, array $d, array $plantilla, arra
             $id = '';
             break;
         case 'hueco':
+            if (isset(HUECOS_IMAGEN[$el['campo']])) {
+                // La 1.ª, 2.ª... imagen subida a esta página de la propuesta.
+                $im = array_values($d['imagenes'] ?? [])[(int) substr($el['campo'], 6) - 1] ?? null;
+                $ruta = $im ? ($ctx['imagenes'][(int) $im['id']] ?? '') : '';
+                if ($ruta === '') {
+                    return '';
+                }
+                [$w, $h] = [$el['w'] - 2 * $el['borde'], $el['h'] - 2 * $el['borde']];
+                return '<div class="el" style="' . $caja . '">' . html_imagen_caja($ruta, imagen_data_uri_cache($ruta), $w, $h, $el['ajuste'], $el['alinear'], $el['vertical']) . '</div>';
+            }
             $interior = in_array($el['campo'], HUECOS_COMPLEJOS, true)
                 ? contenido_hueco($el['campo'], $d, $el, $ctx)
                 : texto_hueco($el['campo'], $d, $tipo, $ctx);

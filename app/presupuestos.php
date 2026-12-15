@@ -40,7 +40,7 @@ function precio_calculadora(?float $personas, ?float $horas, ?float $precioHora)
 }
 
 /**
- * Cuentas del presupuesto. Las opciones solo suman si están elegidas.
+ * Cuentas del presupuesto. Las líneas «opción» (de presupuestos antiguos) solo suman si están elegidas.
  * Devuelve subtotal, descuento parcial, descuento total, total, si quedan opciones sin elegir
  * y el importe final de cada línea que cuenta (con los descuentos repartidos en proporción).
  */
@@ -177,8 +177,7 @@ function lineas_de_ejemplo(): array
 {
     return [
         ['id' => 1, 'servicio_nombre' => 'Logotipo', 'descripcion' => 'Diseño de logotipo', 'notas' => 'Tres propuestas iniciales y dos rondas de revisiones.', 'precio' => 600, 'cantidad' => 1, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
-        ['id' => 2, 'servicio_nombre' => 'Web', 'descripcion' => 'Web corporativa de 5 páginas', 'notas' => '', 'precio' => 1500, 'cantidad' => 1, 'opcion' => 1, 'elegida' => 0, 'calculadora' => 0],
-        ['id' => 3, 'servicio_nombre' => 'Web', 'descripcion' => 'Web corporativa de 8 páginas', 'notas' => '', 'precio' => 2100, 'cantidad' => 1, 'opcion' => 1, 'elegida' => 0, 'calculadora' => 0],
+        ['id' => 2, 'servicio_nombre' => 'Web', 'descripcion' => 'Web corporativa de 5 páginas', 'notas' => '', 'precio' => 1500, 'cantidad' => 1, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
         ['id' => 4, 'servicio_nombre' => 'Fotografía', 'descripcion' => 'Sesión de fotografía de producto', 'notas' => '', 'precio' => 50, 'cantidad' => 6, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
     ];
 }

@@ -21,6 +21,7 @@ td { vertical-align: top; padding: 0; }
 .tarjeta { padding: 1.2em 1.4em; }
 .tarjeta .tit { font-size: 1.15em; font-weight: bold; margin-bottom: .45em; }
 ul { margin: 0 0 .6em; padding-left: 1.1em; }
+ol { margin: 0 0 .6em; padding-left: 1.4em; }
 li { margin-bottom: .3em; }
 .nota { font-size: .8em; color: #666666; margin-top: .6em; }
 .precios { width: 100%; }

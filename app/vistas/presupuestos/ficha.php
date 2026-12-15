@@ -97,11 +97,10 @@ $volver = '/presupuestos/' . $p['id'];
     <?php if (!$lineas): ?><p class="vacio">Añade el primer servicio abajo.</p><?php endif; ?>
     <ol class="lineas-pres">
       <?php foreach ($lineas as $i => $l): $n = 'lineas[' . $i . ']'; $lid = (int) $l['id']; ?>
-        <li class="linea-pres<?= (int) $l['opcion'] ? ' linea-pres--opcion' : '' ?>" data-linea>
+        <li class="linea-pres" data-linea>
           <input type="hidden" name="<?= $n ?>[id]" value="<?= $lid ?>">
           <div class="linea-pres__cabeza">
             <div class="campo"><label for="l<?= $lid ?>s">Servicio</label><select id="l<?= $lid ?>s" name="<?= $n ?>[servicio_id]" required><?= $opcionesServicio($l['servicio_id'] ? (int) $l['servicio_id'] : null, $l['servicio_nombre']) ?></select></div>
-            <label class="interruptor"><input type="checkbox" name="<?= $n ?>[opcion]" value="1"<?= (int) $l['opcion'] ? ' checked' : '' ?>><span>Es una opción</span></label>
             <div class="linea-pres__mover">
               <button class="boton-icono" type="submit" name="accion" value="subir-<?= $lid ?>" aria-label="Subir" title="Subir"<?= $i === 0 ? ' disabled' : '' ?>><?= icono('arriba') ?></button>
               <button class="boton-icono" type="submit" name="accion" value="bajar-<?= $lid ?>" aria-label="Bajar" title="Bajar"<?= $i === count($lineas) - 1 ? ' disabled' : '' ?>><?= icono('abajo') ?></button>
@@ -109,7 +108,7 @@ $volver = '/presupuestos/' . $p['id'];
             </div>
           </div>
           <div class="rejilla">
-            <?= campo($n . '[descripcion]', 'Descripción', $l['descripcion'], [], 'text', 'maxlength="255"') ?>
+            <?= campo($n . '[descripcion]', 'Título (es lo que sale en el PDF)', $l['descripcion'], [], 'text', 'maxlength="255" placeholder="' . e($l['servicio_nombre']) . '"', 'Si lo dejas vacío, sale el nombre del servicio.') ?>
           </div>
           <?= campo($n . '[notas]', 'Notas del servicio (opcional)', (string) $l['notas'], [], 'textarea', 'rows="2"') ?>
           <div class="precio-pres">
@@ -131,7 +130,7 @@ $volver = '/presupuestos/' . $p['id'];
         <?php if (!empty($errores['nuevo_servicio_id'])): ?><small class="error"><?= e($errores['nuevo_servicio_id']) ?></small><?php endif; ?></div>
       <button class="boton boton--borde" type="submit" name="accion" value="agregar"><?= icono('mas') ?><span>Agregar servicio</span></button>
     </div>
-    <p class="ayuda">Varias líneas del mismo servicio marcadas como «opción» son alternativas: no se suman hasta que se elige una al aceptar.</p>
+    <label class="interruptor"><input type="checkbox" name="ocultar_total" value="1"<?= (int) $p['mostrar_total'] ? '' : ' checked' ?>><span>No mostrar totales en el PDF (cada servicio sale con su precio, sin suma ni total)</span></label>
   </section>
 
   <section class="tarjeta formulario">
@@ -141,14 +140,13 @@ $volver = '/presupuestos/' . $p['id'];
       <?= campo('descuento_concepto', 'Descuento total: concepto', $p['descuento_concepto'], $errores, 'text', 'maxlength="190" placeholder="Por ejemplo, Patrocinio del evento"') ?>
       <?= campo('descuento_importe', 'Descuento total: importe que se resta (€)', numero_campo($p['descuento_importe']), $errores, 'text', 'inputmode="decimal" placeholder="0"') ?>
     </div>
-    <label class="interruptor"><input type="checkbox" name="mostrar_total" value="1"<?= (int) $p['mostrar_total'] ? ' checked' : '' ?>><span>Totales: sumar los servicios y mostrar el total</span></label>
     <dl class="datos totales-pres">
       <dt>Suma de servicios</dt><dd><?= e(euros($calc['subtotal'])) ?></dd>
       <?php if ($calc['parcial'] > 0): ?><dt>Descuento parcial</dt><dd>– <?= e(euros($calc['parcial'])) ?></dd><?php endif; ?>
       <?php if ($calc['fijo'] > 0): ?><dt>Descuento total</dt><dd>– <?= e(euros($calc['fijo'])) ?></dd><?php endif; ?>
       <dt><strong>Total</strong></dt><dd><strong><?= e(euros($calc['total'])) ?></strong> + IVA<?= (int) $p['mostrar_total'] ? '' : ' (no sale en el PDF)' ?></dd>
     </dl>
-    <p class="ayuda">Las cifras de arriba son las de la última vez que guardaste. <?= $calc['opciones_sin_elegir'] ? 'Las opciones no están sumadas.' : '' ?></p>
+    <p class="ayuda">Las cifras de arriba son las de la última vez que guardaste.<?= (int) $p['mostrar_total'] ? '' : ' Los totales no salen en el PDF (se cambia en «Servicios»).' ?></p>
   </section>
 
   <section class="tarjeta formulario">

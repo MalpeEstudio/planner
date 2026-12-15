@@ -1,6 +1,9 @@
 <?php
 $id = (int) $p['id'];
 $otros = array_filter(array_map(fn ($t) => $t[0], TIPOS_PAGINA), fn ($k) => $k !== $tipo, ARRAY_FILTER_USE_KEY);
+$campoV = '<input type="hidden" name="tipo" value="' . e($tipo) . '"><input type="hidden" name="v" value="' . $variante . '">';
+$nombreTipo = TIPOS_PAGINA[$tipo][0];
+$varias = count($variantes) > 1;
 ?>
 <p class="miga"><a href="<?= e(url('/plantillas/' . $id)) ?>"><?= icono('izquierda') ?><?= e($p['nombre']) ?></a></p>
 <header class="cabecera">
@@ -9,17 +12,32 @@ $otros = array_filter(array_map(fn ($t) => $t[0], TIPOS_PAGINA), fn ($k) => $k !
     <p class="subtitulo">Lo que diseñes aquí es fijo para todas las propuestas con esta plantilla. En cada propuesta solo se rellena el contenido de los huecos.</p>
   </div>
   <div class="acciones">
-    <a class="boton boton--borde" href="<?= e(url('/plantillas/' . $id . '/diseno/pdf?tipo=' . $tipo)) ?>" target="_blank" rel="noopener"><?= icono('ojo') ?><span>Ver PDF de muestra</span></a>
+    <a class="boton boton--borde" href="<?= e(url('/plantillas/' . $id . '/diseno/pdf?tipo=' . $tipo . '&v=' . $variante)) ?>" target="_blank" rel="noopener"><?= icono('ojo') ?><span>Ver PDF de muestra</span></a>
   </div>
 </header>
 
 <nav class="pestanas pestanas--diseno" aria-label="Tipo de página">
   <?php foreach (TIPOS_PAGINA as $clave => [$nombre]): ?>
     <a class="pestana<?= $clave === $tipo ? ' activa' : '' ?>" href="<?= e(url('/plantillas/' . $id . '/diseno?tipo=' . $clave)) ?>"<?= $clave === $tipo ? ' aria-current="page"' : '' ?>>
-      <?= e($nombre) ?><?php if (in_array($clave, $guardados, true)): ?> <span class="marca-propio" title="Con diseño propio">●</span><?php endif; ?>
+      <?= e($nombre) ?><?php if (!empty($guardados[$clave])): ?> <span class="marca-propio" title="Con diseño propio<?= $guardados[$clave] > 1 ? ': ' . $guardados[$clave] . ' diseños' : '' ?>">●<?= $guardados[$clave] > 1 ? $guardados[$clave] : '' ?></span><?php endif; ?>
     </a>
   <?php endforeach; ?>
 </nav>
+
+<div class="variantes" aria-label="Diseños de «<?= e($nombreTipo) ?>»">
+  <span class="variantes__etiqueta">Diseños de «<?= e($nombreTipo) ?>»:</span>
+  <?php foreach ($variantes as $n => $nombreV): ?>
+    <a class="variante<?= $n === $variante ? ' activa' : '' ?>" href="<?= e(url(ruta_diseno($id, $tipo, '', $n))) ?>"<?= $n === $variante ? ' aria-current="page"' : '' ?>><?= e($nombreV) ?></a>
+  <?php endforeach; ?>
+  <?php if (count($variantes) < MAX_VARIANTES): ?>
+    <form method="post" action="<?= e(url('/plantillas/' . $id . '/diseno/variante')) ?>" class="variantes__nueva" data-form-variante>
+      <?= campo_csrf() ?><?= $campoV ?>
+      <input type="hidden" name="diseno" value="" data-campo-diseno>
+      <button class="boton boton--borde boton--mini" type="submit"><?= icono('mas') ?><span>Otro diseño (copia de este)</span></button>
+    </form>
+  <?php endif; ?>
+  <p class="ayuda">Con varios diseños de un mismo tipo, en cada página de la propuesta eliges cuál usar.</p>
+</div>
 
 <noscript><p class="aviso-fijo aviso-fijo--error">El editor de diseño necesita JavaScript.</p></noscript>
 
@@ -32,7 +50,8 @@ $otros = array_filter(array_map(fn ($t) => $t[0], TIPOS_PAGINA), fn ($k) => $k !
       <button type="button" class="boton boton--borde boton--mini" data-anadir="hueco"><?= icono('mas') ?><span>Hueco</span></button>
       <button type="button" class="boton boton--borde boton--mini" data-anadir="texto"><?= icono('mas') ?><span>Texto fijo</span></button>
       <button type="button" class="boton boton--borde boton--mini" data-anadir="forma"><?= icono('mas') ?><span>Forma</span></button>
-      <button type="button" class="boton boton--borde boton--mini" data-anadir="imagen"<?= $imagenes ? '' : ' disabled title="Sube primero una imagen (más abajo)"' ?>><?= icono('mas') ?><span>Imagen</span></button>
+      <button type="button" class="boton boton--borde boton--mini" data-anadir="imagen-hueco" title="Un sitio para una imagen que pondrás en cada propuesta"><?= icono('mas') ?><span>Imagen de la propuesta</span></button>
+      <button type="button" class="boton boton--borde boton--mini" data-anadir="imagen" title="Una imagen subida a la plantilla, igual en todas las propuestas"><?= icono('mas') ?><span>Imagen fija</span></button>
       <button type="button" class="boton boton--borde boton--mini" data-anadir="logo"><?= icono('mas') ?><span>Logo</span></button>
     </div>
     <div class="lienzo-marco">
@@ -47,9 +66,12 @@ $otros = array_filter(array_map(fn ($t) => $t[0], TIPOS_PAGINA), fn ($k) => $k !
 
 <form method="post" action="<?= e(url('/plantillas/' . $id . '/diseno')) ?>" class="disenador__guardar" data-form-diseno>
   <?= campo_csrf() ?>
-  <input type="hidden" name="tipo" value="<?= e($tipo) ?>">
+  <?= $campoV ?>
   <input type="hidden" name="diseno" value="" data-campo-diseno>
-  <button class="boton boton--principal" type="submit"><?= icono('check') ?><span>Guardar diseño de «<?= e(TIPOS_PAGINA[$tipo][0]) ?>»</span></button>
+  <?php if ($varias || $variante > 1): ?>
+    <div class="campo campo--en-linea"><label for="nombre-variante">Nombre de este diseño</label><input id="nombre-variante" type="text" name="nombre_variante" maxlength="80" value="<?= e($nombreVariante) ?>" placeholder="<?= e(nombre_variante($variante)) ?>"></div>
+  <?php endif; ?>
+  <button class="boton boton--principal" type="submit"><?= icono('check') ?><span>Guardar <?= $varias ? '«' . e($variantes[$variante]) . '» de ' : 'diseño de ' ?>«<?= e($nombreTipo) ?>»</span></button>
   <span class="ayuda" data-sin-guardar hidden>Hay cambios sin guardar.</span>
 </form>
 
@@ -62,31 +84,35 @@ $otros = array_filter(array_map(fn ($t) => $t[0], TIPOS_PAGINA), fn ($k) => $k !
         <li>
           <img src="<?= e(url('/plantilla-imagenes/' . $im['id'])) ?>" alt="" loading="lazy">
           <span><?= e($im['nombre'] ?: 'Imagen ' . $im['id']) ?></span>
-          <?= boton_accion('/plantilla-imagenes/' . $im['id'] . '/borrar', 'Borrar', 'papelera', '¿Borrar esta imagen? Se quitará de los diseños que la usen.', 'boton boton--texto', ['tipo' => $tipo]) ?>
+          <?= boton_accion('/plantilla-imagenes/' . $im['id'] . '/borrar', 'Borrar', 'papelera', '¿Borrar esta imagen? Se quitará de los diseños que la usen. Los cambios sin guardar del diseño se pierden.', 'boton boton--texto', ['tipo' => $tipo, 'v' => $variante]) ?>
         </li>
       <?php endforeach; ?>
     </ul>
   <?php endif; ?>
-  <form method="post" action="<?= e(url('/plantillas/' . $id . '/imagenes')) ?>" enctype="multipart/form-data" class="formulario formulario--linea">
-    <?= campo_csrf() ?>
-    <input type="hidden" name="tipo" value="<?= e($tipo) ?>">
+  <form method="post" action="<?= e(url('/plantillas/' . $id . '/imagenes')) ?>" enctype="multipart/form-data" class="formulario formulario--linea" data-form-imagen>
+    <?= campo_csrf() ?><?= $campoV ?>
+    <input type="hidden" name="diseno" value="" data-campo-diseno>
+    <input type="hidden" name="cambios" value="" data-campo-cambios>
     <div class="campo"><label for="img-nueva">Imagen</label><input id="img-nueva" type="file" name="imagen" accept="image/png,image/jpeg,image/webp" required></div>
     <div class="campo"><label for="img-nombre">Nombre <small class="ayuda">opcional</small></label><input id="img-nombre" type="text" name="nombre" maxlength="190"></div>
     <div class="acciones"><button class="boton boton--borde" type="submit"><?= icono('mas') ?><span>Subir imagen</span></button></div>
   </form>
-  <p class="ayuda">Si tienes cambios sin guardar en el diseño, guárdalos antes de subir o borrar una imagen.</p>
+  <p class="ayuda">Al subir una imagen se guardan antes los cambios del diseño. Para una imagen distinta en cada propuesta (una foto del cliente, por ejemplo) no la subas aquí: usa «Imagen de la propuesta» y súbela en la página de la propuesta.</p>
 </section>
 
 <section class="tarjeta">
   <h2>Más</h2>
   <form method="post" action="<?= e(url('/plantillas/' . $id . '/diseno/copiar')) ?>" class="formulario formulario--linea" data-confirmar="Se cambiará el fondo y los elementos fijos de esta página por los de la otra. Los huecos de contenido se mantienen. ¿Seguir?">
-    <?= campo_csrf() ?>
-    <input type="hidden" name="tipo" value="<?= e($tipo) ?>">
+    <?= campo_csrf() ?><?= $campoV ?>
     <div class="campo"><label for="copiar-desde">Copiar fondo y elementos fijos de</label><select id="copiar-desde" name="desde"><?= opciones($otros, '') ?></select></div>
     <div class="acciones"><button class="boton boton--borde" type="submit"><?= icono('copiar') ?><span>Copiar</span></button></div>
   </form>
   <div class="acciones">
-    <?= boton_accion('/plantillas/' . $id . '/diseno/restablecer', 'Volver al diseño de serie', 'papelera', '¿Borrar el diseño de «' . TIPOS_PAGINA[$tipo][0] . '» y volver al de serie?', 'boton boton--peligro', ['tipo' => $tipo]) ?>
+    <?php if ($variante > 1): ?>
+      <?= boton_accion('/plantillas/' . $id . '/diseno/restablecer', 'Borrar «' . $variantes[$variante] . '»', 'papelera', '¿Borrar «' . $variantes[$variante] . '» de «' . $nombreTipo . '»? Las páginas de propuesta que lo usan pasan al diseño 1.', 'boton boton--peligro', ['tipo' => $tipo, 'v' => $variante]) ?>
+    <?php else: ?>
+      <?= boton_accion('/plantillas/' . $id . '/diseno/restablecer', 'Volver al diseño de serie', 'papelera', '¿Borrar el diseño' . ($varias ? ' 1' : '') . ' de «' . $nombreTipo . '» y volver al de serie?', 'boton boton--peligro', ['tipo' => $tipo, 'v' => 1]) ?>
+    <?php endif; ?>
   </div>
 </section>
 

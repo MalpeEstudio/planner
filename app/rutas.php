@@ -142,6 +142,7 @@ function rutas(): array
         ['GET', '/plantillas/{id}/diseno/pdf', 'diseno_pdf'],
         ['POST', '/plantillas/{id}/diseno/restablecer', 'diseno_restablecer'],
         ['POST', '/plantillas/{id}/diseno/copiar', 'diseno_copiar'],
+        ['POST', '/plantillas/{id}/diseno/variante', 'diseno_variante_nueva'],
         ['POST', '/plantillas/{id}/imagenes', 'plantilla_imagen_subir'],
         ['GET', '/plantilla-imagenes/{id}', 'plantilla_imagen_ver'],
         ['POST', '/plantilla-imagenes/{id}/borrar', 'plantilla_imagen_borrar'],
@@ -243,6 +244,16 @@ function atender_peticion(string $metodo, string $uri): void
         error_log((string) $t);
         http_response_code(500);
         $mensaje = config('depuracion') ? $t->getMessage() . ' en ' . $t->getFile() . ':' . $t->getLine() : 'Algo ha fallado. El error ha quedado anotado en storage/logs/errores.log.';
+        // Falta una tabla o una columna y hay migraciones sin aplicar: es que no se ha actualizado la base de datos.
+        if ($t instanceof PDOException && in_array((string) $t->getCode(), ['42S02', '42S22'], true)) {
+            try {
+                if (migraciones_pendientes()) {
+                    $mensaje = 'Falta actualizar la base de datos. Ve a Ajustes → Mantenimiento y pulsa el botón para actualizarla.';
+                }
+            } catch (Throwable) {
+                // Si ni siquiera se puede mirar, se queda el mensaje general.
+            }
+        }
         vista('error', ['titulo' => 'Error', 'mensaje' => $mensaje], 'layout_simple');
     }
 }

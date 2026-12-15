@@ -88,3 +88,18 @@ function muestra_color(string $hex): string
     $hex = color_valido($hex) ? $hex : '#FFFFFF';
     return '<svg class="muestra-color" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="0.5" y="0.5" width="19" height="19" rx="4" fill="' . e($hex) . '" stroke="#BDBAB2"/></svg>';
 }
+
+/**
+ * Cuadro de texto con formato (negrita, cursiva, subrayado y listas). Sin JavaScript es un
+ * cuadro de texto normal; con él, app.js pone encima la barra y el editor, y envía «<nombre>_html».
+ */
+function editor_texto(string $nombre, string $etiqueta, array $datos, int $filas = 8, string $ayuda = ''): string
+{
+    $id = 'ed-' . preg_replace('/[^a-z0-9_-]/i', '-', $nombre) . '-' . substr(md5(uniqid('', true)), 0, 5);
+    return '<div class="campo editor-rico" data-editor-rico>'
+        . '<label for="' . $id . '" id="' . $id . '-l">' . e($etiqueta) . '</label>'
+        . '<textarea id="' . $id . '" name="' . e($nombre) . '" rows="' . $filas . '">' . e((string) ($datos[$nombre] ?? '')) . '</textarea>'
+        . '<input type="hidden" data-editor-html data-nombre="' . e($nombre) . '_html" value="' . e(html_de_texto($datos, $nombre)) . '">'
+        . ($ayuda !== '' ? '<small class="ayuda">' . e($ayuda) . '</small>' : '')
+        . '</div>';
+}

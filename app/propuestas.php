@@ -29,7 +29,27 @@ const UNIDADES_PRECIO = [
 const TITULO_SERVICIOS = '¿En qué podemos ayudarte?';
 const MAX_COLUMNAS = 3;
 const MAX_IMAGENES_PAGINA = 4;
-const FILAS_EN_BLANCO = 3;
+const MAX_ITEMS_SERVICIOS = 20;
+const MAX_FILAS_PRECIOS = 60;
+const MAX_FASES = 15;
+
+/**
+ * Lista de filas con botón «Añadir…»: las que hay (o una vacía) y una plantilla para las nuevas.
+ * $fila($indice, $datos) devuelve el <li> de una fila; las nuevas usan el índice «__N__».
+ */
+function filas_ampliables(callable $fila, array $filas, array $vacia, string $textoBoton, int $max): string
+{
+    $filas = $filas ?: [$vacia];
+    $html = '<div class="filas-ampliables" data-filas data-max="' . $max . '" data-siguiente="' . count($filas) . '">'
+        . '<ol class="filas-pagina" data-filas-lista>';
+    foreach (array_values($filas) as $i => $f) {
+        $html .= $fila($i, array_merge($vacia, $f));
+    }
+    $html .= '</ol><template data-fila-plantilla>' . $fila('__N__', $vacia) . '</template>'
+        . '<p class="acciones"><button class="boton boton--borde" type="button" data-anadir-fila>' . icono('mas') . '<span>' . e($textoBoton) . '</span></button>'
+        . ' <small class="ayuda" data-filas-limite hidden>Máximo ' . $max . '.</small></p></div>';
+    return $html;
+}
 
 /** Contenido inicial de una página nueva. */
 function datos_pagina_nueva(string $tipo, array $propuesta = []): array
@@ -67,8 +87,48 @@ function lista_de_texto(string $texto, int $max = 30): array
     return array_slice(array_values(array_filter(array_map('trim', explode("\n", $texto)), fn ($l) => $l !== '')), 0, $max);
 }
 
-/** Lee el formulario de una página según su tipo. $imagenesValidas: ids de imágenes de la propuesta. */
+/**
+ * Texto con formato de un formulario: si llega del editor ($clave_html), se limpia y se guarda
+ * también sin formato; si no (sin JavaScript), solo el texto del cuadro.
+ */
+function texto_rico_de_post(array $post, string $clave, int $max): array
+{
+    if (isset($post[$clave . '_html'])) {
+        $html = html_texto_rico((string) $post[$clave . '_html'], $max * 2);
+        return [$clave => mb_substr(texto_plano_de_html($html), 0, $max), $clave . '_html' => $html];
+    }
+    return [$clave => texto_post($post, $clave, $max), $clave . '_html' => ''];
+}
+
+/**
+ * Lee el formulario de una página. $imagenesValidas: ids de imágenes de la propuesta.
+ * Cualquier página puede llevar imágenes (salen donde su diseño tenga «Imagen 1», «Imagen 2»...).
+ */
 function datos_pagina_de_post(string $tipo, array $post, array $imagenesValidas, array $serviciosValidos): array
+{
+    $datos = datos_pagina_de_post_tipo($tipo, $post, $imagenesValidas, $serviciosValidos);
+    if ($tipo !== 'imagenes') {
+        $datos['imagenes'] = imagenes_de_post($post, $imagenesValidas);
+    }
+    return $datos;
+}
+
+/** Imágenes de la página que siguen (las marcadas para quitar no), con su pie. */
+function imagenes_de_post(array $post, array $imagenesValidas): array
+{
+    $imgs = [];
+    foreach ((array) ($post['imagenes'] ?? []) as $f) {
+        $f = (array) $f;
+        $id = (int) ($f['id'] ?? 0);
+        if (in_array($id, $imagenesValidas, true) && empty($f['quitar'])) {
+            $imgs[] = ['id' => $id, 'pie' => texto_post($f, 'pie', 300)];
+        }
+    }
+    return array_slice($imgs, 0, MAX_IMAGENES_PAGINA);
+}
+
+/** Contenido propio de cada tipo de página. */
+function datos_pagina_de_post_tipo(string $tipo, array $post, array $imagenesValidas, array $serviciosValidos): array
 {
     $t = fn (string $k, int $max = 2000) => texto_post($post, $k, $max);
     switch ($tipo) {
@@ -77,11 +137,11 @@ function datos_pagina_de_post(string $tipo, array $post, array $imagenesValidas,
         case 'separador':
             return ['numero' => $t('numero', 10), 'titulo' => $t('titulo', 190), 'subtitulo' => $t('subtitulo', 300)];
         case 'texto':
-            return ['titulo' => $t('titulo', 190), 'texto' => $t('texto', 6000)];
+            return ['titulo' => $t('titulo', 190)] + texto_rico_de_post($post, 'texto', 6000);
         case 'condiciones':
             return ['titulo' => $t('titulo', 190) ?: 'Términos y condiciones'];
         case 'cierre':
-            return ['titulo' => $t('titulo', 190), 'texto' => $t('texto', 1500)];
+            return ['titulo' => $t('titulo', 190)] + texto_rico_de_post($post, 'texto', 1500);
         case 'servicios':
             $items = [];
             foreach ((array) ($post['items'] ?? []) as $f) {
@@ -95,7 +155,7 @@ function datos_pagina_de_post(string $tipo, array $post, array $imagenesValidas,
                 }
                 $items[] = ['servicio_id' => isset($serviciosValidos[$sid]) ? $sid : null, 'nombre' => $nombre, 'texto' => texto_post((array) $f, 'texto', 600)];
             }
-            return ['items' => array_slice($items, 0, 9)];
+            return ['items' => array_slice($items, 0, MAX_ITEMS_SERVICIOS)];
         case 'columnas':
             $cols = [];
             foreach (array_slice((array) ($post['columnas'] ?? []), 0, MAX_COLUMNAS) as $c) {
@@ -107,14 +167,7 @@ function datos_pagina_de_post(string $tipo, array $post, array $imagenesValidas,
             }
             return ['titulo' => $t('titulo', 190), 'columnas' => $cols ?: [['titulo' => '', 'items' => [], 'nota' => '']]];
         case 'imagenes':
-            $imgs = [];
-            foreach ((array) ($post['imagenes'] ?? []) as $f) {
-                $id = (int) ($f['id'] ?? 0);
-                if (in_array($id, $imagenesValidas, true) && empty($f['quitar'])) {
-                    $imgs[] = ['id' => $id, 'pie' => texto_post((array) $f, 'pie', 300)];
-                }
-            }
-            return ['titulo' => $t('titulo', 190), 'imagenes' => array_slice($imgs, 0, MAX_IMAGENES_PAGINA)];
+            return ['titulo' => $t('titulo', 190), 'imagenes' => imagenes_de_post($post, $imagenesValidas)];
         case 'precios':
             $filas = [];
             $grupo = '';
@@ -134,7 +187,7 @@ function datos_pagina_de_post(string $tipo, array $post, array $imagenesValidas,
                     'servicio_id' => isset($serviciosValidos[$sid]) ? $sid : null,
                 ];
             }
-            return ['titulo' => $t('titulo', 190), 'filas' => array_slice($filas, 0, 40), 'nota' => $t('nota', 600)];
+            return ['titulo' => $t('titulo', 190), 'filas' => array_slice($filas, 0, MAX_FILAS_PRECIOS), 'nota' => $t('nota', 600)];
         case 'linea_tiempo':
             $fases = [];
             foreach ((array) ($post['fases'] ?? []) as $f) {
@@ -144,7 +197,7 @@ function datos_pagina_de_post(string $tipo, array $post, array $imagenesValidas,
                     $fases[] = ['nombre' => $nombre, 'fecha' => texto_post($f, 'fecha', 60), 'texto' => texto_post($f, 'texto', 300)];
                 }
             }
-            return ['titulo' => $t('titulo', 190), 'fases' => array_slice($fases, 0, 8)];
+            return ['titulo' => $t('titulo', 190), 'fases' => array_slice($fases, 0, MAX_FASES)];
     }
     return [];
 }
@@ -225,7 +278,7 @@ function documento_propuesta(array $propuesta, array $paginas, array $plantilla,
             continue;
         }
         $d = is_array($pg['datos'] ?? null) ? array_merge(datos_pagina_nueva($pg['tipo']), $pg['datos']) : datos_pagina($pg);
-        $diseno = diseno_pagina($plantilla, $pg['tipo']);
+        $diseno = diseno_pagina($plantilla, $pg['tipo'], (int) ($d['diseno'] ?? 1));
         $base = ['tipo' => $pg['tipo'], 'id' => (int) ($pg['id'] ?? 0), 'diseno' => $diseno];
         if ($pg['tipo'] === 'condiciones') {
             $hueco = null;

@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -286,6 +286,54 @@ $fuera = huecos_que_no_caben($doc['huecos'], $med);
 comprobar('no cabe: PDF hecho', str_starts_with($bytesPdf, '%PDF'), true);
 comprobar('no cabe: solo la página larga', array_column($fuera, 'id'), [2]);
 comprobar('no cabe: el título', $fuera[1]['huecos'] ?? [], ['Título']);
+
+
+echo "Texto con formato\n";
+comprobar('rico: negrita y párrafo', html_texto_rico('Hola <b>mundo</b>'), '<p>Hola <strong>mundo</strong></p>');
+comprobar('rico: listas y div', html_texto_rico('<div>Uno</div><ul><li><i>a</i></li><li>b</li></ul>fin'), '<p>Uno</p><ul><li><em>a</em></li><li>b</li></ul><p>fin</p>');
+comprobar('rico: sin scripts ni atributos', html_texto_rico('<p style="color:red" onclick="x()">X<script>alert(1)</script></p><img src=x onerror=1><a href="javascript:1">l</a>'), '<p>X</p><p>l</p>');
+comprobar('rico: escapa el texto', html_texto_rico('a &lt;b&gt; & c'), '<p>a &lt;b&gt; &amp; c</p>');
+comprobar('rico: vacío', html_texto_rico('<p><br></p>'), '');
+comprobar('rico: texto plano', texto_plano_de_html('<p>Uno</p><ul><li>a</li><li>b</li></ul>'), "Uno\n\n• a\n• b");
+comprobar('rico: página nueva con editor', datos_pagina_de_post('texto', ['titulo' => 'T', 'texto_html' => '<b>Hola</b>'], [], [])['texto_html'], '<p><strong>Hola</strong></p>');
+comprobar('rico: sin JavaScript, texto normal', datos_pagina_de_post('texto', ['titulo' => 'T', 'texto' => 'Hola'], [], [])['texto_html'], '');
+comprobar('rico: HTML del hueco', html_de_texto(['texto' => "Uno\n\nDos", 'texto_html' => '']), '<p>Uno</p><p>Dos</p>');
+
+echo "Filas e imágenes de página\n";
+$precios = datos_pagina_de_post('precios', ['titulo' => 'P', 'filas' => array_map(fn ($i) => ['grupo' => '', 'concepto' => 'C' . $i, 'precio' => '10', 'unidad' => 'unico'], range(1, 12))], [], []);
+comprobar('precios: más de 3 filas', count($precios['filas']), 12);
+$fa = filas_ampliables(fn ($i, $f) => '<li data-i="' . $i . '">' . e($f['concepto']) . '</li>', [], ['concepto' => ''], 'Añadir', 5);
+comprobar('filas: una vacía y la plantilla', substr_count($fa, '<li data-i='), 2);
+comprobar('filas: índice para nuevas', str_contains($fa, 'data-i="__N__"'), true);
+comprobar('imágenes: en cualquier página', datos_pagina_de_post('portada', ['titulo' => 'T', 'imagenes' => [['id' => 5], ['id' => 6, 'quitar' => '1'], ['id' => 99]]], [5, 6], [])['imagenes'], [['id' => 5, 'pie' => '']]);
+comprobar('huecos: imagen en todos los tipos', isset(huecos_de_tipo('precios')['imagen2']), true);
+$elImg = el('hueco', ['campo' => 'imagen1', 'w' => 100, 'h' => 50, 'ajuste' => 'cubrir']);
+$rutaPng = RAIZ . '/public/assets/icono.png';
+$ctxImg = ['imagenes' => [5 => $rutaPng], 'familias' => ['texto' => 'x', 'titulos' => 'x']];
+comprobar('hueco imagen: sale la 1.ª', str_contains(html_elemento($elImg, 'portada', ['imagenes' => [['id' => 5, 'pie' => '']]], plantilla_basica(), $ctxImg, 'm1'), 'data:image/png'), true);
+comprobar('hueco imagen: sin imagen no sale', html_elemento(array_merge($elImg, ['campo' => 'imagen2']), 'portada', ['imagenes' => [['id' => 5, 'pie' => '']]], plantilla_basica(), $ctxImg, 'm1'), '');
+
+echo "Variantes de diseño\n";
+$plId = insertar('plantillas_documento', ['nombre' => 'Prueba variantes', 'creada' => date('Y-m-d H:i:s')]);
+$plV = plantilla_doc($plId);
+comprobar('variantes: sin nada, solo la 1', variantes_diseno($plId, 'portada'), [1 => 'Diseño 1']);
+$dV2 = ['fondo' => ['color' => 'secundario', 'imagen' => ''], 'elementos' => [el('hueco', ['campo' => 'titulo']), el('hueco', ['campo' => 'subtitulo'])]];
+guardar_diseno($plId, 'portada', diseno_serie('portada'), 1, '');
+guardar_diseno($plId, 'portada', $dV2, 2, 'Con foto');
+$plV = plantilla_doc($plId);
+comprobar('variantes: dos con nombre', variantes_diseno($plId, 'portada'), [1 => 'Diseño 1', 2 => 'Con foto']);
+comprobar('variantes: la 2 es la suya', diseno_pagina($plV, 'portada', 2)['fondo']['color'], 'secundario');
+comprobar('variantes: la 1 sigue', diseno_pagina($plV, 'portada', 1)['fondo']['color'], 'principal');
+comprobar('variantes: la que no existe usa la 1', diseno_pagina($plV, 'portada', 5)['fondo']['color'], 'principal');
+$docV = documento_propuesta(propuesta_de_ejemplo($plId), [['id' => 1, 'tipo' => 'portada', 'datos' => ['titulo' => 'Hola', 'diseno' => 2]]], $plV, []);
+comprobar('variantes: el PDF usa la elegida', str_contains($docV['html'], 'background-color:' . $plV['color_secundario']), true);
+consulta('DELETE FROM plantillas_documento WHERE id = ?', [$plId]);
+
+echo "Presupuesto sin nombre de servicio\n";
+$htmlPres = html_presupuesto(presupuesto_de_ejemplo(null), lineas_de_ejemplo(), plantilla_basica());
+comprobar('presupuesto: sale el título', str_contains($htmlPres, 'Diseño de logotipo'), true);
+comprobar('presupuesto: no sale el servicio', preg_match('~>\s*Logotipo\s*<~', $htmlPres), 0);
+comprobar('presupuesto: sin «Opción»', str_contains($htmlPres, 'Opción'), false);
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

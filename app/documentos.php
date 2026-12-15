@@ -290,6 +290,124 @@ function parrafos(?string $texto): string
     return $html;
 }
 
+/* ---------- Texto con formato (editor de negrita, cursiva y listas) ---------- */
+
+/** Etiquetas que se guardan. Las demás se quitan y se queda su texto. */
+const ETIQUETAS_TEXTO_RICO = ['p', 'br', 'strong', 'em', 'u', 'ul', 'ol', 'li'];
+
+/**
+ * Limpia el HTML del editor: solo deja párrafos, saltos, negrita, cursiva, subrayado y listas,
+ * sin atributos. Lo que no es eso se convierte (b → strong, div → p...) o se queda solo su texto.
+ */
+function html_texto_rico(string $html, int $max = 20000): string
+{
+    $html = trim(mb_substr($html, 0, $max * 3));
+    if ($html === '') {
+        return '';
+    }
+    $doc = new DOMDocument('1.0', 'UTF-8');
+    libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="UTF-8"><body><div id="raiz">' . $html . '</div></body>', LIBXML_NONET);
+    libxml_clear_errors();
+    $raiz = $doc->getElementById('raiz');
+    if (!$raiz) {
+        return '';
+    }
+    $limpio = limpiar_nodos_texto_rico($raiz, false);
+    $limpio = preg_replace('~(<br>\s*)+(</p>|</li>)~', '$2', $limpio);
+    $limpio = preg_replace('~<(strong|em|u)></\1>~', '', (string) $limpio);
+    $limpio = trim((string) $limpio);
+    // Si es demasiado largo no se corta a mitad de etiqueta: se queda sin formato.
+    return strlen($limpio) > $max * 2 ? parrafos(mb_substr(texto_plano_de_html($limpio), 0, $max)) : $limpio;
+}
+
+/**
+ * Recorre los hijos de $nodo y devuelve su HTML limpio.
+ * $enLinea: dentro de un párrafo o de un punto de lista. Fuera, el texto suelto se agrupa en párrafos.
+ */
+function limpiar_nodos_texto_rico(DOMNode $nodo, bool $enLinea): string
+{
+    $html = '';
+    $suelto = '';
+    $cerrar = function () use (&$html, &$suelto) {
+        if (trim(str_replace(['<br>', '&nbsp;'], '', $suelto)) !== '') {
+            $html .= '<p>' . $suelto . '</p>';
+        }
+        $suelto = '';
+    };
+    foreach ($nodo->childNodes as $hijo) {
+        if ($hijo instanceof DOMText) {
+            $suelto .= e($hijo->nodeValue ?? '');
+            continue;
+        }
+        if (!$hijo instanceof DOMElement) {
+            continue;
+        }
+        $tag = strtolower($hijo->nodeName);
+        $tag = match ($tag) { 'b' => 'strong', 'i' => 'em', 'div', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote' => 'p', default => $tag };
+        if (in_array($tag, ['script', 'style', 'head', 'title', 'meta'], true)) {
+            continue;
+        }
+        if ($tag === 'br') {
+            if ($enLinea) {
+                $suelto .= '<br>';
+            } else {
+                $cerrar();
+            }
+            continue;
+        }
+        if ($tag === 'p') {
+            $dentro = limpiar_nodos_texto_rico($hijo, true);
+            if ($enLinea) {
+                // Un párrafo dentro de otro (o de un punto de lista) se convierte en salto de línea.
+                $suelto .= ($suelto !== '' ? '<br>' : '') . $dentro;
+            } else {
+                $cerrar();
+                $suelto = $dentro;
+                $cerrar();
+            }
+            continue;
+        }
+        if ($tag === 'ul' || $tag === 'ol') {
+            $lista = '<' . $tag . '>' . limpiar_nodos_texto_rico($hijo, false) . '</' . $tag . '>';
+            if ($enLinea) {
+                $suelto .= $lista;
+            } else {
+                $cerrar();
+                $html .= $lista;
+            }
+            continue;
+        }
+        if ($tag === 'li') {
+            $cerrar();
+            $html .= '<li>' . limpiar_nodos_texto_rico($hijo, true) . '</li>';
+            continue;
+        }
+        $dentro = limpiar_nodos_texto_rico($hijo, true);
+        $suelto .= in_array($tag, ETIQUETAS_TEXTO_RICO, true) ? '<' . $tag . '>' . $dentro . '</' . $tag . '>' : $dentro;
+    }
+    if ($enLinea) {
+        return $html . $suelto;
+    }
+    $cerrar();
+    return $html;
+}
+
+/** Texto sin formato a partir del HTML limpio (para avisos y copias). */
+function texto_plano_de_html(string $html): string
+{
+    $t = preg_replace(['~<li>~', '~</li>~', '~</(p|ul|ol)>~', '~<br>~'], ['• ', "\n", "\n\n", "\n"], $html);
+    $t = html_entity_decode(strip_tags((string) $t), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    return trim((string) preg_replace("/\n{3,}/", "\n\n", $t));
+}
+
+/** HTML de un texto con formato guardado (texto_html) o, si es antiguo, de su texto sin formato. */
+function html_de_texto(array $d, string $clave = 'texto'): string
+{
+    $rico = (string) ($d[$clave . '_html'] ?? '');
+    return $rico !== '' ? $rico : parrafos((string) ($d[$clave] ?? ''));
+}
+
 /** Datos del perfil para los documentos. */
 function perfil_doc(): array
 {

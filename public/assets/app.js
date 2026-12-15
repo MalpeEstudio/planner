@@ -453,3 +453,116 @@
     if (texto && !window.confirm(texto)) ev.preventDefault();
   });
 })();
+
+// ---------- Filas ampliables (precios, servicios, fases) y editor de texto ----------
+(function () {
+  'use strict';
+
+  function revisarLimite(caja) {
+    var max = parseInt(caja.getAttribute('data-max'), 10) || 999;
+    var n = caja.querySelectorAll('[data-filas-lista] > li').length;
+    var boton = caja.querySelector('[data-anadir-fila]');
+    var aviso = caja.querySelector('[data-filas-limite]');
+    if (boton) { boton.disabled = n >= max; }
+    if (aviso) { aviso.hidden = n < max; }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var anadir = ev.target.closest('[data-anadir-fila]');
+    if (anadir) {
+      var caja = anadir.closest('[data-filas]');
+      var plantilla = caja.querySelector('[data-fila-plantilla]');
+      var lista = caja.querySelector('[data-filas-lista]');
+      var i = parseInt(caja.getAttribute('data-siguiente'), 10) || 0;
+      caja.setAttribute('data-siguiente', String(i + 1));
+      var tmp = document.createElement('div');
+      tmp.innerHTML = plantilla.innerHTML.split('__N__').join(String(i));
+      var fila = tmp.firstElementChild;
+      lista.appendChild(fila);
+      revisarLimite(caja);
+      var primero = fila.querySelector('input:not([type=hidden]), select, textarea');
+      if (primero) { primero.focus(); }
+      return;
+    }
+    var quitar = ev.target.closest('[data-quitar-fila]');
+    if (quitar) {
+      var cajaQ = quitar.closest('[data-filas]');
+      quitar.closest('li').remove();
+      if (cajaQ) { revisarLimite(cajaQ); }
+    }
+  });
+  document.querySelectorAll('[data-filas]').forEach(revisarLimite);
+})();
+
+// Editor de texto con formato: negrita, cursiva, subrayado y listas.
+(function () {
+  'use strict';
+  var BOTONES = [
+    ['bold', 'N', 'Negrita (Ctrl+B)', 'font-weight:700'],
+    ['italic', 'C', 'Cursiva (Ctrl+I)', 'font-style:italic'],
+    ['underline', 'S', 'Subrayado (Ctrl+U)', 'text-decoration:underline'],
+    ['insertUnorderedList', '• Lista', 'Lista con puntos', ''],
+    ['insertOrderedList', '1. Lista', 'Lista numerada', ''],
+    ['removeFormat', 'Quitar formato', 'Quitar negrita, cursiva y subrayado de lo seleccionado', '']
+  ];
+
+  document.querySelectorAll('[data-editor-rico]').forEach(function (caja) {
+    var area = caja.querySelector('textarea');
+    var oculto = caja.querySelector('[data-editor-html]');
+    var etiqueta = caja.querySelector('label');
+    var bloqueado = !!caja.closest('fieldset[disabled]');
+
+    var barra = document.createElement('div');
+    barra.className = 'editor-rico__barra';
+    barra.setAttribute('role', 'toolbar');
+    barra.setAttribute('aria-label', 'Formato del texto');
+    var editor = document.createElement('div');
+    editor.className = 'editor-rico__area';
+    editor.setAttribute('role', 'textbox');
+    editor.setAttribute('aria-multiline', 'true');
+    editor.setAttribute('aria-labelledby', etiqueta.id);
+    editor.contentEditable = bloqueado ? 'false' : 'true';
+    editor.innerHTML = oculto.value;
+    editor.style.minHeight = (parseInt(area.getAttribute('rows'), 10) || 6) * 1.6 + 'em';
+
+    BOTONES.forEach(function (b) {
+      var boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'editor-rico__boton';
+      boton.textContent = b[1];
+      boton.title = b[2];
+      boton.setAttribute('aria-label', b[2]);
+      if (b[3]) { boton.style.cssText = b[3]; }
+      boton.disabled = bloqueado;
+      // mousedown: que el editor no pierda la selección al pulsar el botón.
+      boton.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+      boton.addEventListener('click', function () {
+        editor.focus();
+        document.execCommand(b[0], false, null);
+        sincronizar();
+      });
+      barra.appendChild(boton);
+    });
+
+    function sincronizar() {
+      oculto.value = editor.innerHTML;
+    }
+    editor.addEventListener('focus', function () {
+      try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) { /* navegadores antiguos */ }
+    });
+    editor.addEventListener('input', sincronizar);
+    // Pegar siempre sin formato: lo que viene de Word o de una web trae estilos que no sirven.
+    editor.addEventListener('paste', function (ev) {
+      ev.preventDefault();
+      var texto = (ev.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, texto);
+    });
+    etiqueta.addEventListener('click', function (ev) { ev.preventDefault(); editor.focus(); });
+
+    area.hidden = true;
+    area.removeAttribute('name');
+    oculto.name = oculto.getAttribute('data-nombre');
+    caja.insertBefore(barra, area);
+    caja.insertBefore(editor, area);
+  });
+})();

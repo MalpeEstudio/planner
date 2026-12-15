@@ -132,7 +132,7 @@ function nueva_propuesta(int $clienteId, string $nombreCliente, ?int $plantillaI
             }
             foreach (paginas_propuesta($baseId) as $pg) {
                 $d = datos_pagina($pg);
-                if ($pg['tipo'] === 'imagenes') {
+                if (!empty($d['imagenes'])) {
                     $d['imagenes'] = array_values(array_filter(array_map(fn ($im) => isset($mapa[(int) $im['id']]) ? ['id' => $mapa[(int) $im['id']], 'pie' => $im['pie']] : null, $d['imagenes'])));
                 }
                 insertar('propuesta_paginas', ['propuesta_id' => $id, 'tipo' => $pg['tipo'], 'datos' => json_encode($d, JSON_UNESCAPED_UNICODE), 'orden' => $pg['orden']]);
@@ -400,6 +400,9 @@ function pagina_ver(int $id): void
     $pg = pagina($id);
     $p = propuesta((int) $pg['propuesta_id']);
     $paginas = paginas_propuesta((int) $p['id']);
+    $plantillaId = $p['plantilla_id'] ? (int) $p['plantilla_id'] : null;
+    $diseno = diseno_pagina(plantilla_doc($plantillaId), $pg['tipo'], (int) (datos_pagina($pg)['diseno'] ?? 1));
+    $sitiosImagen = array_values(array_filter(array_map(fn ($e) => $e['clase'] === 'hueco' && isset(HUECOS_IMAGEN[$e['campo']]) ? (int) substr($e['campo'], 6) : 0, $diseno['elementos'])));
     $pos = array_search($id, array_map(fn ($x) => (int) $x['id'], $paginas), true);
     vista('propuestas/pagina', [
         'titulo' => TIPOS_PAGINA[$pg['tipo']][0] . ' · ' . $p['nombre'],
@@ -415,8 +418,10 @@ function pagina_ver(int $id): void
         'servicios' => servicios_para_paginas(),
         'imagenes' => array_column(filas('SELECT * FROM propuesta_imagenes WHERE propuesta_id = ?', [$p['id']]), null, 'id'),
         'condiciones' => condiciones_propuesta((int) $p['id']),
-        'faltan' => huecos_que_faltan($pg['tipo'], diseno_pagina(plantilla_doc($p['plantilla_id'] ? (int) $p['plantilla_id'] : null), $pg['tipo'])),
-        'plantillaId' => $p['plantilla_id'] ? (int) $p['plantilla_id'] : null,
+        'faltan' => huecos_que_faltan($pg['tipo'], $diseno),
+        'plantillaId' => $plantillaId,
+        'variantes' => variantes_diseno($plantillaId, $pg['tipo']),
+        'sitiosImagen' => $sitiosImagen,
     ]);
 }
 
@@ -427,11 +432,13 @@ function pagina_guardar(int $id): void
     exigir_propuesta_borrador($p);
     $imagenes = array_map('intval', array_column(filas('SELECT id FROM propuesta_imagenes WHERE propuesta_id = ?', [$p['id']]), 'id'));
     $datos = datos_pagina_de_post($pg['tipo'], $_POST, $imagenes, servicios_para_paginas());
+    // Diseño elegido entre los de este tipo de página en la plantilla.
+    $variante = (int) entrada('diseno');
+    $variantes = variantes_diseno($p['plantilla_id'] ? (int) $p['plantilla_id'] : null, $pg['tipo']);
+    $datos['diseno'] = isset($variantes[$variante]) ? $variante : (int) (datos_pagina($pg)['diseno'] ?? 1);
     actualizar('propuesta_paginas', $id, ['datos' => json_encode($datos, JSON_UNESCAPED_UNICODE)]);
     actualizar('propuestas', (int) $p['id'], ['actualizada' => date('Y-m-d H:i:s')]);
-    if ($pg['tipo'] === 'imagenes') {
-        borrar_imagenes_sin_usar((int) $p['id']);
-    }
+    borrar_imagenes_sin_usar((int) $p['id']);
     $fuera = pdf_y_avisos($p, $id)[1];
     if ($fuera) {
         aviso('Página guardada, pero no cabe: ' . implode(', ', reset($fuera)) . '. En el PDF sale cortado; recorta el texto.', 'error');
@@ -446,8 +453,8 @@ function pagina_guardar(int $id): void
 function borrar_imagenes_sin_usar(int $propuestaId): void
 {
     $usadas = [];
-    foreach (filas("SELECT * FROM propuesta_paginas WHERE propuesta_id = ? AND tipo = 'imagenes'", [$propuestaId]) as $pg) {
-        foreach (datos_pagina($pg)['imagenes'] as $im) {
+    foreach (filas('SELECT * FROM propuesta_paginas WHERE propuesta_id = ?', [$propuestaId]) as $pg) {
+        foreach (datos_pagina($pg)['imagenes'] ?? [] as $im) {
             $usadas[(int) $im['id']] = true;
         }
     }
@@ -485,9 +492,7 @@ function pagina_borrar(int $id): void
     $p = propuesta((int) $pg['propuesta_id']);
     exigir_propuesta_borrador($p);
     consulta('DELETE FROM propuesta_paginas WHERE id = ?', [$id]);
-    if ($pg['tipo'] === 'imagenes') {
-        borrar_imagenes_sin_usar((int) $p['id']);
-    }
+    borrar_imagenes_sin_usar((int) $p['id']);
     aviso('Página «' . TIPOS_PAGINA[$pg['tipo']][0] . '» borrada.');
     redirigir('/propuestas/' . $p['id'] . '#paginas');
 }
@@ -507,8 +512,9 @@ function pagina_imagen_subir(int $id): void
     $p = propuesta((int) $pg['propuesta_id']);
     exigir_propuesta_borrador($p);
     $d = datos_pagina($pg);
-    if ($pg['tipo'] !== 'imagenes' || count($d['imagenes']) >= MAX_IMAGENES_PAGINA) {
-        aviso('Esta página ya tiene ' . MAX_IMAGENES_PAGINA . ' imágenes. Quita alguna o añade otra página de imágenes.', 'error');
+    $d['imagenes'] = $d['imagenes'] ?? [];
+    if (count($d['imagenes']) >= MAX_IMAGENES_PAGINA) {
+        aviso('Esta página ya tiene ' . MAX_IMAGENES_PAGINA . ' imágenes. Quita alguna o añade otra página.', 'error');
         redirigir('/paginas/' . $id);
     }
     [$archivo, $error] = guardar_imagen_subida('imagen', 'propuestas/' . $p['id']);

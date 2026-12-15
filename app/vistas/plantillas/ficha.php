@@ -45,7 +45,7 @@
   <p class="ayuda">Diseña a tu forma cada tipo de página: fondo, logo, formas, imágenes, textos fijos y dónde va el contenido. Es fijo para todas las propuestas con esta plantilla; en cada propuesta solo se rellena el contenido. Los presupuestos (A4) no cambian.</p>
   <ul class="disenos-lista">
     <?php foreach (TIPOS_PAGINA as $clave => [$nombre]): ?>
-      <li><a href="<?= e(url('/plantillas/' . $p['id'] . '/diseno?tipo=' . $clave)) ?>"><span><?= e($nombre) ?></span><small><?= in_array($clave, $disenos, true) ? 'Diseño propio' : 'De serie' ?></small></a></li>
+      <li><a href="<?= e(url('/plantillas/' . $p['id'] . '/diseno?tipo=' . $clave)) ?>"><span><?= e($nombre) ?></span><small><?= empty($disenos[$clave]) ? 'De serie' : ($disenos[$clave] > 1 ? $disenos[$clave] . ' diseños' : 'Diseño propio') ?></small></a></li>
     <?php endforeach; ?>
   </ul>
 </section>

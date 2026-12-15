@@ -47,7 +47,7 @@ function plantilla_ver(int $id): void
         'fuentes' => fuentes_disponibles(),
         'cuentas' => opciones_cuentas(),
         'perfil' => perfil_doc(),
-        'disenos' => array_column(filas('SELECT tipo FROM plantilla_disenos WHERE plantilla_id = ?', [$id]), 'tipo'),
+        'disenos' => array_count_values(array_column(filas('SELECT tipo FROM plantilla_disenos WHERE plantilla_id = ?', [$id]), 'tipo')),
         'errores' => errores_formulario(),
     ]);
 }
@@ -153,12 +153,12 @@ function plantilla_duplicar(int $id): void
                 $mapa[(int) $im['id']] = insertar('plantilla_imagenes', ['plantilla_id' => $nid, 'archivo' => $nombre, 'nombre' => $im['nombre'], 'subida' => date('Y-m-d H:i:s')]);
             }
         }
-        foreach (filas('SELECT tipo, diseno FROM plantilla_disenos WHERE plantilla_id = ?', [$id]) as $fila) {
+        foreach (filas('SELECT tipo, variante, nombre, diseno FROM plantilla_disenos WHERE plantilla_id = ?', [$id]) as $fila) {
             $d = json_decode((string) $fila['diseno'], true);
             if (!is_array($d)) {
                 continue;
             }
-            insertar('plantilla_disenos', ['plantilla_id' => $nid, 'tipo' => $fila['tipo'],
+            insertar('plantilla_disenos', ['plantilla_id' => $nid, 'tipo' => $fila['tipo'], 'variante' => (int) $fila['variante'], 'nombre' => $fila['nombre'],
                 'diseno' => json_encode(cambiar_imagenes_diseno($d, $mapa), JSON_UNESCAPED_UNICODE), 'actualizado' => date('Y-m-d H:i:s')]);
         }
         return $nid;

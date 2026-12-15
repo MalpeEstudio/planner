@@ -10,9 +10,16 @@ function tipo_diseno(): string
     return isset(TIPOS_PAGINA[$t]) ? $t : 'portada';
 }
 
-function ruta_diseno(int $plantillaId, string $tipo, string $ancla = ''): string
+/** Variante pedida (?v= o campo «v»), entre 1 y MAX_VARIANTES. */
+function variante_diseno(): int
 {
-    return '/plantillas/' . $plantillaId . '/diseno?tipo=' . $tipo . $ancla;
+    $v = (int) ($_POST['v'] ?? $_GET['v'] ?? 1);
+    return $v >= 1 && $v <= MAX_VARIANTES ? $v : 1;
+}
+
+function ruta_diseno(int $plantillaId, string $tipo, string $ancla = '', int $variante = 1): string
+{
+    return '/plantillas/' . $plantillaId . '/diseno?tipo=' . $tipo . ($variante > 1 ? '&v=' . $variante : '') . $ancla;
 }
 
 /** Tipografías que se pueden elegir en un elemento: clave => nombre. */
@@ -39,7 +46,7 @@ function muestras_huecos(string $tipo): array
         'pie' => $empresa . ' · Propuesta para Cliente de ejemplo',
         'pagina' => '3 / 8',
     ];
-    foreach (HUECOS_COMPLEJOS as $c) {
+    foreach (array_merge(HUECOS_COMPLEJOS, array_keys(HUECOS_IMAGEN)) as $c) {
         $m[$c] = '';
     }
     return $m;
@@ -49,17 +56,23 @@ function diseno_ver(int $id): void
 {
     $p = plantilla_fila($id);
     $tipo = tipo_diseno();
+    $variantes = variantes_diseno($id, $tipo);
+    $variante = variante_diseno();
+    if (!isset($variantes[$variante])) {
+        redirigir(ruta_diseno($id, $tipo));
+    }
     $imagenes = filas('SELECT * FROM plantilla_imagenes WHERE plantilla_id = ? ORDER BY id', [$id]);
-    $guardados = array_column(filas('SELECT tipo FROM plantilla_disenos WHERE plantilla_id = ?', [$id]), 'tipo');
+    $guardados = array_count_values(array_column(filas('SELECT tipo FROM plantilla_disenos WHERE plantilla_id = ?', [$id]), 'tipo'));
     $perfil = perfil_doc();
     $datos = [
         'tipo' => $tipo,
         'lienzo' => [LIENZO_ANCHO, LIENZO_ALTO],
-        'diseno' => diseno_pagina($p, $tipo),
+        'diseno' => diseno_pagina($p, $tipo, $variante),
         'serie' => diseno_serie($tipo),
         'huecos' => huecos_de_tipo($tipo),
         'huecosTipo' => array_keys(HUECOS_TIPO[$tipo] ?? []),
         'complejos' => HUECOS_COMPLEJOS,
+        'huecosImagen' => array_keys(HUECOS_IMAGEN),
         'muestras' => muestras_huecos($tipo),
         'colores' => [
             'principal' => $p['color_principal'], 'secundario' => $p['color_secundario'],
@@ -86,6 +99,9 @@ function diseno_ver(int $id): void
         'seccion' => 'documentos',
         'p' => $p,
         'tipo' => $tipo,
+        'variante' => $variante,
+        'variantes' => $variantes,
+        'nombreVariante' => (string) valor('SELECT nombre FROM plantilla_disenos WHERE plantilla_id = ? AND tipo = ? AND variante = ?', [$id, $tipo, $variante]),
         'guardados' => $guardados,
         'imagenes' => $imagenes,
         'datosEditor' => $datos,
@@ -95,27 +111,60 @@ function diseno_ver(int $id): void
 
 function diseno_guardar(int $id): void
 {
-    $p = plantilla_fila($id);
+    plantilla_fila($id);
     $tipo = tipo_diseno();
-    $crudo = json_decode((string) ($_POST['diseno'] ?? ''), true);
-    if (!is_array($crudo)) {
+    $variante = variante_diseno();
+    $diseno = diseno_del_post($id, $tipo);
+    if ($diseno === null) {
         aviso('No se ha podido leer el diseño. No se ha guardado nada.', 'error');
-        redirigir(ruta_diseno($id, $tipo));
+        redirigir(ruta_diseno($id, $tipo, '', $variante));
     }
-    $diseno = normalizar_diseno($crudo, $tipo, ids_imagenes_plantilla($id), array_keys(fuentes_disponibles()));
-    guardar_diseno($id, $tipo, $diseno);
+    guardar_diseno($id, $tipo, $diseno, $variante, mb_substr(entrada('nombre_variante'), 0, 80));
     $faltan = huecos_que_faltan($tipo, $diseno);
-    aviso('Diseño de «' . TIPOS_PAGINA[$tipo][0] . '» guardado.' . ($faltan ? ' Ojo: no tiene ' . implode(', ', $faltan) . ', así que eso no saldrá en el PDF.' : ''), $faltan ? 'error' : 'ok');
-    redirigir(ruta_diseno($id, $tipo));
+    $nombre = count(variantes_diseno($id, $tipo)) > 1 ? ' (' . nombre_variante($variante, entrada('nombre_variante')) . ')' : '';
+    aviso('Diseño de «' . TIPOS_PAGINA[$tipo][0] . '»' . $nombre . ' guardado.' . ($faltan ? ' Ojo: no tiene ' . implode(', ', $faltan) . ', así que eso no saldrá en el PDF.' : ''), $faltan ? 'error' : 'ok');
+    redirigir(ruta_diseno($id, $tipo, '', $variante));
 }
 
-function guardar_diseno(int $plantillaId, string $tipo, array $diseno): void
+/** Diseño que llega en el campo «diseno» (JSON del editor), ya limpio, o null si no se puede leer. */
+function diseno_del_post(int $plantillaId, string $tipo): ?array
+{
+    $crudo = json_decode((string) ($_POST['diseno'] ?? ''), true);
+    return is_array($crudo) ? normalizar_diseno($crudo, $tipo, ids_imagenes_plantilla($plantillaId), array_keys(fuentes_disponibles())) : null;
+}
+
+/** Guarda el diseño de una variante. $nombre null: deja el que tuviera. */
+function guardar_diseno(int $plantillaId, string $tipo, array $diseno, int $variante = 1, ?string $nombre = null): void
 {
     $ahora = date('Y-m-d H:i:s');
-    consulta('INSERT INTO plantilla_disenos (plantilla_id, tipo, diseno, actualizado) VALUES (?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE diseno = VALUES(diseno), actualizado = VALUES(actualizado)',
-        [$plantillaId, $tipo, json_encode($diseno, JSON_UNESCAPED_UNICODE), $ahora]);
+    consulta('INSERT INTO plantilla_disenos (plantilla_id, tipo, variante, nombre, diseno, actualizado) VALUES (?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE diseno = VALUES(diseno), actualizado = VALUES(actualizado)' . ($nombre !== null ? ', nombre = VALUES(nombre)' : ''),
+        [$plantillaId, $tipo, $variante, (string) $nombre, json_encode($diseno, JSON_UNESCAPED_UNICODE), $ahora]);
     actualizar('plantillas_documento', $plantillaId, ['actualizada' => $ahora]);
+}
+
+/** Crea otro diseño del mismo tipo de página, copia del que se está viendo (con sus cambios sin guardar). */
+function diseno_variante_nueva(int $id): void
+{
+    $p = plantilla_fila($id);
+    $tipo = tipo_diseno();
+    $variantes = variantes_diseno($id, $tipo);
+    if (count($variantes) >= MAX_VARIANTES) {
+        aviso('Cada tipo de página puede tener como mucho ' . MAX_VARIANTES . ' diseños.', 'error');
+        redirigir(ruta_diseno($id, $tipo, '', variante_diseno()));
+    }
+    $base = diseno_del_post($id, $tipo) ?? diseno_pagina($p, $tipo, variante_diseno());
+    $nueva = 1;
+    while (isset($variantes[$nueva])) {
+        $nueva++;
+    }
+    if (!diseno_guardado($id, $tipo, 1) && $nueva > 1) {
+        // La 1 es la de serie y no tiene fila: se guarda para que no cambie si cambia la de serie.
+        guardar_diseno($id, $tipo, diseno_serie($tipo), 1, '');
+    }
+    guardar_diseno($id, $tipo, $base, $nueva, mb_substr(entrada('nombre_variante'), 0, 80) ?: '');
+    aviso('Nuevo diseño de «' . TIPOS_PAGINA[$tipo][0] . '» creado como copia del anterior. Cámbialo y guarda. En cada página de la propuesta podrás elegir cuál usar.');
+    redirigir(ruta_diseno($id, $tipo, '', $nueva));
 }
 
 /** Nombres de los huecos de contenido del tipo que el diseño no tiene. */
@@ -141,9 +190,15 @@ function diseno_restablecer(int $id): void
 {
     plantilla_fila($id);
     $tipo = tipo_diseno();
-    consulta('DELETE FROM plantilla_disenos WHERE plantilla_id = ? AND tipo = ?', [$id, $tipo]);
+    $variante = variante_diseno();
+    $nombre = variantes_diseno($id, $tipo)[$variante] ?? nombre_variante($variante);
+    consulta('DELETE FROM plantilla_disenos WHERE plantilla_id = ? AND tipo = ? AND variante = ?', [$id, $tipo, $variante]);
     actualizar('plantillas_documento', $id, ['actualizada' => date('Y-m-d H:i:s')]);
-    aviso('«' . TIPOS_PAGINA[$tipo][0] . '» vuelve al diseño de serie.');
+    if ($variante > 1) {
+        aviso('«' . $nombre . '» de «' . TIPOS_PAGINA[$tipo][0] . '» borrado. Las páginas que lo usaban pasan al diseño 1.');
+    } else {
+        aviso('El diseño 1 de «' . TIPOS_PAGINA[$tipo][0] . '» vuelve al de serie.');
+    }
     redirigir(ruta_diseno($id, $tipo));
 }
 
@@ -152,22 +207,23 @@ function diseno_copiar(int $id): void
 {
     $p = plantilla_fila($id);
     $tipo = tipo_diseno();
+    $variante = variante_diseno();
     $desde = (string) ($_POST['desde'] ?? '');
     if (!isset(TIPOS_PAGINA[$desde]) || $desde === $tipo) {
         aviso('Elige otra página de la que copiar.', 'error');
-        redirigir(ruta_diseno($id, $tipo));
+        redirigir(ruta_diseno($id, $tipo, '', $variante));
     }
     $origen = diseno_pagina($p, $desde);
-    $actual = diseno_pagina($p, $tipo);
+    $actual = diseno_pagina($p, $tipo, $variante);
     $comunes = array_keys(HUECOS_COMUNES);
     $copiados = array_values(array_filter($origen['elementos'], fn ($e) => $e['clase'] !== 'hueco' || in_array($e['campo'], $comunes, true)));
     // Los huecos comunes que ya hay en esta página se sustituyen por los copiados para no repetirlos.
     $camposCopiados = array_column(array_filter($copiados, fn ($e) => $e['clase'] === 'hueco'), 'campo');
     $propios = array_values(array_filter($actual['elementos'], fn ($e) => $e['clase'] !== 'hueco' ? false : !in_array($e['campo'], $camposCopiados, true)));
     $nuevo = ['fondo' => $origen['fondo'], 'elementos' => array_slice(array_merge($copiados, $propios), 0, MAX_ELEMENTOS)];
-    guardar_diseno($id, $tipo, normalizar_diseno($nuevo, $tipo, ids_imagenes_plantilla($id), array_keys(fuentes_disponibles())));
+    guardar_diseno($id, $tipo, normalizar_diseno($nuevo, $tipo, ids_imagenes_plantilla($id), array_keys(fuentes_disponibles())), $variante);
     aviso('Copiados el fondo y los elementos fijos de «' . TIPOS_PAGINA[$desde][0] . '». Los huecos de contenido de esta página se mantienen.');
-    redirigir(ruta_diseno($id, $tipo));
+    redirigir(ruta_diseno($id, $tipo, '', $variante));
 }
 
 /** PDF de una página de muestra con el diseño guardado. */
@@ -179,7 +235,7 @@ function diseno_pdf(int $id): void
     if (!$condiciones) {
         $condiciones = [['texto' => 'Ejemplo de cláusula. Aquí salen los Términos y condiciones de la propuesta.']];
     }
-    $html = html_propuesta(propuesta_de_ejemplo($id), [['id' => 1, 'tipo' => $tipo, 'datos' => datos_ejemplo($tipo)]], $p, $condiciones);
+    $html = html_propuesta(propuesta_de_ejemplo($id), [['id' => 1, 'tipo' => $tipo, 'datos' => ['diseno' => variante_diseno()] + datos_ejemplo($tipo)]], $p, $condiciones);
     enviar_pdf(pdf_desde_html($html, '16:9'), 'Diseño ' . TIPOS_PAGINA[$tipo][0] . ' ' . $p['nombre'] . '.pdf');
 }
 
@@ -189,16 +245,21 @@ function plantilla_imagen_subir(int $id): void
 {
     plantilla_fila($id);
     $tipo = tipo_diseno();
+    $variante = variante_diseno();
+    // Si el diseño tenía cambios sin guardar, llegan con la imagen y se guardan antes.
+    if (!empty($_POST['cambios']) && ($diseno = diseno_del_post($id, $tipo)) !== null) {
+        guardar_diseno($id, $tipo, $diseno, $variante);
+    }
     $original = (string) ($_FILES['imagen']['name'] ?? '');
     [$nombre, $error] = guardar_imagen_subida('imagen', 'plantillas');
     if ($error) {
         aviso($error, 'error');
-        redirigir(ruta_diseno($id, $tipo, '#imagenes'));
+        redirigir(ruta_diseno($id, $tipo, '#imagenes', $variante));
     }
     $titulo = mb_substr(entrada('nombre') ?: pathinfo($original, PATHINFO_FILENAME), 0, 190);
     insertar('plantilla_imagenes', ['plantilla_id' => $id, 'archivo' => $nombre, 'nombre' => $titulo, 'subida' => date('Y-m-d H:i:s')]);
-    aviso('Imagen subida. Ya la puedes usar como fondo o añadirla al diseño.');
-    redirigir(ruta_diseno($id, $tipo, '#imagenes'));
+    aviso('Imagen subida. Ya la puedes añadir al diseño con «Imagen fija» o usarla de fondo.');
+    redirigir(ruta_diseno($id, $tipo, '', $variante));
 }
 
 function plantilla_imagen(int $id): array
@@ -230,14 +291,15 @@ function plantilla_imagen_borrar(int $id): void
     transaccion(function () use ($id, $plantillaId, $p): void {
         consulta('DELETE FROM plantilla_imagenes WHERE id = ?', [$id]);
         $validas = ids_imagenes_plantilla($plantillaId);
-        foreach (filas('SELECT tipo FROM plantilla_disenos WHERE plantilla_id = ?', [$plantillaId]) as $fila) {
-            $d = diseno_guardado($plantillaId, $fila['tipo']);
-            guardar_diseno($plantillaId, $fila['tipo'], normalizar_diseno($d, $fila['tipo'], $validas, array_keys(fuentes_disponibles())));
+        foreach (filas('SELECT tipo, variante FROM plantilla_disenos WHERE plantilla_id = ?', [$plantillaId]) as $fila) {
+            $v = (int) $fila['variante'];
+            $d = diseno_guardado($plantillaId, $fila['tipo'], $v);
+            guardar_diseno($plantillaId, $fila['tipo'], normalizar_diseno($d, $fila['tipo'], $validas, array_keys(fuentes_disponibles())), $v);
         }
     });
     @unlink(ruta_imagen_plantilla($im['archivo']));
     aviso('Imagen borrada. Si algún diseño la usaba, se ha quitado de él.');
-    redirigir(ruta_diseno($plantillaId, $tipo, '#imagenes'));
+    redirigir(ruta_diseno($plantillaId, $tipo, '#imagenes', variante_diseno()));
 }
 
 /* ---------- Tipografías para ver el lienzo con la letra de verdad ---------- */
