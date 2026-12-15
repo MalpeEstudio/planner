@@ -29,7 +29,9 @@ const UNIDADES_PRECIO = [
 const TITULO_SERVICIOS = '¿En qué podemos ayudarte?';
 const MAX_COLUMNAS = 3;
 const MAX_FILAS_TABLA = 3;
-const CELDA_VACIA = ['titulo' => '', 'items' => [], 'nota' => ''];
+const CELDA_VACIA = ['titulo' => '', 'formato' => 'lista', 'items' => [], 'texto' => '', 'nota' => ''];
+/** Cómo se escribe el contenido de una columna. */
+const FORMATOS_CELDA = ['lista' => 'Lista de puntos', 'texto' => 'Texto corrido'];
 const MAX_IMAGENES_PAGINA = 4;
 const MAX_ITEMS_SERVICIOS = 20;
 const MAX_FILAS_PRECIOS = 60;
@@ -95,7 +97,10 @@ function tabla_columnas(array $d): array
         $celdas = [];
         foreach (array_slice(array_values((array) $fila), 0, MAX_COLUMNAS) as $c) {
             $c = (array) $c;
-            $celdas[] = ['titulo' => (string) ($c['titulo'] ?? ''), 'items' => array_values(array_map('strval', (array) ($c['items'] ?? []))), 'nota' => (string) ($c['nota'] ?? '')];
+            $formato = ($c['formato'] ?? '') === 'texto' ? 'texto' : 'lista';
+            $celdas[] = ['titulo' => (string) ($c['titulo'] ?? ''), 'formato' => $formato,
+                'items' => $formato === 'lista' ? array_values(array_map('strval', (array) ($c['items'] ?? []))) : [],
+                'texto' => $formato === 'texto' ? (string) ($c['texto'] ?? '') : '', 'nota' => (string) ($c['nota'] ?? '')];
         }
         $tabla[] = $celdas ?: [CELDA_VACIA];
     }
@@ -104,7 +109,7 @@ function tabla_columnas(array $d): array
 
 function celda_con_texto(array $c): bool
 {
-    return $c['titulo'] !== '' || $c['items'] || $c['nota'] !== '';
+    return $c['titulo'] !== '' || $c['items'] || ($c['texto'] ?? '') !== '' || $c['nota'] !== '';
 }
 
 /** Texto de un campo del POST, recortado. */
@@ -196,7 +201,12 @@ function datos_pagina_de_post_tipo(string $tipo, array $post, array $imagenesVal
                 $celdas = [];
                 foreach (array_slice(array_values((array) $fila), 0, MAX_COLUMNAS) as $c) {
                     $c = (array) $c;
-                    $celda = ['titulo' => texto_post($c, 'titulo', 190), 'items' => lista_de_texto(texto_post($c, 'items', 3000)), 'nota' => texto_post($c, 'nota', 600)];
+                    // Un solo cuadro de texto: con «Lista de puntos» cada línea es un punto; con «Texto corrido» se guarda tal cual.
+                    $formato = ($c['formato'] ?? '') === 'texto' ? 'texto' : 'lista';
+                    $contenido = texto_post($c, 'items', 3000);
+                    $celda = ['titulo' => texto_post($c, 'titulo', 190), 'formato' => $formato,
+                        'items' => $formato === 'lista' ? lista_de_texto($contenido) : [],
+                        'texto' => $formato === 'texto' ? $contenido : '', 'nota' => texto_post($c, 'nota', 600)];
                     if (celda_con_texto($celda)) {
                         $celdas[] = $celda;
                     }

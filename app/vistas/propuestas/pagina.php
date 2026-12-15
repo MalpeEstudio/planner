@@ -77,7 +77,11 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
           <?php $celda = function ($i, array $c) use ($r) { $n = 'tabla[' . $r . '][' . $i . ']'; ob_start(); ?>
             <li class="fila-pagina tabla-columnas__celda">
               <?= campo($n . '[titulo]', 'Título de la columna', $c['titulo'], [], 'text', 'maxlength="190"') ?>
-              <?= campo($n . '[items]', 'Lista (una línea por punto)', implode("\n", $c['items']), [], 'textarea', 'rows="5"') ?>
+              <div class="campo">
+                <label for="fmt-<?= $r ?>-<?= $i ?>">Formato</label>
+                <select id="fmt-<?= $r ?>-<?= $i ?>" name="<?= $n ?>[formato]"><?= opciones(FORMATOS_CELDA, $c['formato'] ?? 'lista') ?></select>
+              </div>
+              <?= campo($n . '[items]', 'Contenido (en lista, una línea por punto)', ($c['formato'] ?? 'lista') === 'texto' ? ($c['texto'] ?? '') : implode("\n", $c['items']), [], 'textarea', 'rows="5"') ?>
               <?= campo($n . '[nota]', 'Nota (opcional)', $c['nota'], [], 'textarea', 'rows="2" maxlength="600"') ?>
               <button class="boton boton--texto boton--peq" type="button" data-quitar-fila><?= icono('papelera') ?><span>Quitar columna</span></button>
             </li>

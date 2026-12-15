@@ -514,7 +514,11 @@ function contenido_hueco(string $campo, array $d, array $el, array $ctx): string
                 foreach ($celdas as $c) {
                     $h .= '<td width="' . round(100 / count($celdas), 2) . '%"><div class="tarjeta">'
                         . ($c['titulo'] !== '' ? '<div class="tit" style="' . ($ctx['estilo_tit'] ?? '') . '">' . e($c['titulo']) . '</div>' : '');
-                    if ($c['items']) {
+                    if (($c['formato'] ?? 'lista') === 'texto') {
+                        // Texto corrido: una línea en blanco separa párrafos; un salto de línea se respeta.
+                        $parrafos = array_filter(array_map('trim', preg_split('/\n\s*\n/', (string) ($c['texto'] ?? ''))), fn ($p) => $p !== '');
+                        $h .= implode('', array_map(fn ($p) => '<p class="corrido">' . nl2br(e($p)) . '</p>', $parrafos));
+                    } elseif ($c['items']) {
                         $h .= '<ul>' . implode('', array_map(fn ($li) => '<li>' . e($li) . '</li>', $c['items'])) . '</ul>';
                     }
                     $h .= ($c['nota'] !== '' ? '<div class="nota">' . nl2br(e($c['nota'])) . '</div>' : '') . '</div></td>';

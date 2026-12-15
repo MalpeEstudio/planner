@@ -20,6 +20,7 @@ td { vertical-align: top; padding: 0; }
 .rejilla td { padding: 0 1.05em 1.05em 0; }
 .tarjeta { padding: 0; }
 .tarjeta .tit { font-size: 1.15em; font-weight: bold; margin-bottom: .45em; }
+.tarjeta .corrido { margin: 0 0 .6em; }
 ul { margin: 0 0 .6em; padding-left: 1.1em; }
 ol { margin: 0 0 .6em; padding-left: 1.4em; }
 li { margin-bottom: .3em; }

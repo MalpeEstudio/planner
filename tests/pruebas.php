@@ -337,7 +337,7 @@ comprobar('presupuesto: sin «Opción»', str_contains($htmlPres, 'Opción'), fa
 
 echo "Tabla de columnas y sin fondos\n";
 $celda = fn (string $t) => ['titulo' => $t, 'items' => [], 'nota' => ''];
-comprobar('tabla: página antigua es una fila', datos_pagina(['tipo' => 'columnas', 'datos' => json_encode(['titulo' => 'X', 'columnas' => [$celda('A'), $celda('B')]])])['tabla'], [[$celda('A'), $celda('B')]]);
+comprobar('tabla: página antigua es una fila', datos_pagina(['tipo' => 'columnas', 'datos' => json_encode(['titulo' => 'X', 'columnas' => [$celda('A'), $celda('B')]])])['tabla'], [[array_merge(CELDA_VACIA, $celda('A')), array_merge(CELDA_VACIA, $celda('B'))]]);
 $tb = datos_pagina_de_post('columnas', ['titulo' => 'T', 'n_filas' => '2', 'tabla' => [
     [['titulo' => 'A'], ['titulo' => 'B'], ['titulo' => 'C'], ['titulo' => 'D']],
     [['titulo' => ''], ['titulo' => 'E']],
@@ -379,6 +379,17 @@ comprobar('portada sin subtítulo: cliente se queda donde está', $re[array_sear
 $re = reajustar_huecos_vacios($port, [array_search('titulo', $cp)]);
 comprobar('portada sin título: sube el subtítulo', $re[array_search('subtitulo', $cp)]['y'], $port[array_search('titulo', $cp)]['y']);
 comprobar('sin título no sale nada', texto_hueco('titulo', ['titulo' => ''], 'precios', []), '');
+
+echo "Columna en lista o texto corrido\n";
+$dc = datos_pagina_de_post('columnas', ['n_filas' => 1, 'tabla' => [[
+    ['titulo' => 'A', 'formato' => 'lista', 'items' => "uno\ndos"],
+    ['titulo' => 'B', 'formato' => 'texto', 'items' => "Primer párrafo\nsigue.\n\nSegundo."],
+]]], [], []);
+comprobar('formato: lista guarda puntos', [$dc['tabla'][0][0]['formato'], $dc['tabla'][0][0]['items'], $dc['tabla'][0][0]['texto']], ['lista', ['uno', 'dos'], '']);
+comprobar('formato: texto guarda el texto', [$dc['tabla'][0][1]['formato'], $dc['tabla'][0][1]['items'], $dc['tabla'][0][1]['texto']], ['texto', [], "Primer párrafo\nsigue.\n\nSegundo."]);
+$hc = contenido_hueco('columnas', $dc, elemento_base('hueco'), []);
+comprobar('formato: texto corrido en párrafos', [substr_count($hc, '<p class="corrido">'), str_contains($hc, 'Primer párrafo<br />'), substr_count($hc, '<li>')], [2, true, 2]);
+comprobar('formato: datos antiguos son lista', tabla_columnas(['tabla' => [[['titulo' => 'X', 'items' => ['a']]]]])[0][0]['formato'], 'lista');
 
 echo "Etiquetas de tarea\n";
 $tp = fn (int $id, int $min, array $extra = []) => array_merge(['id' => $id, 'proyecto_id' => 1, 'nombre' => "T$id", 'estado' => 'por_hacer', 'prioridad' => 'normal',
