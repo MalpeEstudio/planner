@@ -25,7 +25,9 @@ function icono_original(): string
 /** Versión del icono para que el navegador no use uno viejo guardado. */
 function version_icono(): string
 {
-    return substr(md5(ajuste('icono_app') ?: 'serie'), 0, 8);
+    $propio = ajuste('icono_app');
+    // El de serie cambia con cada versión del archivo: su huella evita servir uno viejo de la caché.
+    return substr(md5($propio ?: 'serie-' . (string) @md5_file(RAIZ . '/public/assets/icono.png')), 0, 8);
 }
 
 /**
