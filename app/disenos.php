@@ -248,7 +248,7 @@ function normalizar_diseno(mixed $crudo, string $tipo, array $imagenes, array $f
         $n['vertical'] = isset(ALINEACIONES_VERTICALES[$e['vertical'] ?? '']) ? $e['vertical'] : 'top';
         $n['interlineado'] = numero_entre($e['interlineado'] ?? null, 0.8, 3, $b['interlineado']);
         $n['espaciado'] = numero_entre($e['espaciado'] ?? null, -5, 30, 0);
-        $n['relleno'] = color_guardable($e['relleno'] ?? '', '', true);
+        $n['relleno'] = $e['clase'] === 'forma' ? color_guardable($e['relleno'] ?? '', '', true) : ''; // solo las formas llevan fondo
         $n['radio'] = numero_entre($e['radio'] ?? null, 0, 600, 0);
         $n['borde'] = numero_entre($e['borde'] ?? null, 0, 40, 0);
         $n['borde_color'] = color_guardable($e['borde_color'] ?? '', 'principal');
@@ -331,7 +331,8 @@ function rutas_imagenes_plantilla(?int $plantillaId): array
 function css_caja(array $el, array $plantilla): string
 {
     $css = sprintf('left:%spt;top:%spt;width:%spt;height:%spt;', $el['x'], $el['y'], $el['w'], $el['h']);
-    if ($el['relleno'] !== '' && ($c = color_diseno($el['relleno'], $plantilla)) !== '') {
+    // Solo las formas llevan relleno: los textos y los recuadros de contenido van sin fondo.
+    if ($el['clase'] === 'forma' && $el['relleno'] !== '' && ($c = color_diseno($el['relleno'], $plantilla)) !== '') {
         $css .= 'background-color:' . $c . ';';
     }
     if ($el['radio'] > 0) {
@@ -477,27 +478,31 @@ function contenido_hueco(string $campo, array $d, array $el, array $ctx): string
             foreach (array_chunk($items, $porFila) as $fila) {
                 $h .= '<tr>';
                 foreach ($fila as $it) {
-                    $h .= '<td width="' . round(100 / $porFila) . '%"><div class="tarjeta fondo-secundario"><div class="tit">' . e($it['nombre']) . '</div>'
+                    $h .= '<td width="' . round(100 / $porFila) . '%"><div class="tarjeta"><div class="tit">' . e($it['nombre']) . '</div>'
                         . ($it['texto'] !== '' ? '<div>' . nl2br(e($it['texto'])) . '</div>' : '') . '</div></td>';
                 }
                 $h .= '</tr>';
             }
             return $h . '</table>';
         case 'columnas':
-            $cols = array_values(array_filter($d['columnas'] ?? [], fn ($c) => $c['titulo'] !== '' || $c['items'] || $c['nota'] !== ''));
-            if (!$cols) {
-                return '';
-            }
-            $h .= '<table class="rejilla"><tr>';
-            foreach ($cols as $c) {
-                $h .= '<td width="' . round(100 / count($cols)) . '%"><div class="tarjeta fondo-secundario">'
-                    . ($c['titulo'] !== '' ? '<div class="tit">' . e($c['titulo']) . '</div>' : '');
-                if ($c['items']) {
-                    $h .= '<ul>' . implode('', array_map(fn ($li) => '<li>' . e($li) . '</li>', $c['items'])) . '</ul>';
+            // Tabla de hasta 3×3, sin fondos: solo ordena los textos. Cada fila reparte su ancho entre sus columnas.
+            foreach (tabla_columnas($d) as $fila) {
+                $celdas = array_values(array_filter($fila, 'celda_con_texto'));
+                if (!$celdas) {
+                    continue;
                 }
-                $h .= ($c['nota'] !== '' ? '<div class="nota">' . nl2br(e($c['nota'])) . '</div>' : '') . '</div></td>';
+                $h .= '<table class="rejilla"><tr>';
+                foreach ($celdas as $c) {
+                    $h .= '<td width="' . round(100 / count($celdas), 2) . '%"><div class="tarjeta">'
+                        . ($c['titulo'] !== '' ? '<div class="tit">' . e($c['titulo']) . '</div>' : '');
+                    if ($c['items']) {
+                        $h .= '<ul>' . implode('', array_map(fn ($li) => '<li>' . e($li) . '</li>', $c['items'])) . '</ul>';
+                    }
+                    $h .= ($c['nota'] !== '' ? '<div class="nota">' . nl2br(e($c['nota'])) . '</div>' : '') . '</div></td>';
+                }
+                $h .= '</tr></table>';
             }
-            return $h . '</tr></table>';
+            return $h;
         case 'imagenes':
             $imgs = array_values(array_filter($d['imagenes'] ?? [], fn ($im) => isset($ctx['imagenes'][(int) $im['id']])));
             $cuantas = count($imgs);

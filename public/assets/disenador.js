@@ -86,7 +86,7 @@
     n.style.top = (el.y / ALTO * 100) + '%';
     n.style.width = (el.w / ANCHO * 100) + '%';
     n.style.height = (el.h / ALTO * 100) + '%';
-    n.style.backgroundColor = el.relleno ? color(el.relleno) : '';
+    n.style.backgroundColor = el.clase === 'forma' && el.relleno ? color(el.relleno) : '';
     n.style.borderRadius = el.radio > 0 ? Math.min(el.radio, Math.min(el.w, el.h) / 2) * s + 'px' : '';
     n.style.border = el.borde > 0 ? (el.borde * s) + 'px solid ' + color(el.borde_color) : '';
     n.style.opacity = el.opacidad < 100 ? String(el.opacidad / 100) : '';
@@ -417,7 +417,10 @@
     }
 
     var caja = grupo(el.clase === 'forma' ? 'Forma' : 'Caja');
-    caja.appendChild(selectorColor('Relleno', el.relleno, true, function (v) { cambiar('relleno', v); }));
+    // Solo las formas tienen relleno: los textos y los recuadros van sin fondo.
+    if (el.clase === 'forma') {
+      caja.appendChild(selectorColor('Relleno', el.relleno, true, function (v) { cambiar('relleno', v); }));
+    }
     var r5 = crear('div', 'rejilla-panel');
     r5.appendChild(campo('Esquinas (pt)', numero(el.radio, 1, function (v) { cambiar('radio', Math.max(0, v)); }, 0, 600), 'corto'));
     r5.appendChild(campo('Borde (pt)', numero(el.borde, 0.5, function (v) { cambiar('borde', Math.max(0, v)); }, 0, 40), 'corto'));

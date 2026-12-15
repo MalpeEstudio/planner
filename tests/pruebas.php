@@ -335,6 +335,24 @@ comprobar('presupuesto: sale el título', str_contains($htmlPres, 'Diseño de lo
 comprobar('presupuesto: no sale el servicio', preg_match('~>\s*Logotipo\s*<~', $htmlPres), 0);
 comprobar('presupuesto: sin «Opción»', str_contains($htmlPres, 'Opción'), false);
 
+echo "Tabla de columnas y sin fondos\n";
+$celda = fn (string $t) => ['titulo' => $t, 'items' => [], 'nota' => ''];
+comprobar('tabla: página antigua es una fila', datos_pagina(['tipo' => 'columnas', 'datos' => json_encode(['titulo' => 'X', 'columnas' => [$celda('A'), $celda('B')]])])['tabla'], [[$celda('A'), $celda('B')]]);
+$tb = datos_pagina_de_post('columnas', ['titulo' => 'T', 'n_filas' => '2', 'tabla' => [
+    [['titulo' => 'A'], ['titulo' => 'B'], ['titulo' => 'C'], ['titulo' => 'D']],
+    [['titulo' => ''], ['titulo' => 'E']],
+    [['titulo' => 'F']],
+]], [], []);
+comprobar('tabla: filas elegidas y máx. 3 columnas', array_map(fn ($f) => array_column($f, 'titulo'), $tb['tabla']), [['A', 'B', 'C'], ['E']]);
+comprobar('tabla: máx. 3 filas', count(datos_pagina_de_post('columnas', ['n_filas' => '9', 'tabla' => array_fill(0, 5, [['titulo' => 'x']])], [], [])['tabla']), 3);
+$htmlTabla = contenido_hueco('columnas', $tb, el('hueco', ['campo' => 'columnas']), []);
+comprobar('tabla: una tabla por fila', substr_count($htmlTabla, '<table'), 2);
+comprobar('tabla: sin fondo', str_contains($htmlTabla, 'fondo-'), false);
+comprobar('servicios: sin fondo', str_contains(contenido_hueco('servicios', ['items' => [['nombre' => 'A', 'texto' => '']]], el('hueco', ['campo' => 'servicios']), []), 'fondo-'), false);
+$nd2 = normalizar_diseno(['fondo' => ['color' => 'fondo'], 'elementos' => [['clase' => 'texto', 'texto' => 'Hola', 'relleno' => '#ff0000'], ['clase' => 'forma', 'relleno' => '#00ff00']]], 'texto', [], ['helvetica']);
+comprobar('diseño: texto sin relleno, forma con relleno', array_column($nd2['elementos'], 'relleno'), ['', '#00FF00']);
+comprobar('diseño: caja de texto sin fondo', str_contains(css_caja(array_merge(elemento_base('texto'), ['relleno' => '#FF0000']), plantilla_basica()), 'background'), false);
+
 echo "Etiquetas de tarea\n";
 $tp = fn (int $id, int $min, array $extra = []) => array_merge(['id' => $id, 'proyecto_id' => 1, 'nombre' => "T$id", 'estado' => 'por_hacer', 'prioridad' => 'normal',
     'minutos_estimados' => $min, 'restantes' => $min, 'fecha' => null, 'hora' => null, 'orden' => $id, 'no_partir' => 0, 'fecha_entrega' => null, 'fecha_inicio' => null], $extra);

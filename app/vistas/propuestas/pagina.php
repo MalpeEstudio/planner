@@ -64,19 +64,29 @@ $opServ = fn ($actual) => '<option value="">— Sin enlazar —</option>' . opci
     <?php return ob_get_clean(); }; ?>
     <?= filas_ampliables($fila, $d['items'], ['servicio_id' => null, 'nombre' => '', 'texto' => ''], 'Añadir servicio', MAX_ITEMS_SERVICIOS) ?>
 
-  <?php elseif ($tipo === 'columnas'): ?>
+  <?php elseif ($tipo === 'columnas'): $nFilas = count($d['tabla']); ?>
     <?= campo('titulo', 'Título', $d['titulo'], [], 'text', 'maxlength="190"') ?>
-    <div class="columnas-pagina">
-      <?php for ($i = 0; $i < MAX_COLUMNAS; $i++): $c = $d['columnas'][$i] ?? ['titulo' => '', 'items' => [], 'nota' => '']; $n = 'columnas[' . $i . ']'; ?>
-        <fieldset class="fila-pagina">
-          <legend>Columna <?= $i + 1 ?></legend>
-          <?= campo($n . '[titulo]', 'Título', $c['titulo'], [], 'text', 'maxlength="190"') ?>
-          <?= campo($n . '[items]', 'Lista (una línea por punto)', implode("\n", $c['items']), [], 'textarea', 'rows="6"') ?>
-          <?= campo($n . '[nota]', 'Nota (opcional)', $c['nota'], [], 'textarea', 'rows="2" maxlength="600"') ?>
+    <div class="campo campo--filas-tabla">
+      <label for="n-filas">Número de filas</label>
+      <select id="n-filas" name="n_filas" data-filas-tabla><?= opciones([1 => '1 fila', 2 => '2 filas', 3 => '3 filas'], $nFilas) ?></select>
+    </div>
+    <div class="tabla-columnas">
+      <?php for ($r = 0; $r < MAX_FILAS_TABLA; $r++): $celdas = $d['tabla'][$r] ?? [CELDA_VACIA]; ?>
+        <fieldset class="tabla-columnas__fila" data-tabla-fila="<?= $r ?>"<?= $r >= $nFilas ? ' hidden' : '' ?>>
+          <legend>Fila <?= $r + 1 ?></legend>
+          <?php $celda = function ($i, array $c) use ($r) { $n = 'tabla[' . $r . '][' . $i . ']'; ob_start(); ?>
+            <li class="fila-pagina tabla-columnas__celda">
+              <?= campo($n . '[titulo]', 'Título de la columna', $c['titulo'], [], 'text', 'maxlength="190"') ?>
+              <?= campo($n . '[items]', 'Lista (una línea por punto)', implode("\n", $c['items']), [], 'textarea', 'rows="5"') ?>
+              <?= campo($n . '[nota]', 'Nota (opcional)', $c['nota'], [], 'textarea', 'rows="2" maxlength="600"') ?>
+              <button class="boton boton--texto boton--peq" type="button" data-quitar-fila><?= icono('papelera') ?><span>Quitar columna</span></button>
+            </li>
+          <?php return ob_get_clean(); }; ?>
+          <?= filas_ampliables($celda, $celdas, CELDA_VACIA, 'Añadir columna', MAX_COLUMNAS) ?>
         </fieldset>
       <?php endfor; ?>
     </div>
-    <p class="ayuda">Una columna vacía no sale. Útil para opciones A/B/C.</p>
+    <p class="ayuda">Hasta 3 filas, cada una con 1 a 3 columnas. Las columnas reparten el ancho de su fila y no llevan fondo: solo ordenan los textos. Una columna vacía no sale.</p>
 
   <?php elseif ($tipo === 'imagenes'): ?>
     <?= campo('titulo', 'Título (opcional)', $d['titulo'], [], 'text', 'maxlength="190"') ?>

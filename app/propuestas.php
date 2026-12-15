@@ -8,7 +8,7 @@ const TIPOS_PAGINA = [
     'servicios' => ['Servicios', '«¿En qué podemos ayudarte?» y la lista de servicios'],
     'separador' => ['Separador', 'Título de sección'],
     'texto' => ['Texto libre', 'Un título y texto'],
-    'columnas' => ['Opciones en columnas', 'De 1 a 3 columnas, cada una con lista y nota'],
+    'columnas' => ['Tabla de columnas', 'Hasta 3 filas de 1 a 3 columnas, cada una con título, lista y nota'],
     'imagenes' => ['Imágenes', 'De 1 a 4 imágenes con pie'],
     'precios' => ['Precios', 'Grupos y conceptos con unidad'],
     'linea_tiempo' => ['Línea de tiempo', 'Fases y fechas'],
@@ -28,6 +28,8 @@ const UNIDADES_PRECIO = [
 
 const TITULO_SERVICIOS = '¿En qué podemos ayudarte?';
 const MAX_COLUMNAS = 3;
+const MAX_FILAS_TABLA = 3;
+const CELDA_VACIA = ['titulo' => '', 'items' => [], 'nota' => ''];
 const MAX_IMAGENES_PAGINA = 4;
 const MAX_ITEMS_SERVICIOS = 20;
 const MAX_FILAS_PRECIOS = 60;
@@ -59,7 +61,7 @@ function datos_pagina_nueva(string $tipo, array $propuesta = []): array
         'servicios' => ['items' => []],
         'separador' => ['numero' => '', 'titulo' => '', 'subtitulo' => ''],
         'texto' => ['titulo' => '', 'texto' => ''],
-        'columnas' => ['titulo' => '', 'columnas' => [['titulo' => '', 'items' => [], 'nota' => '']]],
+        'columnas' => ['titulo' => '', 'tabla' => [[CELDA_VACIA]]],
         'imagenes' => ['titulo' => '', 'imagenes' => []],
         'precios' => ['titulo' => 'Inversión', 'filas' => [], 'nota' => ''],
         'linea_tiempo' => ['titulo' => 'Cómo trabajaremos', 'fases' => []],
@@ -71,8 +73,38 @@ function datos_pagina_nueva(string $tipo, array $propuesta = []): array
 
 function datos_pagina(array $pagina): array
 {
-    $d = json_decode((string) $pagina['datos'], true);
-    return array_merge(datos_pagina_nueva($pagina['tipo']), is_array($d) ? $d : []);
+    $crudo = json_decode((string) $pagina['datos'], true);
+    $crudo = is_array($crudo) ? $crudo : [];
+    $d = array_merge(datos_pagina_nueva($pagina['tipo']), $crudo);
+    if ($pagina['tipo'] === 'columnas') {
+        $d['tabla'] = isset($crudo['tabla']) || isset($crudo['columnas']) ? tabla_columnas($crudo) : $d['tabla'];
+        unset($d['columnas']);
+    }
+    return $d;
+}
+
+/**
+ * Filas de la página «Tabla de columnas»: hasta 3 filas de 1 a 3 casillas (título, lista y nota).
+ * Las páginas de antes (una sola fila en `columnas`) se leen como una tabla de una fila.
+ */
+function tabla_columnas(array $d): array
+{
+    $filas = isset($d['tabla']) && is_array($d['tabla']) ? $d['tabla'] : [(array) ($d['columnas'] ?? [])];
+    $tabla = [];
+    foreach (array_slice($filas, 0, MAX_FILAS_TABLA) as $fila) {
+        $celdas = [];
+        foreach (array_slice(array_values((array) $fila), 0, MAX_COLUMNAS) as $c) {
+            $c = (array) $c;
+            $celdas[] = ['titulo' => (string) ($c['titulo'] ?? ''), 'items' => array_values(array_map('strval', (array) ($c['items'] ?? []))), 'nota' => (string) ($c['nota'] ?? '')];
+        }
+        $tabla[] = $celdas ?: [CELDA_VACIA];
+    }
+    return $tabla ?: [[CELDA_VACIA]];
+}
+
+function celda_con_texto(array $c): bool
+{
+    return $c['titulo'] !== '' || $c['items'] || $c['nota'] !== '';
 }
 
 /** Texto de un campo del POST, recortado. */
@@ -157,15 +189,21 @@ function datos_pagina_de_post_tipo(string $tipo, array $post, array $imagenesVal
             }
             return ['items' => array_slice($items, 0, MAX_ITEMS_SERVICIOS)];
         case 'columnas':
-            $cols = [];
-            foreach (array_slice((array) ($post['columnas'] ?? []), 0, MAX_COLUMNAS) as $c) {
-                $c = (array) $c;
-                $col = ['titulo' => texto_post($c, 'titulo', 190), 'items' => lista_de_texto(texto_post($c, 'items', 3000)), 'nota' => texto_post($c, 'nota', 600)];
-                if ($col['titulo'] !== '' || $col['items'] || $col['nota'] !== '') {
-                    $cols[] = $col;
+            // Número de filas elegido (1 a 3); las filas de más que vengan en el formulario no se guardan.
+            $nFilas = max(1, min(MAX_FILAS_TABLA, (int) ($post['n_filas'] ?? 1)));
+            $tabla = [];
+            foreach (array_slice(array_values((array) ($post['tabla'] ?? [])), 0, $nFilas) as $fila) {
+                $celdas = [];
+                foreach (array_slice(array_values((array) $fila), 0, MAX_COLUMNAS) as $c) {
+                    $c = (array) $c;
+                    $celda = ['titulo' => texto_post($c, 'titulo', 190), 'items' => lista_de_texto(texto_post($c, 'items', 3000)), 'nota' => texto_post($c, 'nota', 600)];
+                    if (celda_con_texto($celda)) {
+                        $celdas[] = $celda;
+                    }
                 }
+                $tabla[] = $celdas ?: [CELDA_VACIA];
             }
-            return ['titulo' => $t('titulo', 190), 'columnas' => $cols ?: [['titulo' => '', 'items' => [], 'nota' => '']]];
+            return ['titulo' => $t('titulo', 190), 'tabla' => $tabla ?: [[CELDA_VACIA]]];
         case 'imagenes':
             return ['titulo' => $t('titulo', 190), 'imagenes' => imagenes_de_post($post, $imagenesValidas)];
         case 'precios':
@@ -371,10 +409,10 @@ function datos_ejemplo(string $tipo): array
         ]],
         'separador' => ['numero' => '01', 'titulo' => 'Nuestra propuesta', 'subtitulo' => 'Qué haremos y cómo'],
         'texto' => ['titulo' => 'Lo que nos habéis contado', 'texto' => "Queréis una imagen que se reconozca y una web que traiga clientes.\n\nProponemos empezar por la identidad y, con ella aprobada, diseñar la web."],
-        'columnas' => ['titulo' => 'Elige la opción', 'columnas' => [
+        'columnas' => ['titulo' => 'Elige la opción', 'tabla' => [[
             ['titulo' => 'Básica', 'items' => ['Logotipo', 'Paleta de colores'], 'nota' => 'Dos rondas de cambios.'],
             ['titulo' => 'Completa', 'items' => ['Logotipo', 'Paleta de colores', 'Manual de marca'], 'nota' => 'Tres rondas de cambios.'],
-        ]],
+        ]]],
         'imagenes' => ['titulo' => 'Trabajos parecidos', 'imagenes' => []],
         'precios' => ['titulo' => 'Inversión', 'nota' => '', 'filas' => [
             ['grupo' => 'Diseño', 'concepto' => 'Logotipo', 'precio' => 600, 'unidad' => 'unico'],

@@ -18,7 +18,7 @@ td { vertical-align: top; padding: 0; }
 /* Contenido con estructura: los tamaños van en em, relativos al tamaño del hueco. */
 .rejilla { width: 100%; }
 .rejilla td { padding: 0 1.05em 1.05em 0; }
-.tarjeta { padding: 1.2em 1.4em; }
+.tarjeta { padding: 0; }
 .tarjeta .tit { font-size: 1.15em; font-weight: bold; margin-bottom: .45em; }
 ul { margin: 0 0 .6em; padding-left: 1.1em; }
 ol { margin: 0 0 .6em; padding-left: 1.4em; }

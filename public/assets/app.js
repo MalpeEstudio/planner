@@ -566,3 +566,18 @@
     caja.insertBefore(editor, area);
   });
 })();
+
+// Página «Tabla de columnas» de las propuestas: el número de filas elegido muestra u oculta las filas.
+(function () {
+  document.querySelectorAll('[data-filas-tabla]').forEach(function (sel) {
+    var form = sel.closest('form');
+    function aplicar() {
+      var n = parseInt(sel.value, 10) || 1;
+      form.querySelectorAll('[data-tabla-fila]').forEach(function (f) {
+        f.hidden = parseInt(f.getAttribute('data-tabla-fila'), 10) >= n;
+      });
+    }
+    sel.addEventListener('change', aplicar);
+    aplicar();
+  });
+})();
