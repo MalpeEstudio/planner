@@ -76,6 +76,8 @@ function rutas(): array
         ['POST', '/subtareas/{id}/borrar', 'subtarea_borrar'],
         ['POST', '/subtareas/{id}/mover', 'subtarea_mover'],
         ['POST', '/tareas/{id}/dia', 'tarea_dia'],
+        ['POST', '/jornada/finalizar', 'jornada_finalizar'],
+        ['POST', '/jornada/reanudar', 'jornada_reanudar'],
         ['POST', '/tareas/{id}/registros', 'registro_crear'],
         ['POST', '/registros/{id}/borrar', 'registro_borrar'],
         ['GET', '/calendario', 'calendario_ver'],

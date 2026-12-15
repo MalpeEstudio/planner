@@ -72,7 +72,6 @@ function datos_tarea(?array $actual = null): array
     if ($minutos === null) {
         $errores['horas'] = 'Escribe las horas como 1,5, 1:30 o 90 min.';
     }
-    $prioridad = entrada('prioridad');
     $fecha = entrada('fecha');
     $hora = entrada('hora');
     if ($fecha !== '' && !DateTimeImmutable::createFromFormat('!Y-m-d', $fecha)) {
@@ -81,17 +80,20 @@ function datos_tarea(?array $actual = null): array
     if ($hora !== '' && !preg_match('/^([01]?\d|2[0-3]):[0-5]\d$/', $hora)) {
         $errores['hora'] = 'Hora no válida.';
     }
+    $etiquetas = etiquetas_de_post();
+    if ($etiquetas['fecha_fija'] && $fecha === '') {
+        $errores['fecha'] = 'Una tarea con «Fecha fija» necesita fecha.';
+    }
     $paso = (int) ($tipo['paso_min'] ?? 15);
     return [[
         'nombre' => $nombre,
         'tipo_tarea_id' => (int) ($tipo['id'] ?? 0),
         // Se redondea hacia arriba al paso del tipo (15 o 5 min).
         'minutos_estimados' => $minutos ? redondear_arriba($minutos, $paso) : 0,
-        'prioridad' => isset(PRIORIDADES[$prioridad]) ? $prioridad : 'normal',
         'fecha' => $fecha !== '' ? $fecha : null,
         'hora' => $hora !== '' ? $hora : null,
         'notas' => entrada('notas') ?: null,
-    ], $errores];
+    ] + $etiquetas, $errores];
 }
 
 function tarea_crear(): void
@@ -231,6 +233,9 @@ function tarea_estado(int $id): void
     transaccion(function () use ($id, $estado) {
         // El cronómetro sigue al estado: En curso lo arranca; cualquier otro lo para.
         if ($estado === 'en_curso') {
+            if (jornada_finalizada(date('Y-m-d'))) {
+                guardar_ajuste('jornada_finalizada', ''); // Empezar una tarea reabre la jornada.
+            }
             consulta("UPDATE tareas SET estado = 'por_hacer' WHERE estado = 'en_curso' AND id <> ?", [$id]);
             empezar_cronometro($id);
         } else {
@@ -389,6 +394,9 @@ function tarea_dia(int $id): void
     }
     if ($t['estado'] === 'en_curso') {
         $fallo('La tarea está en curso. Páusala antes de moverla a otro día.');
+    }
+    if (!empty($t['fecha_fija'])) {
+        $fallo('Tiene «Fecha fija»: cámbiale la fecha desde su ficha si de verdad hay que moverla.');
     }
     $fecha = leer_fecha('fecha');
     if (!$fecha) {

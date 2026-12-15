@@ -94,7 +94,7 @@ $diasLetra = [1 => 'L', 'M', 'X', 'J', 'V', 'S', 'D'];
         $filaTarea = function (array $x) use ($desde, $dias, $fin, $hoyEnVentana, $hoyCol, $clases) {
             $t = $x['t'];
             $c = gantt_columnas($x['a'], $x['b'], $desde, $dias);
-            $movible = $t['estado'] === 'por_hacer';
+            $movible = $t['estado'] === 'por_hacer' && empty($t['fecha_fija']);
             ob_start(); ?>
             <div class="gantt-fila gantt-fila--tarea gantt-fila--<?= e($t['estado']) ?>">
               <span class="gantt-fila__nombre"><a href="<?= e(url('/tareas/' . $t['id'])) ?>"><?= $x['fija'] ? '◆ ' : '' ?><?= e($t['nombre']) ?></a></span>

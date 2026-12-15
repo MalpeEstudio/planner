@@ -95,12 +95,12 @@ $tiposRecurrencia = $tiposTarea;
         <div class="campo"><label for="nt-n">Nombre</label><input id="nt-n" name="nombre" required maxlength="190"></div>
         <div class="campo"><label for="nt-t">Tipo</label><select id="nt-t" name="tipo_tarea_id"><?= opciones($tiposTarea, '') ?></select></div>
         <div class="campo"><label for="nt-h">Horas estimadas</label><input id="nt-h" name="horas" inputmode="decimal" placeholder="1,5"></div>
-        <div class="campo"><label for="nt-p">Prioridad</label><select id="nt-p" name="prioridad"><?= opciones(PRIORIDADES, 'normal') ?></select></div>
         <?php if ($servicios): ?>
           <div class="campo"><label for="nt-s">Servicio</label><select id="nt-s" name="proyecto_servicio_id"><?= opciones($opcionesServicio, '') ?></select></div>
         <?php endif; ?>
         <div class="campo"><label for="nt-f">Fecha (opcional)</label><input id="nt-f" type="date" name="fecha"></div>
       </div>
+      <?= campo_etiquetas([], 'nt-etq') ?>
       <div class="acciones"><button class="boton boton--principal" type="submit">Añadir tarea</button></div>
     </form>
   </details>

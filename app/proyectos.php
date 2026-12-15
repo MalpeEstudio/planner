@@ -24,13 +24,107 @@ const ESTADOS_TAREA = [
     'hecha' => 'Hecha',
 ];
 
-/** Prioridades: colores lejos del rojo, amarillo y verde del semáforo. */
-const PRIORIDADES = [
-    'baja' => 'Baja',
-    'normal' => 'Normal',
-    'alta' => 'Alta',
+/**
+ * Etiquetas de tarea (se pueden combinar). Colores de las maquetas, lejos del rojo, amarillo
+ * y verde del semáforo. «Fecha fija» también sale sola en las tareas con hora o de tipo Fecha fija.
+ */
+const ETIQUETAS_TAREA = [
+    'prioritaria' => 'Prioritario',
     'urgente' => 'Urgente',
+    'importante' => 'Importante',
+    'fecha_fija' => 'Fecha fija',
 ];
+
+/** Orden de las tareas según sus etiquetas (columna `prioridad`, calculada con clave_prioridad()). */
+const PRIORIDADES = [
+    'prioritario' => 'Prioritario',
+    'urgente_importante' => 'Urgente e importante',
+    'urgente' => 'Urgente',
+    'importante' => 'Importante',
+    'normal' => 'Sin etiqueta',
+];
+
+/** Clave de PRIORIDADES para unas etiquetas. */
+function clave_prioridad(array $t): string
+{
+    if (!empty($t['prioritaria'])) {
+        return 'prioritario';
+    }
+    if (!empty($t['urgente'])) {
+        return !empty($t['importante']) ? 'urgente_importante' : 'urgente';
+    }
+    return !empty($t['importante']) ? 'importante' : 'normal';
+}
+
+/** Lee las casillas etiquetas[] de un formulario: [prioritaria, urgente, importante, fecha_fija] => 0/1. */
+function etiquetas_de_post(): array
+{
+    $marcadas = array_map('strval', (array) ($_POST['etiquetas'] ?? []));
+    $datos = [];
+    foreach (ETIQUETAS_TAREA as $clave => $_) {
+        $datos[$clave] = in_array($clave, $marcadas, true) ? 1 : 0;
+    }
+    $datos['prioridad'] = clave_prioridad($datos);
+    return $datos;
+}
+
+function tiene_fecha_fija(array $t): bool
+{
+    return !empty($t['fecha_fija']) || !empty($t['hora']) || ($t['tipo_clave'] ?? '') === 'fecha_fija';
+}
+
+/**
+ * Etiquetas de una tarea, en el orden de las maquetas: clave => nombre. Si la fila no trae las
+ * columnas nuevas, se deducen de `prioridad`.
+ */
+function etiquetas_tarea(array $t, bool $conFechaFija = true): array
+{
+    if (!array_key_exists('urgente', $t)) {
+        $p = (string) ($t['prioridad'] ?? 'normal');
+        $t['prioritaria'] = $p === 'prioritario';
+        $t['urgente'] = in_array($p, ['urgente', 'urgente_importante'], true);
+        $t['importante'] = in_array($p, ['importante', 'urgente_importante'], true);
+    }
+    $lista = [];
+    foreach (['prioritaria', 'urgente', 'importante'] as $k) {
+        if (!empty($t[$k])) {
+            $lista[$k] = ETIQUETAS_TAREA[$k];
+        }
+    }
+    if ($conFechaFija && tiene_fecha_fija($t)) {
+        $lista['fecha_fija'] = 'Fecha fija';
+    }
+    return $lista;
+}
+
+/** Pastillas de color con las etiquetas de la tarea. */
+function etiquetas_tarea_html(array $t, bool $conFechaFija = true): string
+{
+    $html = '';
+    foreach (etiquetas_tarea($t, $conFechaFija) as $k => $nombre) {
+        $html .= '<span class="etq etq--' . str_replace('_', '-', $k) . '">' . e($nombre) . '</span>';
+    }
+    return $html;
+}
+
+/** Pastilla de estado del plan (Hecha, En curso, Ocupado, Extra, Atrasada…). */
+function etiqueta_estado_html(string $nombre): string
+{
+    $clase = strtolower(strtr($nombre, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', ' ' => '-']));
+    return '<span class="etq etq--' . e($clase) . '">' . e($nombre) . '</span>';
+}
+
+/** Casillas para marcar las etiquetas en un formulario. */
+function campo_etiquetas(array $t, string $idBase = 'etq'): string
+{
+    $html = '<fieldset class="campo campo--etiquetas"><legend>Etiquetas</legend><div class="casillas-etiquetas">';
+    foreach (ETIQUETAS_TAREA as $k => $nombre) {
+        $id = $idBase . '-' . $k;
+        $html .= '<label class="casilla-etq" for="' . e($id) . '"><input type="checkbox" id="' . e($id) . '" name="etiquetas[]" value="' . e($k) . '"'
+            . (!empty($t[$k]) ? ' checked' : '') . '> <span class="etq etq--' . str_replace('_', '-', $k) . '">' . e($nombre) . '</span></label>';
+    }
+    return $html . '</div><p class="ayuda">«Fecha fija» necesita fecha: esa tarea se hace ese día y no se mueve.</p></fieldset>';
+}
 
 const REGLAS_REPETICION = [
     'laborable' => 'Cada día laborable',

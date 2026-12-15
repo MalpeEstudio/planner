@@ -5,7 +5,8 @@
 /** Tarea en curso con su registro abierto (o null). */
 function tarea_en_curso(): ?array
 {
-    return fila("SELECT t.id, t.nombre, t.minutos_estimados, t.proyecto_id, p.nombre AS proyecto_nombre,
+    return fila("SELECT t.id, t.nombre, t.minutos_estimados, t.proyecto_id, t.prioridad, t.prioritaria, t.urgente, t.importante,
+            t.fecha_fija, t.hora, p.nombre AS proyecto_nombre,
             c.nombre_comercial AS cliente_nombre, r.inicio AS registro_inicio
         FROM tareas t
         JOIN proyectos p ON p.id = t.proyecto_id
@@ -13,6 +14,23 @@ function tarea_en_curso(): ?array
         LEFT JOIN registros_tiempo r ON r.tarea_id = t.id AND r.fin IS NULL
         WHERE t.estado = 'en_curso'
         ORDER BY r.inicio DESC LIMIT 1") ?: null;
+}
+
+/**
+ * Hora (H:i) a la que se dio por finalizada la jornada de ese día, o null. Se guarda en el ajuste
+ * `jornada_finalizada` como «Y-m-d H:i». Con la jornada finalizada el plan no coloca nada más ese día.
+ */
+function jornada_finalizada(string $fecha): ?string
+{
+    $v = ajuste('jornada_finalizada');
+    return str_starts_with($v, $fecha . ' ') ? substr($v, 11, 5) : null;
+}
+
+/** Hora (H:i) del primer registro de tiempo del día, o null. */
+function jornada_inicio(string $fecha): ?string
+{
+    $v = valor('SELECT MIN(inicio) FROM registros_tiempo WHERE inicio BETWEEN ? AND ?', [$fecha . ' 00:00:00', $fecha . ' 23:59:59']);
+    return $v ? substr((string) $v, 11, 5) : null;
 }
 
 /** Cierra todos los registros abiertos (como mucho debería haber uno). */
@@ -62,7 +80,7 @@ function reloj(int $segundos): string
 /** Registros de un día, agrupados por tarea, para mostrar el tiempo real en días pasados. */
 function registros_del_dia(string $fecha): array
 {
-    return filas("SELECT r.tarea_id, t.nombre, t.prioridad, t.es_llamadas, tt.clave AS tipo_clave, p.nombre AS proyecto_nombre,
+    return filas("SELECT r.tarea_id, t.nombre, t.estado, t.prioridad, t.prioritaria, t.urgente, t.importante, t.fecha_fija, t.hora, t.es_llamadas, tt.clave AS tipo_clave, p.nombre AS proyecto_nombre,
             c.nombre_comercial AS cliente_nombre, MIN(r.inicio) AS inicio, MAX(COALESCE(r.fin, NOW())) AS fin,
             SUM(TIMESTAMPDIFF(SECOND, GREATEST(r.inicio, ?), LEAST(COALESCE(r.fin, NOW()), ?))) AS segundos
         FROM registros_tiempo r
@@ -71,6 +89,6 @@ function registros_del_dia(string $fecha): array
         JOIN proyectos p ON p.id = t.proyecto_id
         LEFT JOIN clientes c ON c.id = p.cliente_id
         WHERE r.inicio < ? AND COALESCE(r.fin, NOW()) > ?
-        GROUP BY r.tarea_id, t.nombre, t.prioridad, t.es_llamadas, tt.clave, p.nombre, c.nombre_comercial
+        GROUP BY r.tarea_id, t.nombre, t.estado, t.prioridad, t.prioritaria, t.urgente, t.importante, t.fecha_fija, t.hora, t.es_llamadas, tt.clave, p.nombre, c.nombre_comercial
         ORDER BY inicio", [$fecha . ' 00:00:00', $fecha . ' 23:59:59', $fecha . ' 23:59:59', $fecha . ' 00:00:00']);
 }

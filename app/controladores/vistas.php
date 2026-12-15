@@ -34,7 +34,8 @@ function elementos_dia(string $fecha, array $plan, array $eventosPorDia, string 
                 'nombre' => $r['nombre'], 'detalle' => ($r['cliente_nombre'] ? $r['cliente_nombre'] . ' · ' : '') . $r['proyecto_nombre'] . ' · ' . formato_horas($min) . ' reales',
                 'ini' => $ini->format('Y-m-d') === $fecha ? minutos_de_hora($ini->format('H:i')) : 0,
                 'fin' => $fin->format('Y-m-d') === $fecha ? minutos_de_hora($fin->format('H:i')) : 1440,
-                'min' => $min, 'prioridad' => $r['prioridad'], 'tarea_id' => (int) $r['tarea_id'], 'etiquetas' => ['Hecho'],
+                'min' => $min, 'prioridad' => $r['prioridad'], 'tarea_id' => (int) $r['tarea_id'], 'etiquetas' => [es_llamada($r) ? 'Extra' : ['hecha' => 'Hecha', 'en_curso' => 'Trabajado'][$r['estado']] ?? 'Trabajado'],
+                'etq' => etiquetas_tarea($r), 'fija' => tiene_fecha_fija($r),
             ];
         }
     }
@@ -53,16 +54,20 @@ function elementos_dia(string $fecha, array $plan, array $eventosPorDia, string 
             if (!empty($bloques[0]['a_su_hora'])) {
                 $etiquetas[] = 'A su hora';
             }
+            if (es_llamada($t)) {
+                $etiquetas[] = 'Extra';
+            }
             if ($t['fecha'] && $t['fecha'] < $hoyIso) {
                 $etiquetas[] = 'Atrasada';
             }
             $r = $plan['tareas'][$id];
             $parte = $r['primero'] !== $r['ultimo'] ? ' · parte de ' . formato_horas($t['restantes']) : '';
             $items[] = [
-                'tipo' => es_llamada($t) ? 'llamada' : 'tarea', 'real' => false, 'movible' => $t['estado'] !== 'en_curso',
+                'tipo' => es_llamada($t) ? 'llamada' : 'tarea', 'real' => false, 'movible' => $t['estado'] !== 'en_curso' && empty($t['fecha_fija']),
                 'nombre' => $t['nombre'], 'detalle' => ($t['cliente_nombre'] ? $t['cliente_nombre'] . ' · ' : '') . $t['proyecto_nombre'] . $parte,
                 'ini' => $bloques[0]['ini'], 'fin' => end($bloques)['fin'], 'min' => $min, 'prioridad' => $t['prioridad'],
                 'tarea_id' => $id, 'estado' => $t['estado'], 'etiquetas' => $etiquetas,
+                'etq' => etiquetas_tarea($t), 'fija' => tiene_fecha_fija($t), 'estimados' => (int) $t['minutos_estimados'],
             ];
         }
     }
@@ -71,7 +76,8 @@ function elementos_dia(string $fecha, array $plan, array $eventosPorDia, string 
             'tipo' => 'evento', 'real' => false, 'movible' => false, 'nombre' => $e['titulo'],
             'detalle' => ($e['calendario'] ?? 'Google Calendar') . ($e['ocupa'] ? '' : ' · no ocupa'), 'color' => $e['color'] ?? COLOR_CALENDARIO_DEFECTO,
             'ini' => $e['todo_el_dia'] ? null : $e['ini'], 'fin' => $e['todo_el_dia'] ? null : $e['fin'],
-            'min' => $e['todo_el_dia'] ? 0 : $e['fin'] - $e['ini'], 'prioridad' => 'normal', 'tarea_id' => null, 'etiquetas' => [],
+            'min' => $e['todo_el_dia'] ? 0 : $e['fin'] - $e['ini'], 'prioridad' => 'normal', 'tarea_id' => null,
+            'etiquetas' => $e['ocupa'] && !$e['todo_el_dia'] ? ['Ocupado'] : [], 'etq' => [], 'fija' => false,
         ];
     }
     usort($items, fn ($a, $b) => [$a['ini'] ?? -1, $a['real'] ? 0 : 1] <=> [$b['ini'] ?? -1, $b['real'] ? 0 : 1]);
@@ -88,10 +94,25 @@ function hoy_ver(): void
     $dia = fecha_get('dia') ?? $hoyIso;
     $diaFecha = new DateTimeImmutable($dia);
     $plan = plan();
-    $mesIni = $diaFecha->modify('first day of this month');
-    $mesFin = $diaFecha->modify('last day of this month');
-    $eventos = eventos_por_dia($mesIni->modify('-7 days')->format('Y-m-d'), $mesFin->modify('+7 days')->format('Y-m-d'));
+
+    // Mes del calendario: el del día elegido, o el que se pida con ?mes=AAAA-MM.
+    $mesTexto = (string) ($_GET['mes'] ?? '');
+    $mesIni = preg_match('/^\d{4}-\d{2}$/', $mesTexto) ? new DateTimeImmutable($mesTexto . '-01') : $diaFecha->modify('first day of this month');
+    $mesIni = $mesIni->setTime(0, 0);
+    $semanas = semanas_mes($mesIni);
+    $primero = $semanas[0][0]->format('Y-m-d');
+    $ultimo = end($semanas)[6]->format('Y-m-d');
+    $eventos = eventos_por_dia(min($primero, $dia), max($ultimo, $dia));
     $items = elementos_dia($dia, $plan, $eventos, $hoyIso);
+
+    // Lo que hay en cada día del calendario (para los puntos y el desplegable).
+    $diasMes = [];
+    foreach ($semanas as $semana) {
+        foreach ($semana as $d) {
+            $f = $d->format('Y-m-d');
+            $diasMes[$f] = $f === $dia ? $items : elementos_dia($f, $plan, $eventos, $hoyIso);
+        }
+    }
 
     // Capacidad del día elegido.
     $capacidad = $plan['dias'][$dia] ?? null;
@@ -99,30 +120,48 @@ function hoy_ver(): void
         $h = huecos_dia($diaFecha, $eventos[$dia] ?? []);
         $capacidad = ['jornada' => $h['jornada'], 'eventos' => $h['eventos'], 'libre' => $h['libre'], 'margen' => 0, 'tareas' => 0, 'sin_usar' => $h['libre']];
     }
-    $llamadasMin = array_sum(array_map(fn ($i) => $i['min'], array_filter($items, fn ($i) => $i['tipo'] === 'llamada')));
+    $llamadasMin = array_sum(array_map(fn ($i) => $i['min'], array_filter($items, fn ($i) => $i['tipo'] === 'llamada' && !$i['real'])));
 
     // Lo que tenía fecha de hoy (o estaba atrasado) y no cabe hoy.
     $noCaben = [];
+    $atrasadas = 0;
     if ($dia === $hoyIso) {
         foreach ($plan['info'] as $id => $t) {
+            if ($t['fecha'] && $t['fecha'] < $hoyIso) {
+                $atrasadas++;
+            }
             if ($t['fecha'] && $t['fecha'] <= $hoyIso && ($plan['tareas'][$id]['ultimo'] ?? '9999') > $hoyIso) {
                 $noCaben[] = $t;
             }
         }
     }
 
-    // Mini calendario del mes con puntos.
-    $puntos = [];
-    foreach ($plan['dias'] as $f => $d) {
-        if ($d['bloques']) {
-            $puntos[$f]['tareas'] = true;
+    // Resumen: último día con tiempo apuntado antes de hoy.
+    $anterior = null;
+    if ($dia === $hoyIso) {
+        $f = valor('SELECT DATE(MAX(inicio)) FROM registros_tiempo WHERE inicio < ?', [$hoyIso . ' 00:00:00']);
+        if ($f) {
+            $f = (string) $f;
+            $anterior = [
+                'fecha' => $f,
+                'hechas' => (int) valor("SELECT COUNT(*) FROM tareas WHERE estado = 'hecha' AND DATE(hecha_en) = ?", [$f]),
+                'sin_acabar' => (int) valor("SELECT COUNT(DISTINCT r.tarea_id) FROM registros_tiempo r JOIN tareas t ON t.id = r.tarea_id
+                    WHERE DATE(r.inicio) = ? AND t.estado <> 'hecha' AND t.es_llamadas = 0", [$f]),
+                'minutos' => intdiv(array_sum(array_map(fn ($r) => (int) $r['segundos'], registros_del_dia($f))), 60),
+            ];
         }
     }
-    foreach (filas('SELECT DISTINCT DATE(inicio) AS f FROM registros_tiempo WHERE inicio BETWEEN ? AND ?', [$mesIni->modify('-7 days')->format('Y-m-d'), $mesFin->format('Y-m-d 23:59:59')]) as $r) {
-        $puntos[$r['f']]['tareas'] = true;
-    }
-    foreach ($eventos as $f => $lista) {
-        $puntos[$f]['eventos'] = true;
+
+    // Tarea activa o, si no hay, la siguiente del plan de hoy.
+    $enCurso = tarea_en_curso();
+    $siguiente = null;
+    if (!$enCurso && $dia === $hoyIso) {
+        foreach ($items as $i) {
+            if ($i['tarea_id'] && !$i['real'] && $i['tipo'] === 'tarea') {
+                $siguiente = $plan['info'][$i['tarea_id']] + ['ini' => $i['ini'], 'min_hoy' => $i['min']];
+                break;
+            }
+        }
     }
 
     $activos = "'" . implode("','", ESTADOS_ACTIVOS) . "'";
@@ -148,16 +187,44 @@ function hoy_ver(): void
         'capacidad' => $capacidad,
         'llamadasMin' => $llamadasMin,
         'noCaben' => $noCaben,
+        'atrasadas' => $atrasadas,
         'sinHueco' => array_map(fn ($id) => $plan['info'][$id], $plan['sin_hueco']),
         'mesIni' => $mesIni,
-        'puntos' => $puntos,
+        'semanas' => $semanas,
+        'diasMes' => $diasMes,
         'entregas' => $entregas,
-        'enCursoHoy' => tarea_en_curso(),
+        'enCurso' => $enCurso,
+        'siguiente' => $siguiente,
+        'anterior' => $anterior,
+        'jornadaInicio' => jornada_inicio($hoyIso),
+        'jornadaFin' => jornada_finalizada($hoyIso),
         'perfilVacio' => trim((string) valor('SELECT nombre_comercial FROM perfil_empresa WHERE id = 1')) === '',
         'hechasHoy' => (int) valor("SELECT COUNT(*) FROM tareas WHERE estado = 'hecha' AND DATE(hecha_en) = ?", [$hoyIso]),
         'hayProyectos' => (bool) valor('SELECT COUNT(*) FROM proyectos WHERE cliente_id IS NOT NULL'),
         'gcalError' => implode(' · ', gcal_errores()),
     ]);
+}
+
+/** Da por terminada la jornada de hoy: para el cronómetro y lo que quedaba pasa a los próximos días. */
+function jornada_finalizar(): void
+{
+    $hoyIso = date('Y-m-d');
+    transaccion(function () {
+        parar_cronometro();
+        consulta("UPDATE tareas SET estado = 'por_hacer', actualizada = NOW() WHERE estado = 'en_curso'");
+        guardar_ajuste('jornada_finalizada', date('Y-m-d H:i'));
+    });
+    $min = intdiv(array_sum(array_map(fn ($r) => (int) $r['segundos'], registros_del_dia($hoyIso))), 60);
+    $hechas = (int) valor("SELECT COUNT(*) FROM tareas WHERE estado = 'hecha' AND DATE(hecha_en) = ?", [$hoyIso]);
+    aviso('Jornada finalizada. Hoy: ' . formato_horas($min) . ' de trabajo y ' . $hechas . ($hechas === 1 ? ' tarea hecha' : ' tareas hechas') . '. Lo que quedaba pasa a los próximos días.');
+    redirigir('/');
+}
+
+function jornada_reanudar(): void
+{
+    guardar_ajuste('jornada_finalizada', '');
+    aviso('Jornada reanudada: el plan vuelve a contar con lo que queda de hoy.');
+    redirigir('/');
 }
 
 /* ---------- Calendario ---------- */
@@ -248,7 +315,7 @@ function kanban_ver(): void
             WHERE p.estado <> 'terminado'
               AND NOT (t.recurrencia_id IS NOT NULL AND t.fecha > ?)
               AND (t.estado <> 'hecha' OR t.hecha_en >= ?)
-            ORDER BY FIELD(t.prioridad, 'urgente', 'alta', 'normal', 'baja'), COALESCE(t.fecha, p.fecha_entrega, '9999-12-31'), p.id, t.orden, t.id",
+            ORDER BY FIELD(t.prioridad, 'prioritario', 'urgente_importante', 'urgente', 'importante', 'normal'), COALESCE(t.fecha, p.fecha_entrega, '9999-12-31'), p.id, t.orden, t.id",
             [$hoyIso, date('Y-m-d', strtotime('-7 days'))]);
         $reales = minutos_reales(array_column($tareas, 'id'));
         $plan = plan();
@@ -267,7 +334,7 @@ function kanban_ver(): void
         } else {
             $pendientes = array_filter($tareas, fn ($t) => $t['estado'] !== 'hecha');
             if ($agrupar === 'prioridad') {
-                foreach (array_reverse(PRIORIDADES, true) as $k => $nombre) {
+                foreach (PRIORIDADES as $k => $nombre) {
                     $columnas[$k] = ['nombre' => $nombre, 'items' => array_values(array_filter($pendientes, fn ($t) => $t['prioridad'] === $k))];
                 }
             } else {

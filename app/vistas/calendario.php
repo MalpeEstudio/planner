@@ -10,6 +10,9 @@ $claseItem = function (array $i): string {
     if ($i['tipo'] !== 'evento') {
         $c .= ' cal-item--prio-' . $i['prioridad'];
     }
+    if ($i['fija']) {
+        $c .= ' cal-item--fija';
+    }
     if ($i['real']) {
         $c .= ' cal-item--real';
     }
@@ -50,7 +53,7 @@ $textoItem = function (array $i): string {
     <a class="boton boton--texto cal__finde" href="<?= e(url('/calendario?mes=' . $mes->format('Y-m') . '&finde=' . ($verFinde ? '0' : '1'))) ?>"><?= $verFinde ? 'Ocultar fin de semana' : 'Mostrar fin de semana' ?></a>
   </div>
   <p class="leyenda leyenda--cal">
-    <span><i class="muestra muestra--tarea"></i>Tarea (borde: prioridad)</span>
+    <span><i class="muestra muestra--tarea"></i>Tarea (borde: Prioritario, Urgente o Importante)</span>
     <span><i class="muestra muestra--llamada"></i>Llamada</span>
     <span><i class="muestra muestra--evento"></i>Google</span>
     <span><i class="muestra muestra--real"></i>Tiempo real</span>
@@ -120,6 +123,7 @@ $textoItem = function (array $i): string {
           <span class="dia-lista__cuerpo">
             <?php if ($i['tarea_id']): ?><a href="<?= e(url('/tareas/' . $i['tarea_id'])) ?>" class="lista__titulo"><?= e($i['nombre']) ?></a><?php else: ?><span class="lista__titulo"><?= $i['tipo'] === 'evento' ? punto_color($i['color'] ?? null) . ' ' : '' ?><?= e($i['nombre']) ?></span><?php endif; ?>
             <span class="lista__meta"><?= e($i['detalle']) ?><?= !$i['real'] && $i['ini'] !== null ? ' · ' . e(formato_horas($i['min'])) : '' ?></span>
+            <?php if ($i['etq']): ?><span class="etiquetas-fila"><?php foreach ($i['etq'] as $k => $n): ?><span class="etq etq--<?= e(str_replace('_', '-', $k)) ?>"><?= e($n) ?></span><?php endforeach; ?></span><?php endif; ?>
             <?php if ($i['movible']): ?>
               <form method="post" action="<?= e(url('/tareas/' . $i['tarea_id'] . '/dia')) ?>" class="mover-dia mover-dia--compacto">
                 <?= campo_csrf() ?>

@@ -23,7 +23,7 @@ $accion = fn (string $estado, string $texto, string $ico, string $clase = 'boton
     <?php endif; ?>
   </div>
   <a class="tarea-fila__cuerpo" href="<?= e(url('/tareas/' . $t['id'])) ?>">
-    <span class="lista__titulo"><?= e($t['nombre']) ?><?php if (($t['prioridad'] ?? 'normal') !== 'normal'): ?> <span class="prioridad prioridad--<?= e($t['prioridad']) ?>"><?= e(PRIORIDADES[$t['prioridad']] ?? '') ?></span><?php endif; ?></span>
+    <span class="lista__titulo"><?= e($t['nombre']) ?><?php if ($etq = etiquetas_tarea_html($t)): ?> <span class="etiquetas-fila"><?= $etq ?></span><?php endif; ?></span>
     <span class="lista__meta">
       <?php if ($conProyecto): ?><?= e(($t['cliente_nombre'] ?? '') ? $t['cliente_nombre'] . ' · ' : '') . e($t['proyecto_nombre'] ?? '') ?> · <?php endif; ?>
       <span class="tipo-mini"><?= icono($t['tipo_icono'] ?? 'tarea', 'icono icono--mini') ?><?= e($t['tipo_nombre'] ?? '') ?></span>

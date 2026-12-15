@@ -18,10 +18,10 @@
   </div>
   <div class="rejilla">
     <?= campo('horas', 'Horas estimadas', '', $errores, 'text', 'inputmode="decimal" placeholder="1,5"', 'Se redondean al paso del tipo (15 o 5 min).') ?>
-    <div class="campo"><label for="t-pr">Prioridad</label><select id="t-pr" name="prioridad"><?= opciones(PRIORIDADES, valor_anterior('prioridad', 'normal')) ?></select></div>
     <?= campo('fecha', 'Fecha (opcional)', '', $errores, 'date') ?>
     <?= campo('hora', 'Hora (opcional)', '', $errores, 'time', 'step="300"') ?>
   </div>
+  <?= campo_etiquetas(array_fill_keys(array_map('strval', (array) valor_anterior('etiquetas', [])), 1), 't-etq') ?>
   <?= campo('notas', 'Notas', '', $errores, 'textarea', 'rows="2"') ?>
   <div class="acciones"><button class="boton boton--principal" type="submit">Crear tarea</button></div>
 </form>

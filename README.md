@@ -19,7 +19,7 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - **Clientes**: datos fiscales, varios contactos (con enlace para llamar y escribir), web y redes, notas fechadas (opcionalmente ligadas a un proyecto) y documentos guardados en el almacenamiento de la app (PDF, imágenes, Office, ZIP; hasta 50 MB). Búsqueda, archivo y cliente recurrente. Un cliente con proyectos no se puede borrar, solo archivar.
 - **Proyectos** en dos pasos: datos y servicios; después, por cada servicio, los datos que cambian las horas (páginas, fotos, segundos...) y **qué incluye**, tarea a tarea. Se crean las tareas con sus subtareas copiadas de la plantilla. Se pueden añadir servicios a un proyecto ya creado.
 - Estados del proyecto con confirmación al pasar a Terminado. Lista de proyectos con pestañas (activos, presupuestos, terminados, todos) y recuento de tareas.
-- **Tareas**: por hacer, en curso (solo una a la vez) y hecha; prioridad; fecha y hora opcionales; subtareas que se marcan, editan, ordenan y borran. Una tarea hecha no se edita salvo que se reabra.
+- **Tareas**: por hacer, en curso (solo una a la vez) y hecha; prioridad; fecha y hora opcionales; subtareas que se marcan, editan, ordenan y borran. Etiquetas combinables: Prioritario, Urgente, Importante y Fecha fija. Una tarea hecha no se edita salvo que se reabra.
 - **Llamadas**: las de 10 min o menos se apuntan como subtarea en la tarea «Llamadas» del proyecto (sus horas son la suma); las más largas se crean como tarea.
 - **Tareas recurrentes** del proyecto Propio «Malpe (tareas propias)», ya cargadas con las del brief. Reglas: cada día laborable, un día de la semana o fechas fijas del año (si caen en no laborable, se mueven al laborable anterior o siguiente).
 - **Hoy** muestra las tareas en curso, atrasadas y fechadas hoy, y las entregas de los próximos 14 días.
@@ -28,10 +28,10 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 ## Qué hay en la fase 3
 
 - **Cronómetro**: arranca solo al poner una tarea En curso y se para al pausarla, terminarla o cambiar el proyecto a un estado sin trabajo. Barra fina arriba con la tarea en curso, Pausar y Finalizar. En la ficha de la tarea: tiempo trabajado, tramos registrados (se pueden borrar) y «Apuntar tiempo a mano».
-- **Reparto automático**: el horario laboral menos lo ocupado en Google Calendar, menos un margen diario. Las tareas largas se parten entre días; las de «una por unidad» de la plantilla (p. ej. una página web) no se parten. Orden: tareas con hora → en curso → lo que sigue del día anterior → fechadas ese día y atrasadas → el resto por urgente, entrega del proyecto, prioridad y orden.
-- **Hoy**: plan del día con horas, capacidad, tarea en curso, mini calendario del mes, «No cabe hoy» y entregas con semáforo. Se puede ver otro día con las flechas.
-- **Calendario** mensual (lunes a domingo; el fin de semana se oculta si no se usa). Bloques gris claro con el borde del color de la prioridad, llamadas en verde pistacho, eventos de Google en blanco. Días pasados con el tiempo real. «⋯ ver más» abre un panel lateral con el día. En el ordenador se arrastra una tarea a otro día; si no cabe, pide confirmación.
-- **Kanban** de tareas y de proyectos, agrupado por estado (o prioridad / proyecto), con botones y flechas ‹ › en vez de barra horizontal.
+- **Reparto automático**: el horario laboral menos lo ocupado en Google Calendar, menos un margen diario. Las tareas largas se parten entre días; las de «una por unidad» de la plantilla (p. ej. una página web) no se parten. Orden: tareas con hora → en curso → lo que sigue del día anterior → fechadas ese día y atrasadas (primero las de «Fecha fija») → el resto: Prioritario, Urgente e importante y Urgente delante; después por entrega del proyecto, Importante y orden.
+- **Hoy** (como la maqueta): resumen (Hoy toca, Ayer, Movido), plan del día con etiquetas, calendario del mes con el detalle de cada día al pasar el ratón, tarea activa con cronómetro y barra de progreso (o la siguiente, con «Empezar»), capacidad en barra de colores, registrar llamada, «No cabe hoy» y entregas con semáforo. «Finalizar jornada» para el cronómetro y pasa lo que quedaba a los próximos días; «Reanudar jornada» (o empezar una tarea) lo deshace.
+- **Calendario** mensual (lunes a domingo; el fin de semana se oculta si no se usa). Bloques gris claro con el borde del color de la etiqueta (Prioritario, Urgente o Importante) y marco negro si tienen fecha fija, llamadas en verde pistacho, eventos de Google en blanco. Días pasados con el tiempo real. «⋯ ver más» abre un panel lateral con el día. En el ordenador se arrastra una tarea a otro día; si no cabe, pide confirmación.
+- **Kanban** de tareas y de proyectos, agrupado por estado (o etiquetas / proyecto), con botones y flechas ‹ › en vez de barra horizontal.
 - **Semáforo** en proyectos, tareas, Hoy, Kanban y Gantt: tres luces, la activa en color pleno; el texto sale al pasar por encima.
 - **Gantt** (solo ordenador): una fila por proyecto con tareas desplegables, selector de proyecto, ventana de un mes con flecha para ampliar hasta el proyecto más largo, tareas terminadas plegadas. Se arrastran los extremos del proyecto (inicio y entrega) y las barras de tareas.
 - **Google Calendar** en Ajustes → Conexiones: se pueden conectar varios calendarios, cada uno con su dirección iCal, su nombre y su color. En cada uno se elige si se muestra y si sus eventos ocupan tiempo (por ejemplo, Cumpleaños se ve pero no ocupa). Se leen todos a la vez.
@@ -138,7 +138,7 @@ tests/          pruebas
 ### Fase 2 (propuestas mías, sin confirmar)
 
 - Estados de proyecto añadidos al brief: **Por empezar** (estado inicial) y **En curso**.
-- Estados de tarea: Por hacer, En curso y Hecha. Prioridades: Baja, Normal, Alta y Urgente (colores provisionales).
+- Estados de tarea: Por hacer, En curso y Hecha. Etiquetas de las maquetas: Prioritario (azul), Urgente (naranja), Importante (malva) y Fecha fija (borde negro). Al pasar a la 0.7.0, Urgente sigue Urgente, Alta pasa a Importante, y Normal y Baja quedan sin etiqueta.
 - Una tarea hecha se puede **reabrir**. Solo puede haber una tarea en curso: al empezar otra, la anterior vuelve a «por hacer».
 - Llamadas de **10 min o menos** → subtarea de «Llamadas»; más largas → tarea propia. El límite es mío.
 - Las recurrentes se crean con **14 días** de antelación. Las que no se hacen quedan como atrasadas; no se borran solas.
@@ -156,6 +156,8 @@ tests/          pruebas
 - El proyecto Propio no sale en el Gantt.
 - Al mover una tarea de día se le quita la hora fija. Una tarea que se repite no se puede mover a un día que ya tiene su propia repetición.
 - Si una tarea se mueve a un día lleno, queda con esa fecha y lo que no cabe pasa a los días siguientes.
+- Una tarea con «Fecha fija» necesita fecha y no se puede arrastrar en Calendario ni Gantt: se cambia desde su ficha.
+- Hoy: «Ayer» es el último día con tiempo apuntado; «Movido» cuenta las tareas atrasadas que pasan a hoy y las que no caben hoy. «Nota para Claude» y «Avisos retenidos» de la maqueta no están: la app no se conecta con Claude ni envía avisos.
 
 ### Fases 5 y 6 (propuestas mías, sin confirmar)
 

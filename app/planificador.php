@@ -6,14 +6,15 @@
 //     − lo que ya ha pasado hoy.
 //  2. Se reserva un margen (porcentaje de ajustes) al final del día para imprevistos y llamadas.
 //  3. Se colocan, por este orden: las tareas con fecha y hora a su hora; la tarea en curso; la que
-//     quedó a medias el día anterior; las tareas con fecha de ese día (y hoy, las atrasadas); y el resto
-//     por fecha de entrega del proyecto, prioridad y orden.
+//     quedó a medias el día anterior; las tareas con fecha de ese día (y hoy, las atrasadas), primero las
+//     de «Fecha fija»; y el resto: Prioritario, Urgente e importante y Urgente delante, y luego por fecha
+//     de entrega del proyecto, Importante y orden.
 //  4. Las tareas largas siguen al día siguiente. Las marcadas «no partir» (una página web) no se
 //     reparten en varios días: esperan a un día donde quepan enteras.
 // No se guarda: cambia con cada registro del cronómetro, cada evento y cada tarea.
 
 const ESTADOS_SIN_PLAN = ['presupuesto_enviado', 'presupuesto_rechazado', 'terminado'];
-const RANGO_PRIORIDAD = ['urgente' => 0, 'alta' => 1, 'normal' => 2, 'baja' => 3];
+const RANGO_PRIORIDAD = ['prioritario' => 0, 'urgente_importante' => 1, 'urgente' => 2, 'importante' => 3, 'normal' => 4];
 const PLAN_DIAS_MAX = 366;
 
 function minutos_de_hora(string $hora): int
@@ -102,7 +103,7 @@ function huecos_dia(DateTimeImmutable $dia, array $eventosDia, ?int $desdeMin = 
 function tareas_para_plan(): array
 {
     $excluir = "'" . implode("','", ESTADOS_SIN_PLAN) . "'";
-    $tareas = filas("SELECT t.id, t.proyecto_id, t.nombre, t.estado, t.prioridad, t.minutos_estimados, t.fecha, t.hora,
+    $tareas = filas("SELECT t.id, t.proyecto_id, t.nombre, t.estado, t.prioridad, t.prioritaria, t.urgente, t.importante, t.fecha_fija, t.minutos_estimados, t.fecha, t.hora,
             t.orden, t.no_partir, t.es_llamadas, t.recurrencia_id, tt.clave AS tipo_clave, tt.icono AS tipo_icono, tt.nombre AS tipo_nombre,
             p.nombre AS proyecto_nombre, p.fecha_entrega, p.fecha_inicio, c.nombre_comercial AS cliente_nombre
         FROM tareas t
@@ -129,6 +130,9 @@ function plan_calcular(array $cambios = [], ?DateTimeImmutable $ahora = null, ?a
     $hoy = $ahora->setTime(0, 0);
     $hoyIso = $hoy->format('Y-m-d');
     $ahoraMin = (int) (ceil(minutos_de_hora($ahora->format('H:i')) / 5) * 5);
+    if (jornada_finalizada($hoyIso)) {
+        $ahoraMin = 1440; // Jornada finalizada: hoy ya no se coloca nada más.
+    }
     $margenPct = max(0, min(50, (int) ajuste('margen_diario')));
 
     $tareas ??= tareas_para_plan();
@@ -161,16 +165,20 @@ function plan_calcular(array $cambios = [], ?DateTimeImmutable $ahora = null, ?a
             $bolsa[] = $t;
         }
     }
-    $porPrioridad = fn ($a, $b) => [RANGO_PRIORIDAD[$a['prioridad']] ?? 2, $a['fecha'] ?? '', (int) $a['proyecto_id'], (int) $a['orden'], (int) $a['id']]
-        <=> [RANGO_PRIORIDAD[$b['prioridad']] ?? 2, $b['fecha'] ?? '', (int) $b['proyecto_id'], (int) $b['orden'], (int) $b['id']];
+    // En cada día van primero las de «Fecha fija»; después, por etiquetas.
+    $porPrioridad = fn ($a, $b) => [empty($a['fecha_fija']) ? 1 : 0, RANGO_PRIORIDAD[$a['prioridad']] ?? 4, $a['fecha'] ?? '', (int) $a['proyecto_id'], (int) $a['orden'], (int) $a['id']]
+        <=> [empty($b['fecha_fija']) ? 1 : 0, RANGO_PRIORIDAD[$b['prioridad']] ?? 4, $b['fecha'] ?? '', (int) $b['proyecto_id'], (int) $b['orden'], (int) $b['id']];
     foreach ($fijadas as &$lista) {
         usort($lista, $porPrioridad);
     }
     unset($lista);
+    // Sin fecha: Prioritario, Urgente e importante y Urgente pasan delante (en ese orden); el resto,
+    // por entrega del proyecto y después Importante antes que sin etiqueta.
+    $rango = fn ($t) => RANGO_PRIORIDAD[$t['prioridad']] ?? 4;
     usort($bolsa, fn ($a, $b) => [
-        ($a['prioridad'] === 'urgente') ? 0 : 1, $a['fecha_entrega'] ?: '9999-12-31', RANGO_PRIORIDAD[$a['prioridad']] ?? 2, (int) $a['proyecto_id'], (int) $a['orden'], (int) $a['id'],
+        min($rango($a), 3), $a['fecha_entrega'] ?: '9999-12-31', $rango($a), (int) $a['proyecto_id'], (int) $a['orden'], (int) $a['id'],
     ] <=> [
-        ($b['prioridad'] === 'urgente') ? 0 : 1, $b['fecha_entrega'] ?: '9999-12-31', RANGO_PRIORIDAD[$b['prioridad']] ?? 2, (int) $b['proyecto_id'], (int) $b['orden'], (int) $b['id'],
+        min($rango($b), 3), $b['fecha_entrega'] ?: '9999-12-31', $rango($b), (int) $b['proyecto_id'], (int) $b['orden'], (int) $b['id'],
     ]);
 
     $ultimaFecha = max(array_merge([$hoyIso], array_keys($conHora), array_keys($fijadas)));
@@ -324,7 +332,7 @@ function minutos_libres_hasta(string $fecha, ?DateTimeImmutable $ahora = null): 
     if (!isset($acumulado[$clave][$fecha])) {
         $eventos = eventos_por_dia($hoyIso, $fecha);
         $total = 0;
-        $ahoraMin = minutos_de_hora($ahora->format('H:i'));
+        $ahoraMin = jornada_finalizada($hoyIso) ? 1440 : minutos_de_hora($ahora->format('H:i'));
         for ($d = $hoy; $d->format('Y-m-d') <= $fecha; $d = $d->modify('+1 day')) {
             $f = $d->format('Y-m-d');
             $total += huecos_dia($d, $eventos[$f] ?? [], $f === $hoyIso ? $ahoraMin : null)['libre'];

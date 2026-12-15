@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -334,6 +334,31 @@ $htmlPres = html_presupuesto(presupuesto_de_ejemplo(null), lineas_de_ejemplo(), 
 comprobar('presupuesto: sale el título', str_contains($htmlPres, 'Diseño de logotipo'), true);
 comprobar('presupuesto: no sale el servicio', preg_match('~>\s*Logotipo\s*<~', $htmlPres), 0);
 comprobar('presupuesto: sin «Opción»', str_contains($htmlPres, 'Opción'), false);
+
+echo "Etiquetas de tarea\n";
+$tp = fn (int $id, int $min, array $extra = []) => array_merge(['id' => $id, 'proyecto_id' => 1, 'nombre' => "T$id", 'estado' => 'por_hacer', 'prioridad' => 'normal',
+    'minutos_estimados' => $min, 'restantes' => $min, 'fecha' => null, 'hora' => null, 'orden' => $id, 'no_partir' => 0, 'fecha_entrega' => null, 'fecha_inicio' => null], $extra);
+consulta('DELETE FROM eventos_calendario');
+guardar_ajuste('margen_diario', '0');
+comprobar('etiquetas: sin nada', clave_prioridad([]), 'normal');
+comprobar('etiquetas: urgente e importante', clave_prioridad(['urgente' => 1, 'importante' => 1]), 'urgente_importante');
+comprobar('etiquetas: prioritario manda', clave_prioridad(['prioritaria' => 1, 'urgente' => 1]), 'prioritario');
+comprobar('etiquetas: lista y orden', etiquetas_tarea(['importante' => 1, 'urgente' => 1, 'prioritaria' => 0, 'fecha_fija' => 1]), ['urgente' => 'Urgente', 'importante' => 'Importante', 'fecha_fija' => 'Fecha fija']);
+comprobar('etiquetas: con hora es fecha fija', array_keys(etiquetas_tarea(['urgente' => 0, 'hora' => '10:00:00'])), ['fecha_fija']);
+comprobar('etiquetas: deducidas de prioridad vieja', array_keys(etiquetas_tarea(['prioridad' => 'urgente_importante'])), ['urgente', 'importante']);
+comprobar('etiquetas: html', etiquetas_tarea_html(['prioritaria' => 1, 'urgente' => 0]), '<span class="etq etq--prioritaria">Prioritario</span>');
+$p = plan_calcular([], $lunes, [$tp(1, 60, ['prioridad' => 'importante']), $tp(2, 60, ['prioridad' => 'urgente']), $tp(3, 60, ['prioridad' => 'prioritario']), $tp(4, 60, ['prioridad' => 'urgente_importante'])]);
+comprobar('orden: prioritario, urgente e importante, urgente, importante', array_column($p['dias']['2026-12-14']['bloques'], 'tarea_id'), [3, 4, 2, 1]);
+$p = plan_calcular([], $lunes, [$tp(1, 60, ['fecha' => '2026-12-14', 'prioridad' => 'prioritario']), $tp(2, 60, ['fecha' => '2026-12-14', 'fecha_fija' => 1])]);
+comprobar('orden: en su día, fecha fija primero', array_column($p['dias']['2026-12-14']['bloques'], 'tarea_id'), [2, 1]);
+guardar_ajuste('jornada_finalizada', '2026-12-14 12:00');
+comprobar('jornada: finalizada', jornada_finalizada('2026-12-14'), '12:00');
+comprobar('jornada: otro día no', jornada_finalizada('2026-12-15'), null);
+$p = plan_calcular([], $lunes, [$tp(1, 60)]);
+comprobar('jornada finalizada: nada más hoy', [$p['dias']['2026-12-14']['bloques'] ?? [], $p['tareas'][1]['primero']], [[], '2026-12-15']);
+guardar_ajuste('jornada_finalizada', '');
+$p = plan_calcular([], $lunes, [$tp(1, 60)]);
+comprobar('jornada reanudada', $p['tareas'][1]['primero'], '2026-12-14');
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

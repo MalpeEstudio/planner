@@ -17,6 +17,7 @@ $cambiar = fn (string $estado, string $texto, string $ico, string $clase) =>
       <?= $t['recurrencia_id'] ? ' · recurrente' : '' ?>
       <?= $t['hecha_en'] ? ' · hecha el ' . e(fecha($t['hecha_en'])) : '' ?>
     </p>
+    <?php if ($etq = etiquetas_tarea_html($t)): ?><p class="etiquetas-fila"><?= $etq ?></p><?php endif; ?>
   </div>
   <div class="acciones">
     <?php if ($t['estado'] === 'hecha'): ?>
@@ -108,13 +109,13 @@ $cambiar = fn (string $estado, string $texto, string $ico, string $clase) =>
     <?php else: ?>
       <div class="campo"><span>Horas estimadas</span><p><?= e(formato_horas((int) $t['minutos_estimados'])) ?> <small class="ayuda">(suma de las llamadas)</small></p><input type="hidden" name="horas" value="0"></div>
     <?php endif; ?>
-    <div class="campo"><label for="tp">Prioridad</label><select id="tp" name="prioridad"><?= opciones(PRIORIDADES, $t['prioridad']) ?></select></div>
     <?php if ($servicios): ?>
       <div class="campo"><label for="ts">Servicio</label><select id="ts" name="proyecto_servicio_id"><?= opciones(['' => 'Ninguno'] + $servicios, $t['proyecto_servicio_id']) ?></select></div>
     <?php endif; ?>
     <?= campo('fecha', 'Fecha', $t['fecha'], $errores, 'date') ?>
     <?= campo('hora', 'Hora', $t['hora'] ? substr($t['hora'], 0, 5) : '', $errores, 'time', 'step="300"') ?>
   </div>
+  <?= campo_etiquetas(valor_anterior('nombre', null) !== null ? array_fill_keys(array_map('strval', (array) valor_anterior('etiquetas', [])), 1) : $t, 'tf-etq') ?>
   <?= campo('notas', 'Notas', $t['notas'], $errores, 'textarea', 'rows="3"') ?>
   <div class="acciones"><button class="boton boton--principal" type="submit">Guardar</button></div>
 </form>
@@ -122,7 +123,7 @@ $cambiar = fn (string $estado, string $texto, string $ico, string $clase) =>
 <section class="tarjeta">
   <h2>Datos de la tarea</h2>
   <dl class="datos">
-    <dt>Prioridad</dt><dd><?= e(PRIORIDADES[$t['prioridad']] ?? $t['prioridad']) ?></dd>
+    <dt>Etiquetas</dt><dd><?= etiquetas_tarea_html($t) ?: 'Ninguna' ?></dd>
     <?php if ($t['fecha']): ?><dt>Fecha</dt><dd><?= e(fecha($t['fecha'])) ?><?= $t['hora'] ? ' ' . e(hora($t['hora'])) : '' ?></dd><?php endif; ?>
     <?php if ($t['notas']): ?><dt>Notas</dt><dd><?= nl2br(e($t['notas'])) ?></dd><?php endif; ?>
   </dl>

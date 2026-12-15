@@ -19,7 +19,7 @@ $total = array_sum(array_map(fn ($c) => count($c['items']), $columnas));
     <form method="get" action="<?= e(url('/kanban')) ?>" class="kanban__agrupar">
       <input type="hidden" name="ver" value="tareas">
       <label for="agrupar">Agrupar por</label>
-      <select id="agrupar" name="agrupar" data-enviar-al-cambiar><?= opciones(['estado' => 'Estado', 'prioridad' => 'Prioridad', 'proyecto' => 'Proyecto'], $agrupar) ?></select>
+      <select id="agrupar" name="agrupar" data-enviar-al-cambiar><?= opciones(['estado' => 'Estado', 'prioridad' => 'Etiquetas', 'proyecto' => 'Proyecto'], $agrupar) ?></select>
       <noscript><button class="boton boton--borde boton--mini" type="submit">Ver</button></noscript>
     </form>
   <?php endif; ?>
@@ -45,8 +45,7 @@ $total = array_sum(array_map(fn ($c) => count($c['items']), $columnas));
                 <span class="lista__meta"><?= e(($t['cliente_nombre'] ? $t['cliente_nombre'] . ' · ' : '') . $t['proyecto_nombre']) ?></span>
                 <span class="kanban-tarjeta__etiquetas">
                   <span class="tipo-mini"><?= icono($t['tipo_icono'] ?: 'tarea', 'icono icono--mini') ?><?= e($t['tipo_nombre']) ?></span>
-                  <?php if ($t['prioridad'] !== 'normal'): ?><span class="prioridad prioridad--<?= e($t['prioridad']) ?>"><?= e(PRIORIDADES[$t['prioridad']]) ?></span><?php endif; ?>
-                  <?php if ($t['hora'] || $t['tipo_clave'] === 'fecha_fija'): ?><span class="etiqueta etiqueta--a-su-hora">Fecha fija</span><?php endif; ?>
+                  <?= etiquetas_tarea_html($t) ?>
                 </span>
                 <span class="lista__meta">
                   <?php if ($t['estado'] === 'hecha'): ?>
