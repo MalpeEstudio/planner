@@ -165,7 +165,16 @@ Cada fase se entrega por separado, con sus pruebas, y se revisa antes de pasar a
 
 ---
 
-## 8. Preguntas para decidir
+## 8. Decisiones tomadas (17/12/2026)
+
+- **IVA**: se mantiene «I.V.A. no incluido». No se calcula IVA; desaparece la columna de impuestos de la propuesta.
+- **Proyectos y servicios**: hay que diferenciarlos. Pendiente de las pantallas que va a enviar Inmaculada.
+- **Personal**: se aparca. Más adelante, primero **personas sin usuario** (sin acceso a la app) para asignarles tareas y saber el tiempo real de cada apartado o proyecto; después, usuarios con acceso.
+- **Formularios de Adobe**: son formularios web con enlace que el cliente rellena. Pendiente de verlos.
+- **Tipos de contacto**: Cliente y Proveedor.
+- ➕ **Importar contactos desde CSV** (por ejemplo, la exportación de contactos de Holded). Primero se ven las columnas, después se eligen a qué campo va cada una y se marcan los duplicados por NIF. Necesito un archivo de ejemplo exportado de Holded para conocer sus columnas exactas.
+
+## 9. Preguntas para decidir (iniciales)
 
 1. **IVA en presupuestos**: ¿se mantiene «I.V.A. no incluido» sin calcularlo, o se calcula (21 % por defecto, cambiable por línea) y se muestra el total con IVA?
 2. **Precio en el catálogo (@)**: ¿precio calculado (horas de la plantilla × €/h) o un precio fijo que pones tú en cada servicio?
