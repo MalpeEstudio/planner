@@ -174,7 +174,29 @@ Cada fase se entrega por separado, con sus pruebas, y se revisa antes de pasar a
 - **Tipos de contacto**: Cliente y Proveedor.
 - ➕ **Importar contactos desde CSV** (por ejemplo, la exportación de contactos de Holded). Primero se ven las columnas, después se eligen a qué campo va cada una y se marcan los duplicados por NIF. Necesito un archivo de ejemplo exportado de Holded para conocer sus columnas exactas.
 
-## 9. Preguntas para decidir (iniciales)
+## 9. Visión acordada (17/12/2026)
+
+- **Contactos y presupuestos**: como Holded.
+- **Vista de proyectos**: Holded también vale (resumen, pestañas).
+- **Tareas dentro de cada proyecto**: como ClickUp.
+  - Lista agrupada en bloques de color con «Añadir tarea» en cada bloque.
+  - Ficha de tarea con rejilla de propiedades: estado, fechas, prioridad, duración estimada, cronómetro, tiempo restante y etiquetas.
+  - **Checklists** por tarea, con barra de progreso.
+  - **Subtareas**.
+  - **Comentarios**.
+- **Lo que no tiene ninguna de las dos y es la base del planner**: el reparto y la organización automática del tiempo de cada tarea (Hoy, Calendario, semáforo). Todo lo anterior se monta encima sin quitarlo.
+
+### Servicios y plantillas (una sola lista)
+
+Las plantillas actuales (hoy «Servicios», con tareas y horas) son también el catálogo que se vende. Cada una gana código para el @, descripción comercial, precio, unidad y tags. Un proyecto («Mochilas») puede usar varias (Logotipo + Web de X páginas), como ya pasa hoy.
+
+### Checklists, subtareas y comentarios (propuesta)
+
+- **Checklist**: lo que hoy son las subtareas (casillas sin tiempo propio). Pasan a llamarse checklist; una tarea puede tener varias, con título y barra de progreso.
+- **Subtarea**: una tarea hija con su propio estado, tiempo estimado y cronómetro. El tiempo de la tarea madre es la suma de sus hijas. El reparto automático planifica las hijas, no la madre, para no contar el tiempo dos veces.
+- **Comentarios**: hilo con fecha y hora en cada tarea (y en el proyecto). Ahora los escribe una sola persona; cuando haya más, llevarán su nombre.
+
+## 10. Preguntas para decidir (iniciales)
 
 1. **IVA en presupuestos**: ¿se mantiene «I.V.A. no incluido» sin calcularlo, o se calcula (21 % por defecto, cambiable por línea) y se muestra el total con IVA?
 2. **Precio en el catálogo (@)**: ¿precio calculado (horas de la plantilla × €/h) o un precio fijo que pones tú en cada servicio?
