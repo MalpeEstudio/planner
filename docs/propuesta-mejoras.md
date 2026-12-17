@@ -196,7 +196,25 @@ Las plantillas actuales (hoy «Servicios», con tareas y horas) son también el 
 - **Subtarea**: una tarea hija con su propio estado, tiempo estimado y cronómetro. El tiempo de la tarea madre es la suma de sus hijas. El reparto automático planifica las hijas, no la madre, para no contar el tiempo dos veces.
 - **Comentarios**: hilo con fecha y hora en cada tarea (y en el proyecto). Ahora los escribe una sola persona; cuando haya más, llevarán su nombre.
 
-## 10. Preguntas para decidir (iniciales)
+## 10. Prioridad: proyectos y apartados en espera del cliente (standby)
+
+**Lo que pide Inmaculada:** cuando un proyecto, o un apartado de un proyecto, queda esperando al cliente (presupuesto enviado, o una revisión), sus tareas se apartan, el resto pasa delante y, al cambiar el estado, todo se reorganiza otra vez.
+
+**Lo que hace hoy la app (comprobado en `app/planificador.php`):**
+- El plan se recalcula solo cada vez que cambia algo; no se guarda. La parte de «volver a reorganizar» ya funciona en cuanto cambia el estado.
+- Solo se quedan fuera del reparto los proyectos en *Presupuesto enviado*, *Presupuesto rechazado* y *Terminado*.
+- **Revisión de cliente y Esperando pago siguen repartiendo sus tareas** como si se pudieran hacer. Esto es lo que falla.
+- No hay forma de poner en espera **solo un apartado** (por ejemplo, el logo en revisión mientras la web sigue).
+
+**Propuesta:**
+1. Los proyectos en **Revisión de cliente** dejan de repartir tiempo (y *Esperando pago*, según lo que decida ella). El semáforo del proyecto se pausa mientras espera.
+2. **Espera por apartado**: en una tarea o en un servicio/plantilla del proyecto, la acción «En espera del cliente» (con motivo opcional: revisión, aprobación, material…). Lo que está en espera sale del reparto y lo demás ocupa su sitio. Al quitar la espera vuelve a entrar, con la misma prioridad que tenía.
+3. **Visible siempre**: una etiqueta «En espera · desde hace N días» en la tarea y el proyecto, un apartado «Esperando al cliente» en Hoy y un filtro en la lista de proyectos, para que no se olvide.
+4. **Al volver de la espera**: aviso «Vuelve al plan: X h de trabajo» y recolocación automática.
+
+**Pendiente de decidir:** ver preguntas.
+
+## 11. Preguntas para decidir (iniciales)
 
 1. **IVA en presupuestos**: ¿se mantiene «I.V.A. no incluido» sin calcularlo, o se calcula (21 % por defecto, cambiable por línea) y se muestra el total con IVA?
 2. **Precio en el catálogo (@)**: ¿precio calculado (horas de la plantilla × €/h) o un precio fijo que pones tú en cada servicio?
