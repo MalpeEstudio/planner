@@ -43,6 +43,11 @@ const ICONOS = [
     'repetir' => '<polyline points="17 2 21 6 17 10"/><path d="M3 12V10a4 4 0 0 1 4-4h14"/><polyline points="7 22 3 18 7 14"/><path d="M21 12v2a4 4 0 0 1-4 4H3"/>',
     'izquierda' => '<polyline points="15 18 9 12 15 6"/>',
     'derecha' => '<polyline points="9 18 15 12 9 6"/>',
+    'lupa' => '<circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>',
+    'globo' => '<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>',
+    'mapa' => '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    'chat' => '<path d="M4 20l1.4-4A8 8 0 1 1 8.5 19z"/>',
+    'abrir' => '<path d="M14 4h6v6"/><line x1="20" y1="4" x2="11" y2="13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
 ];
 
 const ICONOS_TAREA = ['tarea', 'telefono', 'calendario', 'documento', 'reloj', 'camara', 'video', 'estrella', 'lapiz', 'correo', 'persona', 'euro', 'bandera', 'pantalla'];

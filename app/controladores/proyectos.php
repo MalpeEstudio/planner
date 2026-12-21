@@ -55,14 +55,38 @@ function proyectos_ver(): void
         $filtro = 'activos';
     }
     $estados = FILTROS_PROYECTOS[$filtro][1];
-    $where = $estados ? "WHERE p.estado IN ('" . implode("','", $estados) . "')" : '';
+    $tipo = (int) ($_GET['tipo'] ?? 0);
+    $tipoFila = $tipo ? fila('SELECT id, nombre FROM tipos_proyecto WHERE id = ?', [$tipo]) : null;
+    $condiciones = [];
+    if ($estados) {
+        $condiciones[] = "p.estado IN ('" . implode("','", $estados) . "')";
+    }
+    if ($tipoFila) {
+        $condiciones[] = 'p.tipo_proyecto_id = ' . (int) $tipoFila['id'];
+    }
+    $where = $condiciones ? 'WHERE ' . implode(' AND ', $condiciones) : '';
     $proyectos = filas("SELECT p.*, tp.nombre AS tipo_nombre, tp.clave AS tipo_clave, c.nombre_comercial AS cliente_nombre
         FROM proyectos p JOIN tipos_proyecto tp ON tp.id = p.tipo_proyecto_id LEFT JOIN clientes c ON c.id = p.cliente_id
         $where ORDER BY tp.clave = 'propio', p.fecha_entrega IS NULL, p.fecha_entrega, p.id DESC");
+    $estimados = [];
+    foreach (filas('SELECT proyecto_id, SUM(minutos_estimados) AS m FROM tareas WHERE recurrencia_id IS NULL GROUP BY proyecto_id') as $f) {
+        $estimados[(int) $f['proyecto_id']] = (int) $f['m'];
+    }
     foreach ($proyectos as &$p) {
         $p['recuento'] = recuento_proyecto((int) $p['id']);
+        $p['minutos_estimados'] = $estimados[(int) $p['id']] ?? 0;
+        $p['minutos_trabajados'] = minutos_trabajados_proyectos([(int) $p['id']]);
     }
-    vista('proyectos/lista', ['titulo' => 'Proyectos', 'seccion' => 'proyectos', 'proyectos' => $proyectos, 'filtro' => $filtro]);
+    unset($p);
+    vista('proyectos/lista', [
+        'titulo' => $tipoFila ? 'Proyectos · ' . $tipoFila['nombre'] : 'Proyectos',
+        'seccion' => 'proyectos',
+        'ancho' => true,
+        'proyectos' => $proyectos,
+        'filtro' => $filtro,
+        'tipo' => $tipoFila,
+        'tipos' => array_column(filas('SELECT id, nombre FROM tipos_proyecto ORDER BY orden'), 'nombre', 'id'),
+    ]);
 }
 
 /* ---------- Crear: paso 1 (datos y servicios) y paso 2 (qué incluye) ---------- */

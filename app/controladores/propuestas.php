@@ -75,9 +75,10 @@ function propuestas_ver(): void
     vista('propuestas/lista', [
         'titulo' => 'Propuestas',
         'seccion' => 'documentos',
+        'ancho' => true,
         'filtro' => $filtro,
-        'lista' => filas("SELECT pp.*, c.nombre_comercial AS cliente_nombre, (SELECT COUNT(*) FROM propuesta_paginas g WHERE g.propuesta_id = pp.id) AS n_paginas
-            FROM propuestas pp JOIN clientes c ON c.id = pp.cliente_id $donde ORDER BY pp.fecha DESC, pp.id DESC LIMIT 300", $estados ?? []),
+        'lista' => filas("SELECT pp.*, c.nombre_comercial AS cliente_nombre, py.nombre AS proyecto_nombre, (SELECT COUNT(*) FROM propuesta_paginas g WHERE g.propuesta_id = pp.id) AS n_paginas
+            FROM propuestas pp JOIN clientes c ON c.id = pp.cliente_id LEFT JOIN proyectos py ON py.id = pp.proyecto_id $donde ORDER BY pp.fecha DESC, pp.id DESC LIMIT 300", $estados ?? []),
     ]);
 }
 

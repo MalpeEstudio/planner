@@ -55,6 +55,17 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - Si el contenido de una propuesta **no cabe** en su hueco, la app lo dice al guardar la página, al ver o guardar el PDF y en la lista de páginas. En el PDF sale cortado: hay que recortarlo (o agrandar el hueco en la plantilla).
 - El lienzo es una vista aproximada; el resultado exacto es «Ver PDF de muestra».
 
+## Plan de mejoras (docs/propuesta-mejoras.md)
+
+### Fase 1 · Nuevo diseño de las pantallas (0.8.0)
+
+- **Menú lateral agrupado**: Hoy; Planificación (Calendario, Kanban, Gantt); Clientes; Ventas (Presupuestos, Propuestas, Plantillas de documento); Proyectos; Configuración (Servicios, Tipos de tarea, Perfil de empresa, Ajustes). Cada grupo se pliega y la app recuerda cómo lo dejaste. En el móvil, «Más» muestra lo mismo por grupos.
+- **Árbol de proyectos** en el menú: bajo Proyectos sale cada tipo de proyecto con sus proyectos activos y las tareas pendientes de cada uno. Pulsar un tipo abre la lista de proyectos de ese tipo.
+- **Listas como tablas** (clientes, proyectos, presupuestos, propuestas y servicios): pestañas con recuento, buscador, filtros, ordenar pulsando la cabecera de cada columna y páginas de 25, 50 o 100 filas cuando hay más de 25. En el móvil se ocultan las columnas secundarias.
+- **Panel lateral**: al pulsar una fila se abre a la derecha un resumen (cliente: accesos directos a email, teléfono, WhatsApp, web y mapa, crear presupuesto/propuesta/proyecto/nota, cifras del año, contactos y proyectos activos; proyecto: tiempo estimado, trabajado y pendiente, entrega, progreso y lo siguiente que toca; presupuesto, propuesta y servicio: sus datos principales). Ctrl+clic o clic con la rueda abre la ficha completa. Esc lo cierra.
+- Las cifras del panel del cliente son **sin IVA** (aceptado este año y enviado pendiente de respuesta). Facturas y cobros llegarán más adelante.
+- No cambia nada de cómo la app reparte el tiempo.
+
 ## Requisitos del hosting
 
 - PHP 8.1 o superior con PDO MySQL, `fileinfo`, `mbstring` e `iconv` (lo normal en cualquier hosting).

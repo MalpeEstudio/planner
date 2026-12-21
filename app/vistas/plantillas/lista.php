@@ -1,4 +1,3 @@
-<?php require __DIR__ . '/../documentos/_pestanas.php'; ?>
 <header class="cabecera">
   <div>
     <h1>Plantillas de documento</h1>

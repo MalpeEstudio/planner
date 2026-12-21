@@ -63,7 +63,8 @@ PRES="$(echo "$r" | grep -o '/presupuestos/[0-9]*' | grep -o '[0-9]*$' || true)"
 r="$(enviar /propuestas "cliente_id=$CLIENTE" "plantilla_id=$PLANTILLA" 'habituales=1')"; echo "  propuesta: $r"
 PROP="$(echo "$r" | grep -o '/propuestas/[0-9]*' | grep -o '[0-9]*$' || true)"
 [ -n "$PRES" ] && [ -n "$PROP" ] || { falla "no se han creado el presupuesto o la propuesta"; exit 1; }
-for p in "/clientes/$CLIENTE" "/plantillas/$PLANTILLA" "/presupuestos/$PRES" "/propuestas/$PROP" "/plantillas/$PLANTILLA/diseno?tipo=portada" "/plantillas/$PLANTILLA/diseno?tipo=precios" "/fuentes.css"; do
+for p in "/clientes/$CLIENTE" "/plantillas/$PLANTILLA" "/presupuestos/$PRES" "/propuestas/$PROP" "/plantillas/$PLANTILLA/diseno?tipo=portada" "/plantillas/$PLANTILLA/diseno?tipo=precios" "/fuentes.css" \
+         "/clientes/$CLIENTE/panel" "/presupuestos/$PRES/panel" "/propuestas/$PROP/panel" "/servicios/$SERVICIO/panel" "/proyectos?filtro=todos"; do
   c="$(codigo "$p")"
   if [ "$c" = 200 ]; then echo "  ok  $p"; else falla "$p da $c"; fi
 done

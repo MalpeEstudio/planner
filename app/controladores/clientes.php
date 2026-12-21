@@ -51,9 +51,12 @@ function clientes_ver(): void
     $activos = "'" . implode("','", ESTADOS_ACTIVOS) . "'";
     $clientes = filas("SELECT c.*,
             (SELECT COUNT(*) FROM proyectos p WHERE p.cliente_id = c.id AND p.estado IN ($activos)) AS activos,
-            (SELECT k.nombre FROM cliente_contactos k WHERE k.cliente_id = c.id ORDER BY k.orden, k.id LIMIT 1) AS contacto
+            (SELECT k.nombre FROM cliente_contactos k WHERE k.cliente_id = c.id ORDER BY k.orden, k.id LIMIT 1) AS contacto,
+            (SELECT k.telefono FROM cliente_contactos k WHERE k.cliente_id = c.id AND k.telefono <> '' ORDER BY k.orden, k.id LIMIT 1) AS telefono,
+            (SELECT k.correo FROM cliente_contactos k WHERE k.cliente_id = c.id AND k.correo <> '' ORDER BY k.orden, k.id LIMIT 1) AS correo
         FROM clientes c WHERE $where ORDER BY c.nombre_comercial", $params);
-    vista('clientes/lista', ['titulo' => 'Clientes', 'seccion' => 'clientes', 'clientes' => $clientes, 'buscar' => $buscar, 'archivados' => $archivados]);
+    vista('clientes/lista', ['titulo' => 'Clientes', 'seccion' => 'clientes', 'ancho' => true, 'clientes' => $clientes, 'buscar' => $buscar, 'archivados' => $archivados,
+        'nArchivados' => (int) valor('SELECT COUNT(*) FROM clientes WHERE archivado = 1'), 'nActivos' => (int) valor('SELECT COUNT(*) FROM clientes WHERE archivado = 0')]);
 }
 
 function datos_cliente(): array

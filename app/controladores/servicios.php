@@ -93,7 +93,7 @@ function servicios_ver(): void
         $s['con'] = descripcion_valores($parametros, $valores);
         $grupos[$s['tipo_proyecto_id']][] = $s;
     }
-    vista('servicios/lista', ['titulo' => 'Servicios', 'seccion' => 'servicios', 'tipos' => $tipos, 'grupos' => $grupos]);
+    vista('servicios/lista', ['titulo' => 'Servicios', 'seccion' => 'servicios', 'ancho' => true, 'tipos' => $tipos, 'grupos' => $grupos]);
 }
 
 function servicio_crear(): void

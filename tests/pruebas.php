@@ -431,5 +431,18 @@ guardar_ajuste('jornada_finalizada', '');
 $p = plan_calcular([], $lunes, [$tp(1, 60)]);
 comprobar('jornada reanudada', $p['tareas'][1]['primero'], '2026-12-14');
 
+echo "Interfaz\n";
+comprobar('iniciales de dos palabras', iniciales('Cliente de prueba'), 'CP');
+comprobar('iniciales con paréntesis', iniciales('Malpe (tareas propias)'), 'MT');
+comprobar('iniciales de una palabra', iniciales('Etera'), 'E');
+comprobar('whatsapp móvil español', enlace_whatsapp('600 11 22 33'), 'https://wa.me/34600112233');
+comprobar('whatsapp con 0034', enlace_whatsapp('0034 600112233'), 'https://wa.me/34600112233');
+comprobar('menú: documentos de propuestas', seccion_menu('documentos', '/propuestas/3'), 'propuestas');
+comprobar('menú: plantillas', seccion_menu('documentos', '/plantillas/1/diseno'), 'plantillas');
+comprobar('menú: presupuestos', seccion_menu('documentos', '/presupuestos'), 'presupuestos');
+$arbol = arbol_proyectos();
+comprobar('árbol: un grupo por tipo de proyecto', count($arbol), (int) valor('SELECT COUNT(*) FROM tipos_proyecto'));
+comprobar('árbol: solo proyectos activos', array_sum(array_map(fn ($t) => count($t['proyectos']), $arbol)), (int) valor("SELECT COUNT(*) FROM proyectos WHERE estado IN ('" . implode("','", ESTADOS_ACTIVOS) . "')"));
+
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

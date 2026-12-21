@@ -19,7 +19,8 @@ function presupuestos_ver(): void
     $filtro = isset(FILTROS_DOC[$_GET['ver'] ?? '']) ? $_GET['ver'] : 'activos';
     $estados = FILTROS_DOC[$filtro][1];
     $donde = $estados ? 'WHERE pr.estado IN (' . implode(',', array_fill(0, count($estados), '?')) . ')' : '';
-    $lista = filas("SELECT pr.*, c.nombre_comercial AS cliente_nombre FROM presupuestos pr JOIN clientes c ON c.id = pr.cliente_id
+    $lista = filas("SELECT pr.*, c.nombre_comercial AS cliente_nombre, py.nombre AS proyecto_nombre
+        FROM presupuestos pr JOIN clientes c ON c.id = pr.cliente_id LEFT JOIN proyectos py ON py.id = pr.proyecto_id
         $donde ORDER BY pr.anio DESC, pr.secuencia DESC LIMIT 300", $estados ?? []);
     foreach ($lista as &$p) {
         $p['calc'] = calculo_presupuesto($p, lineas_presupuesto((int) $p['id']));
@@ -28,6 +29,7 @@ function presupuestos_ver(): void
     vista('presupuestos/lista', [
         'titulo' => 'Presupuestos',
         'seccion' => 'documentos',
+        'ancho' => true,
         'lista' => $lista,
         'filtro' => $filtro,
     ]);
