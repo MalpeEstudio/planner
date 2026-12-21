@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Importar contactos desde un CSV (por ejemplo, la exportación de contactos de Holded).
+// Importar contactos desde un CSV o un Excel (.xlsx), por ejemplo la exportación de contactos de Holded.
 // 1 subir el archivo · 2 elegir a qué campo va cada columna · 3 revisar duplicados · 4 importar.
 // El archivo se guarda en storage hasta que se importa o se cancela.
 
@@ -16,14 +16,14 @@ function archivo_importar(string $clave): ?string
     if (!preg_match('/^[a-f0-9]{32}$/', $clave)) {
         return null;
     }
-    $ruta = carpeta_importar() . '/' . $clave . '.csv';
+    $ruta = carpeta_importar() . '/' . $clave . '.dat';
     return is_file($ruta) ? $ruta : null;
 }
 
 /** Borra los CSV a medio importar de hace más de un día. */
 function limpiar_importaciones(): void
 {
-    foreach (glob(carpeta_importar() . '/*.csv') ?: [] as $f) {
+    foreach (glob(carpeta_importar() . '/*.dat') ?: [] as $f) {
         if (filemtime($f) < time() - 86400) {
             @unlink($f);
         }
@@ -61,7 +61,7 @@ function importar_subir(): void
     limpiar_importaciones();
     $f = $_FILES['archivo'] ?? null;
     if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        aviso(($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? 'Elige un archivo CSV.' : 'No se ha podido subir el archivo.', 'error');
+        aviso(($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? 'Elige un archivo CSV o Excel.' : 'No se ha podido subir el archivo.', 'error');
         redirigir('/clientes/importar');
     }
     if ($f['size'] > MAX_BYTES_IMPORTAR) {
@@ -69,13 +69,18 @@ function importar_subir(): void
         redirigir('/clientes/importar');
     }
     $contenido = (string) file_get_contents($f['tmp_name']);
-    if (str_starts_with($contenido, "PK\x03\x04") || str_starts_with($contenido, "\xD0\xCF\x11\xE0")) {
-        aviso('Es un archivo de Excel. Ábrelo en Excel (o Numbers, o LibreOffice) y guárdalo como «CSV»; luego súbelo.', 'error');
+    if (str_starts_with($contenido, "\xD0\xCF\x11\xE0")) {
+        aviso('Es un Excel antiguo (.xls). Ábrelo y guárdalo como .xlsx o como CSV; luego súbelo.', 'error');
         redirigir('/clientes/importar');
     }
-    $csv = leer_csv($contenido);
+    try {
+        $csv = leer_csv($contenido);
+    } catch (RuntimeException $e) {
+        aviso($e->getMessage(), 'error');
+        redirigir('/clientes/importar');
+    }
     if (count($csv['cabeceras']) < 2 || !$csv['filas']) {
-        aviso('No se ha podido leer: el CSV necesita una primera fila con los nombres de las columnas y al menos un contacto.', 'error');
+        aviso('No se ha podido leer: el archivo necesita una fila con los nombres de las columnas y al menos un contacto debajo.', 'error');
         redirigir('/clientes/importar');
     }
     if (count($csv['filas']) > MAX_FILAS_IMPORTAR) {
@@ -83,7 +88,7 @@ function importar_subir(): void
         redirigir('/clientes/importar');
     }
     $clave = bin2hex(random_bytes(16));
-    file_put_contents(carpeta_importar() . '/' . $clave . '.csv', $contenido);
+    file_put_contents(carpeta_importar() . '/' . $clave . '.dat', $contenido);
     redirigir('/clientes/importar?archivo=' . $clave . '&nombre=' . rawurlencode(mb_substr(basename((string) $f['name']), 0, 120)));
 }
 
@@ -108,6 +113,10 @@ function plan_importacion(array $filas, array $mapa, array $existentes, array $n
     $plan = [];
     $vistos = ['nif' => [], 'nombre' => []];
     foreach ($filas as $i => $fila) {
+        // Una fila sin nombre y con una sola celda escrita es un pie o un título (Holded pone uno): se salta.
+        if (count(array_filter($fila, fn ($v) => $v !== '')) <= 1 && contacto_desde_fila($fila, $mapa)['nombre_comercial'] === '') {
+            continue;
+        }
         $d = contacto_desde_fila($fila, $mapa);
         $n = $numeros[$i] ?? $i + 2; // nº de fila en el archivo (la 1 es la de cabeceras)
         $p = ['n' => $n, 'datos' => $d, 'duplicado' => null, 'repetido' => null, 'error' => null];
@@ -179,7 +188,7 @@ function importar_confirmar(): void
             if ($p['duplicado'] && $accion === 'actualizar') {
                 $id = $p['duplicado'];
                 $actual = cliente($id);
-                $cambios = array_filter($d, fn ($v, $k) => $v !== '' && !in_array($k, ['persona', 'tipo_contacto'], true), ARRAY_FILTER_USE_BOTH);
+                $cambios = array_filter($d, fn ($v, $k) => $v !== '' && !in_array($k, ['persona', 'tipo_contacto', 'creado'], true), ARRAY_FILTER_USE_BOTH);
                 if (isset($cambios['etiquetas'])) {
                     $cambios['etiquetas'] = etiquetas_texto($actual['etiquetas'] . ',' . $cambios['etiquetas']);
                 }
@@ -189,7 +198,8 @@ function importar_confirmar(): void
                 actualizar('clientes', $id, $cambios + ['actualizado' => $ahora]);
                 $cuenta['actualizados']++;
             } else {
-                $id = insertar('clientes', $d + ['creado' => $ahora]);
+                $d['creado'] = $d['creado'] ?: $ahora;
+                $id = insertar('clientes', $d);
                 $cuenta['creados']++;
             }
             if ($persona !== '' && !valor('SELECT id FROM cliente_contactos WHERE cliente_id = ? AND nombre = ?', [$id, $persona])) {

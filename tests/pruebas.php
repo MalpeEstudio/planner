@@ -467,7 +467,7 @@ comprobar('importar: proveedor, empresa y NIF limpio', [$d['tipo_contacto'], $d[
 comprobar('importar: etiquetas juntas', $d['etiquetas'], 'papel, urgente');
 comprobar('importar: email no válido va a notas', [$d['correo'], str_contains($d['notas'], 'no-es-correo')], ['', true]);
 comprobar('importar: sin nombre usa la razón social', contacto_desde_fila(['', 'Fiscal SL'], ['nombre_comercial', 'razon_social'])['nombre_comercial'], 'Fiscal SL');
-$plan = plan_importacion([['Ana', '12345678Z'], ['Ana bis', '12345678Z'], ['Bodega', ''], ['', ''], ['bodega', '']], ['nombre_comercial', 'nif'], ['nif' => ['12345678Z' => 7], 'nombre' => []], [2, 3, 4, 5, 7]);
+$plan = plan_importacion([['Ana', '12345678Z', ''], ['Ana bis', '12345678Z', ''], ['Bodega', '', ''], ['', 'B11111111', 'x@y.es'], ['bodega', '', '']], ['nombre_comercial', 'nif', 'correo'], ['nif' => ['12345678Z' => 7], 'nombre' => []], [2, 3, 4, 5, 7]);
 comprobar('importar: duplicado por NIF', [$plan[0]['duplicado'], $plan[0]['repetido']], [7, null]);
 comprobar('importar: repetido en el archivo', [$plan[1]['repetido'], $plan[4]['repetido']], [2, 4]);
 comprobar('importar: fila sin nombre', $plan[3]['error'], 'Sin nombre');
@@ -477,6 +477,39 @@ $prov = insertar('clientes', ['nombre_comercial' => 'Proveedor de prueba', 'tipo
 comprobar('los proveedores no salen al elegir cliente', isset(opciones_clientes()[$prov]), false);
 comprobar('salvo si ya estaba elegido', isset(opciones_clientes($prov)[$prov]), true);
 consulta('DELETE FROM clientes WHERE id = ?', [$prov]);
+
+echo "Importar Excel\n";
+// Excel mínimo como el de Holded: título arriba, fila vacía, cabeceras en la 4, fecha, teléfono 0 y CP numérico.
+$xlsx = tempnam(sys_get_temp_dir(), 'prueba');
+$z = new ZipArchive();
+$z->open($xlsx, ZipArchive::OVERWRITE);
+$z->addFromString('[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+$z->addFromString('xl/workbook.xml', '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Holded" sheetId="1" r:id="rId1"/></sheets></workbook>');
+$z->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/hoja.xml"/></Relationships>');
+$z->addFromString('xl/styles.xml', '<?xml version="1.0"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="22"/></cellXfs></styleSheet>');
+$z->addFromString('xl/sharedStrings.xml', '<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Estudio</t></si><si><t>Creado</t></si><si><t>Nombre</t></si><si><t>ID</t></si><si><t>Teléfono</t></si><si><t>Código postal</t></si><si><t>País</t></si><si><t>Tipo</t></si><si><t>Tipo de contacto</t></si><si><t>Bodegas Ñúñez</t></si><si><t>B06123456</t></si><si><t>España - Península y Baleares</t></si><si><t>Acreedor</t></si><si><t>Empresa</t></si><si><r><t>Ana </t></r><r><t>Ruiz</t></r></si><si><t>Persona</t></si><si><t>Pie</t></si></sst>');
+$z->addFromString('xl/worksheets/hoja.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+    . '<row r="1"><c r="A1" t="s"><v>0</v></c></row>'
+    . '<row r="4"><c r="A4" t="s"><v>1</v></c><c r="B4" t="s"><v>2</v></c><c r="C4" t="s"><v>3</v></c><c r="D4" t="s"><v>4</v></c><c r="E4" t="s"><v>5</v></c><c r="F4" t="s"><v>6</v></c><c r="G4" t="s"><v>7</v></c><c r="H4" t="s"><v>8</v></c></row>'
+    . '<row r="5"><c r="A5" s="1"><v>45658.5</v></c><c r="B5" t="s"><v>9</v></c><c r="C5" t="s"><v>10</v></c><c r="D5"><v>924123456</v></c><c r="E5"><v>6001</v></c><c r="F5" t="s"><v>11</v></c><c r="G5" t="s"><v>12</v></c><c r="H5" t="s"><v>13</v></c></row>'
+    . '<row r="6"><c r="B6" t="s"><v>14</v></c><c r="D6"><v>0.0</v></c><c r="H6" t="s"><v>15</v></c></row>'
+    . '<row r="8"><c r="A8" t="s"><v>16</v></c></row>'
+    . '</sheetData></worksheet>');
+$z->close();
+$tabla = leer_csv((string) file_get_contents($xlsx));
+unlink($xlsx);
+comprobar('Excel: cabeceras tras los títulos', $tabla['cabeceras'], ['Creado', 'Nombre', 'ID', 'Teléfono', 'Código postal', 'País', 'Tipo', 'Tipo de contacto']);
+comprobar('Excel: filas y su número', [count($tabla['filas']), $tabla['numeros']], [3, [5, 6, 8]]);
+comprobar('Excel: fecha, número entero y texto con formato', [$tabla['filas'][0][0], $tabla['filas'][0][3], $tabla['filas'][1][1]], ['2025-01-01 12:00:00', '924123456', 'Ana Ruiz']);
+$mapaX = array_map('adivinar_campo', $tabla['cabeceras']);
+comprobar('Excel: columnas de Holded reconocidas', $mapaX, ['creado', 'nombre_comercial', 'nif', 'telefono', 'codigo_postal', 'pais', 'tipo_contacto', 'persona']);
+$planX = plan_importacion($tabla['filas'], $mapaX, ['nif' => [], 'nombre' => []], $tabla['numeros']);
+comprobar('Excel: el pie de una celda no cuenta', count($planX), 2);
+$d1 = $planX[0]['datos'];
+comprobar('Excel: acreedor, empresa, CP con cero, España y alta', [$d1['tipo_contacto'], $d1['persona'], $d1['codigo_postal'], $d1['pais'], $d1['creado']], ['proveedor', 0, '06001', 'España', '2025-01-01 12:00:00']);
+comprobar('Excel: persona y teléfono 0 vacío', [$planX[1]['datos']['persona'], $planX[1]['datos']['telefono']], [1, '']);
+comprobar('alta en DD/MM/AAAA', leer_fecha_alta('05/03/2024'), '2024-03-05 00:00:00');
+comprobar('alta que no se entiende', leer_fecha_alta('ayer'), '');
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

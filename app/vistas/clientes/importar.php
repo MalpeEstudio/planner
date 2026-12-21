@@ -5,7 +5,7 @@ $pasos = [1 => 'Subir el archivo', 2 => 'Elegir columnas', 3 => 'Revisar e impor
 <header class="cabecera">
   <div>
     <h1>Importar contactos</h1>
-    <p class="subtitulo">Desde un archivo CSV, por ejemplo la exportación de contactos de Holded.</p>
+    <p class="subtitulo">Desde un Excel (.xlsx) o un CSV, por ejemplo la exportación de contactos de Holded.</p>
   </div>
 </header>
 
@@ -18,11 +18,11 @@ $pasos = [1 => 'Subir el archivo', 2 => 'Elegir columnas', 3 => 'Revisar e impor
 <?php if ($paso === 1): ?>
 <form method="post" action="<?= e(url('/clientes/importar')) ?>" enctype="multipart/form-data" class="tarjeta formulario">
   <?= campo_csrf() ?>
-  <div class="campo"><label for="imp-a">Archivo CSV</label><input id="imp-a" type="file" name="archivo" accept=".csv,text/csv,text/plain" required></div>
+  <div class="campo"><label for="imp-a">Archivo Excel o CSV</label><input id="imp-a" type="file" name="archivo" accept=".xlsx,.csv,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div>
   <ul class="ayuda lista-ayuda">
-    <li>La primera fila tiene que llevar los nombres de las columnas (Nombre, NIF, Email…). En el paso siguiente eliges a qué dato va cada una.</li>
-    <li>Vale separado por punto y coma, por comas o por tabuladores, y en UTF-8 o en la codificación de Excel.</li>
-    <li>Si tienes un Excel (.xlsx), ábrelo y guárdalo como CSV.</li>
+    <li>En Holded: Contactos › Exportar. El archivo que descarga se sube tal cual.</li>
+    <li>Tiene que llevar una fila con los nombres de las columnas (Nombre, NIF, Email…); los títulos de encima se saltan solos. En el paso siguiente eliges a qué dato va cada columna.</li>
+    <li>Del Excel se lee la primera hoja. Un CSV vale separado por punto y coma, comas o tabuladores. Un Excel antiguo (.xls) hay que guardarlo antes como .xlsx o CSV.</li>
     <li>Nada se guarda hasta el último paso. Máximo <?= MAX_FILAS_IMPORTAR ?> contactos y 5 MB.</li>
   </ul>
   <div class="acciones"><button class="boton boton--principal" type="submit">Subir y seguir</button></div>
@@ -53,7 +53,7 @@ $pasos = [1 => 'Subir el archivo', 2 => 'Elegir columnas', 3 => 'Revisar e impor
       </tbody>
     </table>
   </div>
-  <p class="ayuda">Tipo: si la columna dice «Proveedor» (o «Acreedor»), entra como proveedor; si no, como cliente. Empresa o persona se deduce del NIF (DNI o NIE es persona). Se puede cambiar después en cada contacto.</p>
+  <p class="ayuda">Tipo: si la columna dice «Proveedor» (o «Acreedor»), entra como proveedor; si no, como cliente. Empresa o persona: lo que diga su columna; si no hay, se deduce del NIF (DNI o NIE es persona). Se puede cambiar después en cada contacto.</p>
   <div class="acciones">
     <button class="boton boton--principal" type="submit">Revisar</button>
     <button class="boton boton--texto" type="submit" formaction="<?= e(url('/clientes/importar/cancelar')) ?>" formnovalidate>Cancelar</button>

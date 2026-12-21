@@ -11,6 +11,7 @@ const CAMPOS_IMPORTAR = [
     'razon_social' => 'Razón social',
     'nif' => 'NIF/CIF',
     'tipo_contacto' => 'Tipo (cliente o proveedor)',
+    'persona' => 'Empresa o persona',
     'correo' => 'Email',
     'telefono' => 'Teléfono',
     'movil' => 'Móvil',
@@ -23,6 +24,7 @@ const CAMPOS_IMPORTAR = [
     'etiquetas' => 'Etiquetas',
     'notas' => 'Notas',
     'contacto_nombre' => 'Persona de contacto',
+    'creado' => 'Fecha de alta',
 ];
 
 const MAX_FILAS_IMPORTAR = 5000;
@@ -150,28 +152,157 @@ function separador_csv(string $texto): string
     return (string) array_key_first($cuentas);
 }
 
-/**
- * Lee un CSV: ['cabeceras' => [...], 'filas' => [[...], ...], 'numeros' => [nº de fila en el archivo, ...]].
- * Las filas vacías se saltan y todas quedan con tantas celdas como cabeceras.
- */
-function leer_csv(string $contenido): array
+/** Filas de un CSV: [[nº de fila, [celdas]], ...]. */
+function filas_csv(string $contenido): array
 {
     $texto = texto_a_utf8($contenido);
     $sep = separador_csv($texto);
     $f = fopen('php://temp', 'r+');
     fwrite($f, $texto);
     rewind($f);
+    $filas = [];
+    $n = 0;
+    while (($fila = fgetcsv($f, 0, $sep, '"', '')) !== false) {
+        $filas[] = [++$n, $fila];
+        if ($n > MAX_FILAS_IMPORTAR + 50) {
+            break;
+        }
+    }
+    fclose($f);
+    return $filas;
+}
+
+function es_xlsx(string $contenido): bool
+{
+    return str_starts_with($contenido, "PK\x03\x04");
+}
+
+/** Fecha de Excel (días desde 1899-12-30) a «AAAA-MM-DD HH:MM:SS». */
+function fecha_excel(float $dias): string
+{
+    return gmdate('Y-m-d H:i:s', (int) round(($dias - 25569) * 86400));
+}
+
+/**
+ * Filas de la primera hoja de un Excel (.xlsx): [[nº de fila, [celdas]], ...].
+ * Los números enteros salen sin decimales (teléfonos, códigos postales) y las celdas con
+ * formato de fecha, como «AAAA-MM-DD HH:MM:SS». Lanza RuntimeException si no se puede leer.
+ */
+function filas_xlsx(string $contenido): array
+{
+    if (!class_exists('ZipArchive')) {
+        throw new RuntimeException('Este servidor no puede abrir archivos de Excel. Guárdalo como CSV y súbelo otra vez.');
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'xlsx');
+    file_put_contents($tmp, $contenido);
+    $zip = new ZipArchive();
+    try {
+        if ($zip->open($tmp) !== true) {
+            throw new RuntimeException('No se ha podido abrir el Excel.');
+        }
+        $leer = function (string $ruta) use ($zip): ?SimpleXMLElement {
+            $xml = $zip->getFromName($ruta);
+            return $xml === false ? null : (simplexml_load_string($xml, SimpleXMLElement::class, LIBXML_NONET) ?: null);
+        };
+        // Primera hoja según el libro y sus relaciones.
+        $hoja = 'xl/worksheets/sheet1.xml';
+        $libro = $leer('xl/workbook.xml');
+        $rels = $leer('xl/_rels/workbook.xml.rels');
+        if ($libro && $rels && isset($libro->sheets->sheet[0])) {
+            $rid = (string) $libro->sheets->sheet[0]->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+            foreach ($rels->Relationship as $r) {
+                if ((string) $r['Id'] === $rid) {
+                    $destino = ltrim((string) $r['Target'], '/');
+                    $hoja = str_starts_with($destino, 'xl/') ? $destino : 'xl/' . $destino;
+                }
+            }
+        }
+        $compartidos = [];
+        if ($ss = $leer('xl/sharedStrings.xml')) {
+            foreach ($ss->si as $si) {
+                $compartidos[] = isset($si->t) ? (string) $si->t : implode('', array_map('strval', $si->xpath('.//*[local-name()="t"]') ?: []));
+            }
+        }
+        // Estilos con formato de fecha (los de serie 14-22 y 45-47, y los propios con d, m o y).
+        $esFecha = [];
+        if ($st = $leer('xl/styles.xml')) {
+            $propios = [];
+            foreach ($st->numFmts->numFmt ?? [] as $nf) {
+                $codigo = preg_replace('/"[^"]*"|\[[^\]]*\]/', '', (string) $nf['formatCode']);
+                $propios[(int) $nf['numFmtId']] = (bool) preg_match('/[dmy]/i', (string) $codigo);
+            }
+            foreach ($st->cellXfs->xf ?? [] as $i => $xf) {
+                $id = (int) $xf['numFmtId'];
+                $esFecha[] = ($id >= 14 && $id <= 22) || ($id >= 45 && $id <= 47) || ($propios[$id] ?? false);
+            }
+        }
+        $xml = $leer($hoja) ?? throw new RuntimeException('El Excel no tiene ninguna hoja.');
+        $filas = [];
+        foreach ($xml->sheetData->row as $row) {
+            $n = (int) $row['r'];
+            $celdas = [];
+            foreach ($row->c as $c) {
+                preg_match('/^([A-Z]+)/', (string) $c['r'], $m);
+                $col = 0;
+                foreach (str_split($m[1] ?? 'A') as $letra) {
+                    $col = $col * 26 + ord($letra) - 64;
+                }
+                $tipo = (string) $c['t'];
+                $v = (string) ($c->v ?? '');
+                if ($tipo === 's') {
+                    $v = $compartidos[(int) $v] ?? '';
+                } elseif ($tipo === 'inlineStr') {
+                    $v = implode('', array_map('strval', $c->xpath('.//*[local-name()="t"]') ?: []));
+                } elseif ($tipo === 'b') {
+                    $v = $v === '1' ? 'Sí' : 'No';
+                } elseif ($tipo === '' || $tipo === 'n') {
+                    if ($v !== '' && is_numeric($v)) {
+                        if ($esFecha[(int) $c['s']] ?? false) {
+                            $v = fecha_excel((float) $v);
+                        } elseif ((float) $v == floor((float) $v) && abs((float) $v) < 1e15) {
+                            $v = number_format((float) $v, 0, '', '');
+                        }
+                    }
+                }
+                $celdas[$col - 1] = $v;
+            }
+            if ($celdas) {
+                $max = max(array_keys($celdas));
+                $filas[] = [$n, array_replace(array_fill(0, $max + 1, ''), $celdas)];
+            }
+            if (count($filas) > MAX_FILAS_IMPORTAR + 50) {
+                break;
+            }
+        }
+        return $filas;
+    } finally {
+        $zip->close();
+        @unlink($tmp);
+    }
+}
+
+/**
+ * Lee un CSV o un Excel: ['cabeceras' => [...], 'filas' => [[...], ...], 'numeros' => [nº de fila, ...]].
+ * La fila de cabeceras es la primera con al menos dos celdas escritas: así se saltan los títulos
+ * que pone Holded encima. Las filas vacías se saltan y todas quedan con tantas celdas como cabeceras.
+ */
+function leer_csv(string $contenido): array
+{
+    $lista = es_xlsx($contenido) ? filas_xlsx($contenido) : filas_csv($contenido);
     $cabeceras = null;
     $filas = [];
     $numeros = [];
-    $n = 0;
-    while (($fila = fgetcsv($f, 0, $sep, '"', '')) !== false) {
-        $n++;
+    foreach ($lista as [$n, $fila]) {
         $fila = array_map(fn ($v) => trim((string) $v), $fila);
-        if (implode('', $fila) === '') {
+        $llenas = count(array_filter($fila, fn ($v) => $v !== ''));
+        if ($llenas === 0 || ($cabeceras === null && $llenas < 2)) {
             continue;
         }
         if ($cabeceras === null) {
+            // Quita las columnas vacías del final.
+            while ($fila && end($fila) === '') {
+                array_pop($fila);
+            }
             $cabeceras = $fila;
             continue;
         }
@@ -181,7 +312,6 @@ function leer_csv(string $contenido): array
             break;
         }
     }
-    fclose($f);
     return ['cabeceras' => $cabeceras ?? [], 'filas' => $filas, 'numeros' => $numeros];
 }
 
@@ -194,8 +324,12 @@ function adivinar_campo(string $cabecera): string
     $reglas = [
         'razon_social' => '/^(razon social|nombre fiscal|denominacion social|empresa fiscal)$/',
         'nombre_comercial' => '/^(nombre|nombre comercial|contacto|nombre del contacto|name|cliente|proveedor)$/',
-        'nif' => '/^(nif|cif|nif cif|cif nif|dni|nie|id fiscal|vat|vat number|identificacion fiscal|codigo fiscal)$/',
-        'tipo_contacto' => '/^(tipo|tipo de contacto|tipo contacto|type)$/',
+        // «ID» es el NIF en la exportación de Holded.
+        'nif' => '/^(id|nif|cif|nif cif|cif nif|dni|nie|id fiscal|vat|vat number|identificacion fiscal|codigo fiscal)$/',
+        // En Holded, «Tipo» es Cliente/Proveedor/Acreedor y «Tipo de contacto», Empresa/Persona.
+        'tipo_contacto' => '/^(tipo|type|cliente o proveedor)$/',
+        'persona' => '/^(tipo de contacto|tipo contacto|empresa o persona)$/',
+        'creado' => '/^(creado|fecha de alta|alta|fecha alta|fecha de creacion|created)$/',
         'correo' => '/^(email|e mail|correo|correo electronico|mail)$/',
         'movil' => '/^(movil|telefono movil|mobile|celular)$/',
         'telefono' => '/^(telefono|tel|telefono fijo|phone)$/',
@@ -240,7 +374,26 @@ function contacto_desde_fila(array $fila, array $mapa): array
     $tipo = mb_strtolower($d['tipo_contacto']);
     $d['tipo_contacto'] = str_contains($tipo, 'proveedor') || str_contains($tipo, 'acreedor') || str_contains($tipo, 'supplier') ? 'proveedor' : 'cliente';
     $d['nif'] = mb_substr(normalizar_nif($d['nif']), 0, 30);
-    $d['persona'] = es_nif_persona($d['nif']) ? 1 : 0;
+    // Empresa o persona: lo que diga su columna y, si no hay, lo que diga el NIF.
+    $persona = mb_strtolower($d['persona']);
+    $d['persona'] = match (true) {
+        str_contains($persona, 'persona') || str_contains($persona, 'particular') || str_contains($persona, 'autónomo') => 1,
+        str_contains($persona, 'empresa') => 0,
+        default => es_nif_persona($d['nif']) ? 1 : 0,
+    };
+    // Teléfonos: «0» o vacíos de Excel no son un teléfono.
+    foreach (['telefono', 'movil'] as $campo) {
+        if (preg_match('/^[0.,\s]*$/', $d[$campo])) {
+            $d[$campo] = '';
+        }
+    }
+    // «España - Península y Baleares» (zona fiscal de Holded) → «España».
+    $d['pais'] = preg_replace('/^(España)\s*[-–(].*$/u', '$1', trim($d['pais'])) ?? $d['pais'];
+    // Código postal español guardado como número: 6001 → 06001.
+    if (preg_match('/^\d{4}$/', $d['codigo_postal']) && in_array(mb_strtolower($d['pais']), ['', 'españa', 'spain', 'es'], true)) {
+        $d['codigo_postal'] = '0' . $d['codigo_postal'];
+    }
+    $d['creado'] = leer_fecha_alta($d['creado']);
     $d['etiquetas'] = etiquetas_texto($d['etiquetas']);
     $d['web'] = mb_substr($d['web'], 0, 190);
     foreach (['nombre_comercial' => 190, 'razon_social' => 190, 'correo' => 190, 'telefono' => 40, 'movil' => 40, 'codigo_postal' => 20, 'poblacion' => 120, 'provincia' => 120, 'pais' => 120, 'contacto_nombre' => 190] as $campo => $max) {
@@ -251,6 +404,25 @@ function contacto_desde_fila(array $fila, array $mapa): array
         $d['correo'] = '';
     }
     return $d;
+}
+
+/** Fecha de alta del CSV o del Excel (AAAA-MM-DD, DD/MM/AAAA o número de Excel), o '' si no se entiende. */
+function leer_fecha_alta(string $v): string
+{
+    $v = trim($v);
+    if ($v === '') {
+        return '';
+    }
+    if (is_numeric($v) && (float) $v > 20000 && (float) $v < 80000) {
+        return fecha_excel((float) $v);
+    }
+    foreach (['Y-m-d H:i:s', 'Y-m-d H:i', 'Y-m-d', 'd/m/Y H:i:s', 'd/m/Y H:i', 'd/m/Y', 'd-m-Y', 'd/m/y'] as $formato) {
+        $f = DateTimeImmutable::createFromFormat('!' . $formato, $v);
+        if ($f && $f->format($formato) === $v && (int) $f->format('Y') > 1990) {
+            return $f->format('Y-m-d H:i:s');
+        }
+    }
+    return '';
 }
 
 /**

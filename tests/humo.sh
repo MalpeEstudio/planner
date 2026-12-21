@@ -79,10 +79,11 @@ ARCHIVO="$(echo "$r" | grep -o 'archivo=[a-f0-9]*' | cut -d= -f2 || true)"
 c="$(codigo "/clientes/importar?archivo=$ARCHIVO")"; [ "$c" = 200 ] && echo "  ok  columnas" || falla "columnas da $c"
 COLS=(columna[0]=nombre_comercial columna[1]=nif columna[2]=correo columna[3]=poblacion columna[4]=tipo_contacto)
 rev="$(curl -s -b "$COOKIES" -c "$COOKIES" --data-urlencode "_csrf=$TOKEN" --data-urlencode "archivo=$ARCHIVO" $(printf -- '--data-urlencode %s ' "${COLS[@]}") "$BASE/clientes/importar/revisar")"
-echo "$rev" | grep -q 'Ya existe' && echo "  ok  duplicado detectado" || falla "no detecta el duplicado por NIF"
+case "$rev" in *'Ya existe'*) echo "  ok  duplicado detectado";; *) falla "no detecta el duplicado por NIF";; esac
 r="$(enviar /clientes/importar/confirmar "archivo=$ARCHIVO" "${COLS[@]}" 'accion[2]=actualizar')"
 case "$r" in 303*/clientes) echo "  ok  importado";; *) falla "importar: $r";; esac
-curl -s -b "$COOKIES" "$BASE/clientes" | grep -q 'Imprenta de prueba' && echo "  ok  el proveedor sale en la lista" || falla "el contacto importado no sale"
+lista="$(curl -s -b "$COOKIES" "$BASE/clientes")"
+case "$lista" in *'Imprenta de prueba'*) echo "  ok  el proveedor sale en la lista";; *) falla "el contacto importado no sale";; esac
 
 echo "PDF"
 pdf() {
