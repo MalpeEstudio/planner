@@ -1187,3 +1187,27 @@
   if (buscar) buscar.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
   contar();
 })();
+
+// Plan de mejoras · fase 8: «Copiar enlace» de los formularios. Sin portapapeles, selecciona el enlace en un aviso.
+(function () {
+  'use strict';
+  function copiado(boton) {
+    var span = boton.querySelector('span');
+    if (!span) return;
+    var antes = span.textContent;
+    span.textContent = 'Copiado';
+    boton.classList.add('boton--copiado');
+    setTimeout(function () { span.textContent = antes; boton.classList.remove('boton--copiado'); }, 1800);
+  }
+  document.addEventListener('click', function (ev) {
+    var boton = ev.target.closest('[data-copiar]');
+    if (!boton) return;
+    ev.preventDefault();
+    var texto = boton.getAttribute('data-copiar');
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(texto).then(function () { copiado(boton); }, function () { window.prompt('Copia el enlace:', texto); });
+    } else {
+      window.prompt('Copia el enlace:', texto);
+    }
+  });
+})();

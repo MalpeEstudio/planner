@@ -37,6 +37,7 @@ if ($agrupar === 'estado') {
     }
 }
 $pestanas = ['lista' => 'Lista', 'tablero' => 'Tablero', 'resumen' => 'Resumen', 'archivos' => 'Archivos' . ($nDocumentos ? " ($nDocumentos)" : ''),
+    'formularios' => 'Formularios' . ($formularios ? ' (' . count(array_filter($formularios, fn ($f) => $f['estado'] === 'recibido')) . '/' . count($formularios) . ')' : ''),
     'comentarios' => 'Comentarios' . ($comentarios ? ' (' . count($comentarios) . ')' : ''),
     'notas' => 'Notas' . ($notas ? ' (' . count($notas) . ')' : ''), 'configuracion' => 'Configuración'];
 // Pinta una tarea y, debajo, sus subtareas.
@@ -346,6 +347,11 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
     </section>
   <?php endforeach; ?>
   <?php if ($p['cliente_id']): ?><p class="ayuda">Los archivos del proyecto también salen en la ficha de <?= e($p['cliente_nombre']) ?>.</p><?php endif; ?>
+</div>
+
+<?php /* ================= Formularios ================= */ ?>
+<div class="ficha__parte" id="formularios" data-pestana="formularios">
+  <?php require __DIR__ . '/_formularios.php'; ?>
 </div>
 
 <?php /* ================= Comentarios ================= */ ?>

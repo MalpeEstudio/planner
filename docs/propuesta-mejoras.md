@@ -1,6 +1,6 @@
 # Plan de mejoras del planner
 
-Última revisión: 21/12/2026. Orden de fases decidido por Inmaculada. Recoge todo lo hablado a partir de las capturas de Holded y ClickUp. **Hechas: fase 1 (0.8.0), fase 2 (0.9.0), fase 3 (0.10.0), fase 4 (0.11.0), fase 5 (0.12.0), fase 6 (0.13.0) y fase 7 (0.14.0).** Lo que hace cada una y las decisiones que he tomado están en el README.
+Última revisión: 21/12/2026. Orden de fases decidido por Inmaculada. Recoge todo lo hablado a partir de las capturas de Holded y ClickUp. **Hechas: fase 1 (0.8.0), fase 2 (0.9.0), fase 3 (0.10.0), fase 4 (0.11.0), fase 5 (0.12.0), fase 6 (0.13.0), fase 7 (0.14.0) y fase 8 (0.15.0).** Lo que hace cada una y las decisiones que he tomado están en el README.
 
 ## La idea
 
@@ -192,9 +192,9 @@ Se copian los **patrones** de Holded y ClickUp (tablas, paneles, pestañas), no 
   - Copiar el enlace para enviarlo al cliente.
   - Guardar la respuesta en Archivos.
 
-**Pendiente:**
-- Que me enseñes cómo son los formularios de Adobe.
-- No sé todavía si las respuestas pueden entrar solas en el planner. Depende de lo que permita Adobe.
+**Hecha en 0.15.0**, para cualquier formulario con enlace. **Sigue pendiente:**
+- Que me enseñes cómo son los formularios de Adobe, para ajustar lo que haga falta.
+- Que las respuestas entren solas en el planner: depende de lo que permita Adobe (API y cuenta de desarrollador). Hoy se suben a mano.
 
 ---
 

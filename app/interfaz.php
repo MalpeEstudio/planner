@@ -33,6 +33,7 @@ function menu_principal(): array
         'Configuración' => [
             ['servicios', '/servicios', 'Servicios', 'capas'],
             ['tipos', '/tipos-tarea', 'Tipos de tarea', 'etiqueta'],
+            ['formularios', '/formularios', 'Formularios', 'formulario'],
             ['perfil', '/perfil', 'Perfil de empresa', 'edificio'],
             ['ajustes', '/ajustes', 'Ajustes', 'ajustes'],
         ],

@@ -1669,3 +1669,32 @@ details.bloque > summary::-webkit-details-marker { display: none; }
   .pausa-fila .lista__crece { flex: 1 1 100%; min-width: 0; }
   .pausa-insignia { white-space: normal; }
 }
+
+/* ===== Fase 8 · Formularios ===== */
+.formularios-proyecto { list-style: none; margin: 0; padding: 0; }
+.formulario-fila { padding: 1rem 0; border-bottom: 1px solid var(--borde); display: grid; gap: .65rem; }
+.formulario-fila:last-child { border-bottom: 0; }
+.formulario-fila__cabeza { display: flex; gap: .75rem; align-items: flex-start; }
+.formulario-fila__cabeza .lista__crece { gap: .2rem; justify-content: flex-start; min-height: 0; }
+.formulario-fila__acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding-left: 3rem; }
+.formulario-fila__acciones form { margin: 0; }
+.formulario-fila__respuesta { display: inline-flex; align-items: center; gap: .3rem; font-size: .9rem; width: max-content; max-width: 100%; }
+.formulario-fila__subir { display: flex; flex-direction: row; flex-wrap: wrap; gap: .75rem; align-items: flex-end; padding-left: 3rem; margin: 0; }
+.formulario-fila__subir .campo { margin: 0; flex: 1 1 16rem; }
+.formulario-fila__mas { padding-left: 3rem; }
+.formulario-fila__mas > summary { list-style: none; width: max-content; }
+.formulario-fila__mas > summary::-webkit-details-marker { display: none; }
+.formulario-estado { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .75rem; font-weight: 600; vertical-align: middle; border: 1px solid var(--borde); background: var(--suave); color: var(--tinta-2); }
+.formulario-estado--enviado { background: #E7EEFA; border-color: #BCD0F0; color: #1E4FA3; }
+.formulario-estado--recibido { background: var(--acento-claro); border-color: #B9DCCF; color: var(--acento-oscuro); }
+.formularios-elegir { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: .5rem; }
+.formularios-elegir legend { font-weight: 600; margin-bottom: .5rem; }
+.casilla-formulario { display: flex; gap: .6rem; align-items: flex-start; padding: .6rem .75rem; border: 1px solid var(--borde); border-radius: var(--radio-s); cursor: pointer; }
+.casilla-formulario input { margin-top: .2rem; width: 20px; height: 20px; flex: none; accent-color: var(--acento); }
+.casilla-formulario:has(input:checked) { border-color: var(--acento); background: var(--acento-claro); }
+.boton--copiado { border-color: var(--acento); color: var(--acento); }
+@media (max-width: 720px) {
+  .formulario-fila__acciones, .formulario-fila__subir, .formulario-fila__mas { padding-left: 0; }
+  .formulario-fila__cabeza { flex-wrap: wrap; }
+  .formulario-fila__cabeza .lista__crece { flex: 1 1 calc(100% - 4rem); }
+}

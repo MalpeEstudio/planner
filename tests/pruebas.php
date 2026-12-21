@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos', '012_proyectos', '013_tareas_clickup', '014_configuracion_proyecto', '015_pausas']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos', '012_proyectos', '013_tareas_clickup', '014_configuracion_proyecto', '015_pausas', '016_formularios']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -743,6 +743,28 @@ actualizar('proyectos', $p7, ['entrega_fija' => 0]);
 [, $nueva7, $fin7] = recolocar_tras_pausa($p7);
 comprobar('reanudar sin entrega fija: pasa al día en que termina el plan', [$nueva7 === $fin7, valor('SELECT fecha_entrega FROM proyectos WHERE id = ?', [$p7]) === $fin7, $fin7 > $entregaAntes], [true, true, true]);
 consulta('DELETE FROM tareas WHERE proyecto_id = ?', [$p7]);
+
+echo "Formularios (fase 8)\n";
+comprobar('enlace con https', leer_enlace_formulario('https://acrobat.adobe.com/id/urn:aaid:sc:EU:abc'), 'https://acrobat.adobe.com/id/urn:aaid:sc:EU:abc');
+comprobar('enlace sin https: se lo pone', leer_enlace_formulario('acrobat.adobe.com/id/x'), 'https://acrobat.adobe.com/id/x');
+comprobar('enlaces no válidos', [leer_enlace_formulario('javascript:alert(1)'), leer_enlace_formulario('ftp://x.com/a'), leer_enlace_formulario('no es un enlace')], ['', '', '']);
+$p8 = insertar('proyectos', ['nombre' => 'Fase 8', 'cliente_id' => null, 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'estado' => 'en_curso', 'estado_cambiado' => date('Y-m-d H:i:s'), 'creado' => date('Y-m-d H:i:s')]);
+insertar('proyecto_servicios', ['proyecto_id' => $p8, 'nombre' => 'Fotos', 'tipo_proyecto_id' => (int) $porClave['foto']['id'], 'importe' => 0, 'orden' => 1]);
+$fWeb = insertar('formularios', ['nombre' => 'Briefing web', 'enlace' => 'https://a.example/web', 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'orden' => 1, 'creado' => date('Y-m-d H:i:s')]);
+$fFoto = insertar('formularios', ['nombre' => 'Briefing fotos', 'enlace' => 'https://a.example/foto', 'tipo_proyecto_id' => (int) $porClave['foto']['id'], 'orden' => 2, 'creado' => date('Y-m-d H:i:s')]);
+$fVid = insertar('formularios', ['nombre' => 'Briefing vídeo', 'enlace' => 'https://a.example/video', 'tipo_proyecto_id' => (int) $porClave['video']['id'], 'orden' => 3, 'creado' => date('Y-m-d H:i:s')]);
+$fTodos = insertar('formularios', ['nombre' => 'Datos de facturación', 'enlace' => 'https://a.example/datos', 'tipo_proyecto_id' => null, 'orden' => 4, 'creado' => date('Y-m-d H:i:s')]);
+$pf8 = fila('SELECT * FROM proyectos WHERE id = ?', [$p8]);
+comprobar('sugeridos: los de su tipo, los de sus servicios y los generales', array_column(formularios_sugeridos($pf8), 'nombre'), ['Briefing web', 'Briefing fotos', 'Datos de facturación']);
+insertar('proyecto_formularios', ['proyecto_id' => $p8, 'formulario_id' => $fWeb, 'nombre' => 'Briefing web', 'enlace' => 'https://a.example/web', 'creado' => date('Y-m-d H:i:s')]);
+comprobar('los que ya tiene no se sugieren', array_column(formularios_sugeridos($pf8), 'nombre'), ['Briefing fotos', 'Datos de facturación']);
+comprobar('formularios del proyecto', array_column(formularios_de_proyecto($p8), 'estado'), ['pendiente']);
+$correo = enlace_correo_formulario(['nombre' => 'Briefing web', 'enlace' => 'https://a.example/web?x=1&y=2'], ['nombre' => 'Web Ñandú'], 'ana@example.com');
+comprobar('correo: destinatario, asunto y enlace codificados', [str_starts_with($correo, 'mailto:ana%40example.com?subject=Briefing%20web%20%C2%B7%20Web%20%C3%91and%C3%BA&body='), str_contains($correo, rawurlencode('https://a.example/web?x=1&y=2'))], [true, true]);
+consulta('DELETE FROM formularios WHERE id = ?', [$fWeb]);
+comprobar('al quitarlo de la biblioteca el proyecto lo conserva', [count(formularios_de_proyecto($p8)), formularios_de_proyecto($p8)[0]['formulario_id']], [1, null]);
+consulta('DELETE FROM proyectos WHERE id = ?', [$p8]);
+comprobar('al borrar el proyecto se van sus formularios', (int) valor('SELECT COUNT(*) FROM proyecto_formularios WHERE proyecto_id = ?', [$p8]), 0);
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

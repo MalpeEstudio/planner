@@ -189,6 +189,24 @@ r="$(enviar "/proyectos/$BLANCO/reanudar")"
 case "$r" in 303*"#pausas") echo "  ok  reanudado";; *) falla "reanudar: $r";; esac
 case "$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO")" in *'Pausas anteriores (1)'*) echo "  ok  historial de pausas";; *) falla "no sale el historial";; esac
 
+echo "Formularios (fase 8)"
+TOKEN="$(csrf /formularios)"
+r="$(enviar /formularios 'nombre=Briefing de etiqueta' 'enlace=https://acrobat.adobe.com/id/urn:aaid:sc:EU:prueba' 'tipo_proyecto_id=' 'descripcion=Gustos y referencias')"
+case "$r" in 303*/formularios) echo "  ok  formulario en la biblioteca";; *) falla "crear formulario: $r";; esac
+case "$(curl -s -b "$COOKIES" "$BASE/formularios")" in *'Briefing de etiqueta'*'data-copiar="https://acrobat.adobe.com/id/urn:aaid:sc:EU:prueba"'*) echo "  ok  biblioteca con «Copiar enlace»";; *) falla "no sale en la biblioteca";; esac
+FID="$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO" | grep -o 'name="formularios\[\]" value="[0-9]*' | sed -n 1p | grep -o '[0-9]*$')"
+[ -n "$FID" ] && echo "  ok  se sugiere en el proyecto" || falla "no se sugiere en el proyecto"
+TOKEN="$(csrf "/proyectos/$BLANCO")"
+r="$(enviar "/proyectos/$BLANCO/formularios" "formularios[]=$FID")"
+case "$r" in 303*"#formularios") echo "  ok  añadido al proyecto";; *) falla "añadir al proyecto: $r";; esac
+PF="$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO" | grep -o '/proyecto-formularios/[0-9]*/estado' | sed -n 1p | grep -o '[0-9][0-9]*')"
+r="$(enviar "/proyecto-formularios/$PF/estado" 'estado=enviado')"
+case "$r" in 303*"#formularios") echo "  ok  marcado como enviado";; *) falla "marcar enviado: $r";; esac
+printf '%%PDF-1.4\n%%%%EOF\n' > "$SALIDA/respuesta.pdf"
+r="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b "$COOKIES" -c "$COOKIES" --form-string "_csrf=$TOKEN" -F "archivo[]=@$SALIDA/respuesta.pdf;type=application/pdf" "$BASE/proyecto-formularios/$PF/respuesta")"
+case "$r" in 303*"#formularios") echo "  ok  respuesta subida";; *) falla "subir respuesta: $r";; esac
+case "$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO")" in *'Formularios (1/1)'*'Respuesta · Briefing de etiqueta'*) echo "  ok  recibido y respuesta en Archivos";; *) falla "la respuesta no sale";; esac
+
 r="$(enviar "/proyectos/$BLANCO/borrar")"
 case "$r" in 303*) echo "  ok  borrado";; *) falla "borrar: $r";; esac
 [ "$(codigo "$DOC")" = 404 ] && echo "  ok  sus archivos se van con él" || falla "el archivo sigue tras borrar"

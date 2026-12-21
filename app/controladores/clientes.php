@@ -445,7 +445,7 @@ function limpiar_carpeta(string $carpeta): string
 }
 
 /**
- * Guarda los archivos subidos como documentos del cliente y/o del proyecto. Devuelve [guardados, errores].
+ * Guarda los archivos subidos como documentos del cliente y/o del proyecto. Devuelve [guardados, errores, ids].
  * Con un solo archivo se respeta el nombre escrito; con varios, cada uno se llama como su archivo.
  */
 function guardar_archivos_subidos(?int $clienteId, ?int $proyectoId, string $carpeta): array
@@ -453,6 +453,7 @@ function guardar_archivos_subidos(?int $clienteId, ?int $proyectoId, string $car
     $lista = archivos_subidos();
     $guardados = [];
     $errores = [];
+    $ids = [];
     if (!$lista || (count($lista) === 1 && ($lista[0]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE)) {
         return [[], ['Elige un archivo.']];
     }
@@ -490,7 +491,7 @@ function guardar_archivos_subidos(?int $clienteId, ?int $proyectoId, string $car
             $errores[] = "No se ha podido guardar «$original» en el servidor.";
             continue;
         }
-        insertar('cliente_documentos', [
+        $ids[] = insertar('cliente_documentos', [
             'cliente_id' => $clienteId,
             'proyecto_id' => $proyectoId,
             'carpeta' => $carpeta,
@@ -500,7 +501,7 @@ function guardar_archivos_subidos(?int $clienteId, ?int $proyectoId, string $car
         ]);
         $guardados[] = $nombre;
     }
-    return [$guardados, $errores];
+    return [$guardados, $errores, $ids];
 }
 
 /** Aviso tras subir: cuántos se guardaron y qué falló. */

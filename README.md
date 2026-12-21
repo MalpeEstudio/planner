@@ -172,6 +172,23 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - «Reprogramar por urgencia» lo hace el reparto de siempre (prioridad y fechas); la app no adelanta lo reanudado por delante de algo más urgente.
 - La fecha nueva de entrega es el último día en que el plan coloca trabajo de ese proyecto. Solo se mueve hacia más tarde, nunca hacia antes.
 
+### Fase 8 · Formularios (0.15.0)
+
+- **Biblioteca de formularios** (menú Configuración → Formularios): los formularios que ya tienes hechos en Adobe (briefings, cuestionarios…) o en cualquier otra herramienta con enlace. Cada uno lleva nombre, enlace, una descripción y, si quieres, el tipo de proyecto en el que se sugiere. Se pueden editar, ordenar, abrir, copiar su enlace y quitar.
+- **Pestaña Formularios en cada proyecto** (entre Archivos y Comentarios, con «recibidos/total» en el título):
+  - **Añadir formulario al proyecto**: se marcan los de la biblioteca que tocan a ese proyecto (los de su tipo, los de los tipos de sus servicios y los que valen para cualquier proyecto), o se añade uno suelto, solo para ese proyecto, con su nombre y enlace.
+  - **Copiar enlace**, **Abrir** y, si el cliente tiene correo en su ficha, **Enviar por correo** (abre tu programa de correo con el asunto, un texto breve y el enlace).
+  - Estado **Por enviar → Enviado → Recibido**, con la fecha y los días que lleva enviado sin respuesta.
+  - **Guardar respuesta**: subes el PDF (u otro archivo) que te llega; se guarda en **Archivos, carpeta «Formularios»**, como Briefing, y el formulario pasa a Recibido.
+
+**Decisiones de la fase 8 (revísalas):**
+- **Todavía no he visto tus formularios de Adobe.** Lo he hecho para que valga con cualquier formulario que tenga enlace. Cuando me los enseñes, ajusto lo que haga falta.
+- **Las respuestas no entran solas en el planner**: hay que descargarlas de Adobe y subirlas. Conectar con Adobe necesitaría su API y una cuenta de desarrollador; no lo he intentado.
+- «Enviar por correo» no envía nada desde la app: abre tu programa de correo. Por eso «Marcar enviado» es un botón aparte.
+- Si cambias el enlace de un formulario en la biblioteca, los proyectos que aún no lo han enviado pasan a usar el nuevo; los ya enviados conservan el que se mandó.
+- Quitar un formulario de la biblioteca no lo quita de los proyectos que lo tienen. Quitarlo de un proyecto no borra su respuesta de Archivos.
+- Solo se aceptan enlaces http y https; si pegas uno sin «https://», la app se lo pone.
+
 ## Requisitos del hosting
 
 - PHP 8.1 o superior con PDO MySQL, `fileinfo`, `mbstring` e `iconv` (lo normal en cualquier hosting).
