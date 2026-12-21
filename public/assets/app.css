@@ -1666,4 +1666,6 @@ details.bloque > summary::-webkit-details-marker { display: none; }
 @media (max-width: 720px) {
   .pausa-fila { flex-wrap: wrap; }
   .pausa-fila .boton { width: 100%; }
+  .pausa-fila .lista__crece { flex: 1 1 100%; min-width: 0; }
+  .pausa-insignia { white-space: normal; }
 }
