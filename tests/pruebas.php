@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -510,6 +510,50 @@ comprobar('Excel: acreedor, empresa, CP con cero, España y alta', [$d1['tipo_co
 comprobar('Excel: persona y teléfono 0 vacío', [$planX[1]['datos']['persona'], $planX[1]['datos']['telefono']], [1, '']);
 comprobar('alta en DD/MM/AAAA', leer_fecha_alta('05/03/2024'), '2024-03-05 00:00:00');
 comprobar('alta que no se entiende', leer_fecha_alta('ayer'), '');
+
+echo "Catálogo y presupuestos\n";
+comprobar('código desde el nombre', [codigo_de_nombre_011('Diseño de logotipo'), codigo_de_nombre_011('Web'), codigo_de_nombre_011('Sí')], ['DIS-LOG', 'WEB', 'SERV']);
+comprobar('servicios con código tras migrar', (int) valor("SELECT COUNT(*) FROM servicios WHERE codigo = ''"), 0);
+comprobar('línea con descuento', importe_linea(['precio' => 600, 'cantidad' => 1, 'descuento_pct' => 10]), 540.0);
+comprobar('línea antigua sin descuento no cambia', importe_linea(['precio' => 50, 'cantidad' => 6]), 300.0);
+$calc3 = calculo_presupuesto(['descuento_pct' => 0, 'descuento_importe' => 0], [
+    ['id' => 1, 'precio' => 600, 'cantidad' => 1, 'descuento_pct' => 10, 'opcion' => 0, 'elegida' => 0],
+    ['id' => 2, 'precio' => 80, 'cantidad' => 4, 'descuento_pct' => 0, 'opcion' => 0, 'elegida' => 0],
+]);
+comprobar('total con descuento por línea', [$calc3['subtotal'], $calc3['total']], [860.0, 860.0]);
+$errL = [];
+$libre = leer_linea(['servicio_id' => '', 'descripcion' => ' Montaje ', 'calculadora' => '1', 'personas' => '2', 'horas' => '3', 'precio_hora' => '40', 'cantidad' => '1', 'descuento_pct' => '', 'unidad' => 'h'], null, $errL);
+comprobar('línea libre con calculadora', [$libre['servicio_id'], $libre['descripcion'], $libre['precio'], $libre['descuento_pct'], $errL], [null, 'Montaje', 240.0, 0.0, []]);
+$sid1 = (int) valor('SELECT id FROM servicios ORDER BY id LIMIT 1');
+$conS = leer_linea(['servicio_id' => (string) $sid1, 'descripcion' => 'Logo', 'precio' => '600', 'cantidad' => '1', 'descuento_pct' => '150'], null, $errL);
+comprobar('línea con servicio y descuento imposible', [$conS['servicio_id'], $conS['descuento_pct'], isset($errL['lineas'])], [$sid1, 0.0, true]);
+comprobar('horas sugeridas: calculadora', minutos_sugeridos_linea(['calculadora' => 1, 'personas' => 2, 'horas' => 3, 'cantidad' => 1, 'unidad' => '']), 360);
+comprobar('horas sugeridas: unidad en horas', minutos_sugeridos_linea(['calculadora' => 0, 'horas' => null, 'cantidad' => 4, 'unidad' => 'h']), 240);
+comprobar('horas sugeridas: ninguna', minutos_sugeridos_linea(['calculadora' => 0, 'horas' => null, 'cantidad' => 1, 'unidad' => 'ud']), 0);
+$libres = lineas_libres([
+    ['id' => 7, 'servicio_id' => null, 'descripcion' => 'Montaje', 'notas' => 'Dos personas', 'calculadora' => 1, 'personas' => 2, 'horas' => 3, 'cantidad' => 1, 'unidad' => '', 'opcion' => 0, 'elegida' => 0, 'precio' => 240, 'descuento_pct' => 0],
+    ['id' => 8, 'servicio_id' => null, 'descripcion' => 'Envío', 'notas' => '', 'calculadora' => 0, 'personas' => 1, 'horas' => null, 'cantidad' => 1, 'unidad' => '', 'opcion' => 0, 'elegida' => 0, 'precio' => 20, 'descuento_pct' => 0],
+    ['id' => 9, 'servicio_id' => $sid1, 'descripcion' => 'Logo', 'notas' => '', 'calculadora' => 0, 'personas' => 1, 'horas' => null, 'cantidad' => 1, 'unidad' => '', 'opcion' => 0, 'elegida' => 0, 'precio' => 600, 'descuento_pct' => 0],
+]);
+comprobar('solo las líneas sin servicio son libres', array_column($libres, 'id'), [7, 8]);
+$dec = decision_libres($libres, false);
+comprobar('libres: con horas crea tarea, sin horas no', [$dec[7]['crear'], $dec[7]['minutos'], $dec[8]['crear']], [true, 360, false]);
+$_POST['libre'] = [7 => ['crear' => '1', 'horas' => '5'], 8 => ['crear' => '0', 'horas' => '']];
+$antesT = (int) valor('SELECT COUNT(*) FROM tareas WHERE proyecto_id = ?', [$proy]);
+comprobar('libres: se crea una tarea', crear_tareas_libres($proy, decision_libres($libres, true)), 1);
+unset($_POST['libre']);
+comprobar('libres: tarea con sus horas y notas', fila('SELECT nombre, minutos_estimados, notas, proyecto_servicio_id FROM tareas WHERE proyecto_id = ? ORDER BY id DESC LIMIT 1', [$proy]),
+    ['nombre' => 'Montaje', 'minutos_estimados' => 300, 'notas' => 'Dos personas', 'proyecto_servicio_id' => null]);
+comprobar('libres: solo una tarea más', (int) valor('SELECT COUNT(*) FROM tareas WHERE proyecto_id = ?', [$proy]), $antesT + 1);
+comprobar('vencimiento', vencimiento_presupuesto(['fecha' => '2026-12-21', 'validez_dias' => 30]), '2027-01-20');
+consulta("UPDATE servicios SET precio = 600, unidad = 'ud' WHERE id = ?", [$sid1]);
+$cat = array_column(catalogo_servicios(), null, 'id');
+comprobar('catálogo con precio y código', [$cat[$sid1]['precio'], $cat[$sid1]['unidad'], $cat[$sid1]['codigo'] !== ''], [600.0, 'ud', true]);
+$pEj = presupuesto_de_ejemplo(null);
+$htmlEj = html_presupuesto($pEj, lineas_de_ejemplo(), plantilla_basica());
+comprobar('PDF: texto al inicio y columna de descuento', [str_contains($htmlEj, 'Gracias por contar'), str_contains($htmlEj, '10 %'), str_contains($htmlEj, '6 foto')], [true, true, true]);
+$htmlSin = html_presupuesto(['mostrar_inicio' => 0, 'mostrar_final' => 0] + $pEj, lineas_de_ejemplo(), plantilla_basica());
+comprobar('PDF: textos ocultos con su casilla', [str_contains($htmlSin, 'Gracias por contar'), str_contains($htmlSin, 'presupuesto de ejemplo para ver')], [false, false]);
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

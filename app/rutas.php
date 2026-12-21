@@ -107,6 +107,8 @@ function rutas(): array
         ['POST', '/presupuestos/{id}/guardar-pdf', 'presupuesto_guardar_pdf'],
         ['POST', '/presupuestos/{id}/estado', 'presupuesto_estado'],
         ['GET', '/presupuestos/{id}/aceptar', 'presupuesto_aceptar_ver'],
+        ['GET', '/presupuestos/{id}/al-proyecto', 'presupuesto_al_proyecto_ver'],
+        ['POST', '/presupuestos/{id}/al-proyecto', 'presupuesto_al_proyecto'],
         ['POST', '/presupuestos/{id}/aceptar', 'presupuesto_aceptar'],
         ['POST', '/presupuestos/{id}/duplicar', 'presupuesto_duplicar'],
         ['POST', '/presupuestos/{id}/borrar', 'presupuesto_borrar'],

@@ -93,7 +93,13 @@ function servicios_ver(): void
         $s['con'] = descripcion_valores($parametros, $valores);
         $grupos[$s['tipo_proyecto_id']][] = $s;
     }
-    vista('servicios/lista', ['titulo' => 'Servicios', 'seccion' => 'servicios', 'ancho' => true, 'tipos' => $tipos, 'grupos' => $grupos]);
+    $etiquetas = [];
+    foreach ($servicios as $s) {
+        foreach (etiquetas_lista($s['etiquetas']) as $t) {
+            $etiquetas[mb_strtolower($t)] = $t;
+        }
+    }
+    vista('servicios/lista', ['titulo' => 'Servicios', 'seccion' => 'servicios', 'ancho' => true, 'tipos' => $tipos, 'grupos' => $grupos, 'etiquetas' => $etiquetas]);
 }
 
 function servicio_crear(): void
@@ -104,8 +110,13 @@ function servicio_crear(): void
         aviso('Pon un nombre y elige el tipo.', 'error');
         redirigir('/servicios');
     }
-    $id = insertar('servicios', ['nombre' => $nombre, 'tipo_proyecto_id' => $tipo, 'orden' => siguiente_orden('servicios'), 'actualizado' => date('Y-m-d H:i:s')]);
-    aviso('Servicio creado. Añade sus tareas.');
+    [$venta, $error] = datos_venta_servicio();
+    if ($error !== '') {
+        aviso($error, 'error');
+        redirigir('/servicios#nuevo-servicio');
+    }
+    $id = insertar('servicios', ['nombre' => $nombre, 'tipo_proyecto_id' => $tipo, 'orden' => siguiente_orden('servicios'), 'actualizado' => date('Y-m-d H:i:s')] + $venta);
+    aviso('Servicio creado. Añade sus tareas, o déjalo sin tareas si solo se vende (por ejemplo, un alquiler).');
     redirigir('/servicios/' . $id);
 }
 
@@ -137,6 +148,28 @@ function servicio_ver(int $id): void
     ]);
 }
 
+/** Datos de venta del formulario: código, descripción comercial, precio, unidad y etiquetas. */
+function datos_venta_servicio(int $id = 0): array
+{
+    $codigo = mb_strtoupper(preg_replace('/\s+/u', '', mb_substr(entrada('codigo'), 0, 30)) ?? '');
+    $precio = leer_numero(entrada('precio'));
+    $error = '';
+    if ($codigo !== '' && !preg_match('/^[\p{L}0-9._-]+$/u', $codigo)) {
+        $error = 'El código solo puede llevar letras, números, punto, guion y guion bajo.';
+    } elseif ($codigo !== '' && valor('SELECT id FROM servicios WHERE codigo = ? AND id <> ?', [$codigo, $id])) {
+        $error = 'Ya hay otro servicio con el código ' . $codigo . '.';
+    } elseif ($precio !== null && $precio < 0) {
+        $error = 'El precio no puede ser negativo.';
+    }
+    return [[
+        'codigo' => $codigo,
+        'descripcion_comercial' => mb_substr(trim(str_replace("\r", '', (string) ($_POST['descripcion_comercial'] ?? ''))), 0, 2000),
+        'precio' => $precio === null ? null : round($precio, 2),
+        'unidad' => mb_substr(entrada('unidad'), 0, 30),
+        'etiquetas' => etiquetas_texto(entrada('etiquetas')),
+    ], $error];
+}
+
 function servicio_guardar(int $id): void
 {
     servicio($id);
@@ -144,9 +177,14 @@ function servicio_guardar(int $id): void
     $tipo = entrada_int('tipo_proyecto_id');
     if ($nombre === '' || !fila('SELECT id FROM tipos_proyecto WHERE id = ?', [$tipo])) {
         aviso('Pon un nombre y elige el tipo.', 'error');
-        redirigir('/servicios/' . $id);
+        redirigir('/servicios/' . $id . '#datos');
     }
-    actualizar('servicios', $id, ['nombre' => $nombre, 'tipo_proyecto_id' => $tipo, 'descripcion' => entrada('descripcion'), 'actualizado' => date('Y-m-d H:i:s')]);
+    [$venta, $error] = datos_venta_servicio($id);
+    if ($error !== '') {
+        aviso($error, 'error');
+        redirigir('/servicios/' . $id . '#datos');
+    }
+    actualizar('servicios', $id, ['nombre' => $nombre, 'tipo_proyecto_id' => $tipo, 'descripcion' => entrada('descripcion'), 'actualizado' => date('Y-m-d H:i:s')] + $venta);
     aviso('Servicio guardado.');
     redirigir('/servicios/' . $id);
 }
@@ -186,6 +224,8 @@ function servicio_duplicar(int $id): void
             'nombre' => $s['nombre'] . ' (copia)',
             'tipo_proyecto_id' => $s['tipo_proyecto_id'],
             'descripcion' => $s['descripcion'],
+            'descripcion_comercial' => $s['descripcion_comercial'], 'precio' => $s['precio'],
+            'unidad' => $s['unidad'], 'etiquetas' => $s['etiquetas'],
             'activo' => $s['activo'],
             'orden' => siguiente_orden('servicios'),
             'actualizado' => date('Y-m-d H:i:s'),

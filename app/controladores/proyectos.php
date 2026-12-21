@@ -117,7 +117,8 @@ function origen_proyecto(string $tipo, int $id): ?array
         $cliente = valor('SELECT nombre_comercial FROM clientes WHERE id = ?', [$p['cliente_id']]);
         return ['tipo' => 'presupuesto', 'id' => $id, 'etiqueta' => 'presupuesto ' . $p['numero'],
             'nombre' => $p['info_concepto'] !== '' ? $p['info_concepto'] : $cliente . ' ' . $p['numero'],
-            'cliente_id' => (int) $p['cliente_id'], 'servicios' => array_keys($importes), 'importes' => $importes];
+            'cliente_id' => (int) $p['cliente_id'], 'servicios' => array_keys($importes), 'importes' => $importes,
+            'libres' => lineas_libres(lineas_presupuesto($id)), 'tipo_proyecto_id' => $p['tipo_proyecto_id'] ? (int) $p['tipo_proyecto_id'] : null];
     }
     if ($tipo === 'propuesta') {
         $p = fila("SELECT * FROM propuestas WHERE id = ? AND estado = 'aceptado'", [$id]);
@@ -172,7 +173,7 @@ function datos_paso1(): array
     }
     $servicios = array_values(array_unique(array_map('intval', (array) ($_POST['servicios'] ?? []))));
     $servicios = array_values(array_filter($servicios, fn ($id) => (bool) valor('SELECT id FROM servicios WHERE id = ?', [$id])));
-    if (!$servicios) {
+    if (!$servicios && !(origen_pedido()['libres'] ?? [])) {
         $errores['servicios'] = 'Elige al menos un servicio.';
     }
     $inicio = leer_fecha('fecha_inicio');
@@ -229,19 +230,33 @@ function proyecto_nuevo_paso2(): void
     $conEnvio = entrada('paso') === '2';
     $origen = origen_pedido();
     $bloques = preparar_paso2($datos['servicios'], $conEnvio, $origen['importes'] ?? []);
-    $tipos = [];
-    foreach ($bloques as $b) {
-        $tipos[$b['s']['tipo_proyecto_id']] = $b['s']['tipo_nombre'];
-    }
+    $tipos = tipos_para_proyecto($bloques, $origen);
+    $tipoOrigen = $origen['tipo_proyecto_id'] ?? null;
     vista('proyectos/paso2', [
         'titulo' => 'Nuevo proyecto: qué incluye',
         'seccion' => 'proyectos',
         'datos' => $datos,
         'bloques' => $bloques,
         'tipos' => $tipos,
-        'tipoPrincipal' => $conEnvio ? entrada_int('tipo_proyecto_id') : (int) array_key_first($tipos),
+        'tipoPrincipal' => $conEnvio ? entrada_int('tipo_proyecto_id') : ($tipoOrigen && isset($tipos[$tipoOrigen]) ? $tipoOrigen : (int) array_key_first($tipos)),
         'origen' => $origen,
+        'libres' => decision_libres($origen['libres'] ?? [], $conEnvio),
+        'tiposTarea' => array_column(filas('SELECT id, nombre FROM tipos_tarea ORDER BY orden, id'), 'nombre', 'id'),
     ]);
+}
+
+/** Tipos de proyecto que se pueden elegir como principal: los de los servicios y el del presupuesto (o todos si no hay). */
+function tipos_para_proyecto(array $bloques, ?array $origen): array
+{
+    $tipos = [];
+    foreach ($bloques as $b) {
+        $tipos[$b['s']['tipo_proyecto_id']] = $b['s']['tipo_nombre'];
+    }
+    $todos = array_column(filas('SELECT id, nombre FROM tipos_proyecto ORDER BY orden'), 'nombre', 'id');
+    if (!empty($origen['tipo_proyecto_id']) && isset($todos[$origen['tipo_proyecto_id']])) {
+        $tipos[$origen['tipo_proyecto_id']] = $todos[$origen['tipo_proyecto_id']];
+    }
+    return $tipos ?: $todos;
 }
 
 /** Sufijos para que las tareas repetidas entre servicios no se confundan: «Reunión inicial · Web». */
@@ -296,13 +311,14 @@ function proyecto_crear(): void
         redirigir('/proyectos/nuevo');
     }
     $bloques = preparar_paso2($datos['servicios'], true);
+    $origen = origen_pedido();
     $tipo = entrada_int('tipo_proyecto_id');
-    $tiposValidos = array_map(fn ($b) => (int) $b['s']['tipo_proyecto_id'], $bloques);
+    $tiposValidos = array_map('intval', array_keys(tipos_para_proyecto($bloques, $origen)));
     if (!in_array($tipo, $tiposValidos, true)) {
         $tipo = $tiposValidos[0];
     }
-    $origen = origen_pedido();
-    [$id, $creadas] = transaccion(function () use ($datos, $bloques, $tipo, $origen) {
+    $libres = decision_libres($origen['libres'] ?? [], true);
+    [$id, $creadas] = transaccion(function () use ($datos, $bloques, $tipo, $origen, $libres) {
         $id = insertar('proyectos', [
             'nombre' => $datos['nombre'], 'cliente_id' => $datos['cliente_id'], 'tipo_proyecto_id' => $tipo,
             'estado' => $datos['estado'], 'fecha_inicio' => $datos['fecha_inicio'], 'fecha_entrega' => $datos['fecha_entrega'],
@@ -315,8 +331,11 @@ function proyecto_crear(): void
             $tabla = $origen['tipo'] === 'presupuesto' ? 'presupuestos' : 'propuestas';
             consulta("UPDATE $tabla SET proyecto_id = ? WHERE id = ?", [$id, $origen['id']]);
             consulta("UPDATE cliente_documentos SET proyecto_id = ? WHERE id = (SELECT documento_id FROM $tabla WHERE id = ?)", [$id, $origen['id']]);
+            if ($origen['tipo'] === 'presupuesto') {
+                consulta('UPDATE presupuestos SET volcado = NOW() WHERE id = ?', [$origen['id']]);
+            }
         }
-        return [$id, guardar_servicios_en_proyecto($id, $bloques)];
+        return [$id, guardar_servicios_en_proyecto($id, $bloques) + crear_tareas_libres($id, $libres)];
     });
     aviso("Proyecto creado con $creadas tareas.");
     redirigir('/proyectos/' . $id);

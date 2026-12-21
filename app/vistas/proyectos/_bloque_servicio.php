@@ -10,9 +10,10 @@
     <?php endforeach; ?>
     <div class="campo"><label for="imp<?= $sid ?>">Importe sin IVA (€)</label>
       <input id="imp<?= $sid ?>" name="importe[<?= $sid ?>]" inputmode="decimal" value="<?= e($b['importe']) ?>" placeholder="Opcional">
-      <small class="ayuda">Se rellenará solo al crear el proyecto desde un presupuesto (fase 5).</small></div>
+      <small class="ayuda">Viene puesto si el proyecto sale de un presupuesto.</small></div>
   </div>
-  <fieldset class="incluye">
+  <?php if (!$b['plantilla']): ?><p class="ayuda">Solo venta: este servicio no tiene tareas, así que no añade trabajo al planificador.</p><?php endif; ?>
+  <fieldset class="incluye"<?= $b['plantilla'] ? '' : ' hidden' ?>>
     <legend>Qué incluye</legend>
     <?php foreach ($b['plantilla'] as $t): $min = minutos_tarea_plantilla($t, $b['valores']); ?>
       <label class="interruptor incluye__tarea">

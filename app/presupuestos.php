@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 /* Presupuestos: numeración, cálculo de importes, textos del pie y HTML del PDF (A4). */
 
+/** Unidades que se sugieren en servicios y líneas (se puede escribir cualquier otra). */
+const UNIDADES_VENTA = ['ud', 'h', 'día', 'mes', 'página', 'foto', 'pieza', 'sesión', 'm²'];
+
 const PLANES_PAGO = [
     'dos_pagos' => 'Dos pagos (al aceptar y al terminar)',
     'mensual' => 'Pago mensual',
@@ -28,9 +31,43 @@ function numero_presupuesto(int $anio, int $secuencia): string
 }
 
 /** Importe de una línea: precio unitario × cantidad. */
+/** Importe de una línea: precio × cantidad, menos su descuento propio (si lo tiene). */
 function importe_linea(array $l): float
 {
-    return round((float) $l['precio'] * (float) $l['cantidad'], 2);
+    $bruto = (float) $l['precio'] * (float) $l['cantidad'];
+    return round($bruto * (1 - (float) ($l['descuento_pct'] ?? 0) / 100), 2);
+}
+
+/** Servicios activos para el @ del presupuesto: código, nombre, texto comercial, precio, unidad y si tienen tareas. */
+function catalogo_servicios(): array
+{
+    return array_map(fn ($s) => [
+        'id' => (int) $s['id'], 'codigo' => $s['codigo'], 'nombre' => $s['nombre'], 'tipo' => $s['tipo'],
+        'descripcion' => (string) $s['descripcion_comercial'], 'precio' => $s['precio'] === null ? null : (float) $s['precio'],
+        'unidad' => $s['unidad'], 'tareas' => (int) $s['tareas'],
+    ], filas('SELECT s.id, s.codigo, s.nombre, s.descripcion_comercial, s.precio, s.unidad, tp.nombre AS tipo,
+            (SELECT COUNT(*) FROM plantilla_tareas pt WHERE pt.servicio_id = s.id) AS tareas
+        FROM servicios s JOIN tipos_proyecto tp ON tp.id = s.tipo_proyecto_id
+        WHERE s.activo = 1 ORDER BY tp.orden, s.orden, s.id'));
+}
+
+/** Fecha en que vence: fecha del presupuesto + días de validez. */
+function vencimiento_presupuesto(array $p): string
+{
+    return (new DateTimeImmutable($p['fecha']))->modify('+' . (int) $p['validez_dias'] . ' days')->format('Y-m-d');
+}
+
+/** Etiquetas usadas en presupuestos, para filtrar. */
+function etiquetas_presupuestos(): array
+{
+    $todas = [];
+    foreach (filas("SELECT etiquetas FROM presupuestos WHERE etiquetas <> ''") as $f) {
+        foreach (etiquetas_lista($f['etiquetas']) as $t) {
+            $todas[mb_strtolower($t)] = $t;
+        }
+    }
+    uasort($todas, 'strcoll');
+    return $todas;
 }
 
 /** Precio unitario de la calculadora: personas × horas × €/hora. */
@@ -166,7 +203,8 @@ function presupuesto_de_ejemplo(?int $plantillaId): array
         'id' => 0, 'numero' => 'P' . date('y') . '-000', 'fecha' => date('Y-m-d'), 'estado' => 'borrador',
         'cliente_id' => 0, 'cliente' => ['nombre_comercial' => 'Cliente de ejemplo', 'razon_social' => 'Cliente de Ejemplo, S.L.', 'nif' => 'B00000000', 'direccion' => "Calle Mayor, 1\n06800 Mérida (Badajoz)"],
         'info_concepto' => 'Identidad y web', 'info_fecha' => date('m/Y'), 'info_lugar' => 'Mérida',
-        'observaciones' => 'Este es un presupuesto de ejemplo para ver cómo queda la plantilla.',
+        'texto_inicio' => 'Gracias por contar con nosotros. Te detallamos la propuesta según lo que hablamos.', 'mostrar_inicio' => 1,
+        'observaciones' => 'Este es un presupuesto de ejemplo para ver cómo queda la plantilla.', 'mostrar_final' => 1,
         'descuento_pct' => 0, 'descuento_concepto' => 'Patrocinio', 'descuento_importe' => 100, 'mostrar_total' => 1,
         'validez_dias' => 30, 'plan_pago' => 'dos_pagos', 'pago_inicial_pct' => 40, 'plan_detalle' => null,
         'cuenta_id' => $plantillaId ? valor('SELECT cuenta_id FROM plantillas_documento WHERE id = ?', [$plantillaId]) : null,
@@ -176,8 +214,76 @@ function presupuesto_de_ejemplo(?int $plantillaId): array
 function lineas_de_ejemplo(): array
 {
     return [
-        ['id' => 1, 'servicio_nombre' => 'Logotipo', 'descripcion' => 'Diseño de logotipo', 'notas' => 'Tres propuestas iniciales y dos rondas de revisiones.', 'precio' => 600, 'cantidad' => 1, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
-        ['id' => 2, 'servicio_nombre' => 'Web', 'descripcion' => 'Web corporativa de 5 páginas', 'notas' => '', 'precio' => 1500, 'cantidad' => 1, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
-        ['id' => 4, 'servicio_nombre' => 'Fotografía', 'descripcion' => 'Sesión de fotografía de producto', 'notas' => '', 'precio' => 50, 'cantidad' => 6, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
+        ['id' => 1, 'servicio_nombre' => 'Logotipo', 'descripcion' => 'Diseño de logotipo', 'notas' => 'Tres propuestas iniciales y dos rondas de revisiones.', 'precio' => 600, 'cantidad' => 1, 'unidad' => 'ud', 'descuento_pct' => 0, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
+        ['id' => 2, 'servicio_nombre' => 'Web', 'descripcion' => 'Web corporativa de 5 páginas', 'notas' => '', 'precio' => 1500, 'cantidad' => 1, 'unidad' => 'ud', 'descuento_pct' => 10, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
+        ['id' => 4, 'servicio_nombre' => 'Fotografía', 'descripcion' => 'Sesión de fotografía de producto', 'notas' => '', 'precio' => 50, 'cantidad' => 6, 'unidad' => 'foto', 'descuento_pct' => 0, 'opcion' => 0, 'elegida' => 0, 'calculadora' => 0],
     ];
+}
+
+/* ---------- Del presupuesto aceptado al proyecto ---------- */
+
+/** Líneas libres (sin servicio) que cuentan en el total. */
+function lineas_libres(array $lineas): array
+{
+    return array_values(array_filter($lineas, fn ($l) => !$l['servicio_id'] && (!(int) $l['opcion'] || (int) $l['elegida'])));
+}
+
+/** Horas de trabajo que sugiere una línea libre: las de la calculadora (personas × horas × cantidad) o la cantidad si va en horas. */
+function minutos_sugeridos_linea(array $l): int
+{
+    if ((int) $l['calculadora'] && (float) $l['horas'] > 0) {
+        return (int) round(((float) ($l['personas'] ?? 1) ?: 1) * (float) $l['horas'] * (float) $l['cantidad'] * 60);
+    }
+    if (in_array(mb_strtolower(trim((string) $l['unidad'])), ['h', 'hora', 'horas'], true)) {
+        return (int) round((float) $l['cantidad'] * 60);
+    }
+    return 0;
+}
+
+/**
+ * Qué hacer con cada línea libre: del formulario (libre[id][crear|horas|tipo]) o lo sugerido.
+ * Devuelve [id => ['l' => línea, 'crear' => bool, 'minutos' => int, 'tipo' => id de tipo de tarea]].
+ */
+function decision_libres(array $libres, bool $conEnvio): array
+{
+    $tipos = array_map('intval', array_column(filas('SELECT id FROM tipos_tarea ORDER BY orden, id'), 'id'));
+    $res = [];
+    foreach ($libres as $l) {
+        $lid = (int) $l['id'];
+        $min = minutos_sugeridos_linea($l);
+        $d = ['l' => $l, 'crear' => $min > 0, 'minutos' => $min, 'tipo' => $tipos[0] ?? 0];
+        if ($conEnvio) {
+            $post = (array) ($_POST['libre'][$lid] ?? []);
+            $d['crear'] = ($post['crear'] ?? '') === '1';
+            $d['minutos'] = leer_horas((string) ($post['horas'] ?? '')) ?? 0;
+            $tipo = (int) ($post['tipo'] ?? 0);
+            $d['tipo'] = in_array($tipo, $tipos, true) ? $tipo : ($tipos[0] ?? 0);
+        }
+        $res[$lid] = $d;
+    }
+    return $res;
+}
+
+/** Crea una tarea por cada línea libre marcada. Devuelve cuántas. */
+function crear_tareas_libres(int $proyectoId, array $decisiones): int
+{
+    $orden = (int) valor('SELECT COALESCE(MAX(orden), 0) FROM tareas WHERE proyecto_id = ?', [$proyectoId]);
+    $creadas = 0;
+    foreach ($decisiones as $d) {
+        if (!$d['crear'] || !$d['tipo']) {
+            continue;
+        }
+        $l = $d['l'];
+        insertar('tareas', [
+            'proyecto_id' => $proyectoId,
+            'nombre' => mb_substr(trim((string) $l['descripcion']) !== '' ? $l['descripcion'] : 'Tarea del presupuesto', 0, 190),
+            'tipo_tarea_id' => $d['tipo'],
+            'minutos_estimados' => max(0, (int) $d['minutos']),
+            'notas' => (string) $l['notas'],
+            'orden' => ++$orden,
+            'creada' => date('Y-m-d H:i:s'),
+        ]);
+        $creadas++;
+    }
+    return $creadas;
 }

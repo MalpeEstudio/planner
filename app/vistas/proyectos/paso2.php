@@ -19,10 +19,12 @@
     <?php require __DIR__ . '/_bloque_servicio.php'; ?>
   <?php endforeach; ?>
 
+  <?php require __DIR__ . '/_libres.php'; ?>
+
   <section class="tarjeta formulario">
     <h2>Tipo principal del proyecto</h2>
     <div class="campo"><label for="tp">Tipo</label><select id="tp" name="tipo_proyecto_id"><?= opciones($tipos, $tipoPrincipal) ?></select></div>
-    <p>Total: <strong><?= e(formato_horas(array_sum(array_column($bloques, 'minutos')))) ?></strong></p>
+    <p>Total: <strong><?= e(formato_horas(array_sum(array_column($bloques, 'minutos')) + array_sum(array_map(fn ($d) => $d['crear'] ? (int) $d['minutos'] : 0, $libres)))) ?></strong></p>
   </section>
 
   <div class="acciones acciones--fijas">

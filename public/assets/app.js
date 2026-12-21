@@ -378,11 +378,16 @@
   }
 })();
 
-// Presupuestos: calculadora de cada línea, importe en vivo y campos de la forma de pago.
+// Presupuestos (fase 3): tabla de conceptos con @ para el catálogo, arrastre, calculadora,
+// descuentos por línea, totales en vivo, vencimiento y forma de pago.
 (function () {
   'use strict';
   var form = document.querySelector('[data-presupuesto]');
   if (!form) return;
+  var cuerpo = form.querySelector('[data-lineas]');
+  var plantilla = form.querySelector('[data-plantilla-linea]');
+  var catalogo = [];
+  try { catalogo = JSON.parse((form.querySelector('[data-catalogo]') || {}).textContent || '[]'); } catch (e) { catalogo = []; }
 
   function numero(v) {
     v = String(v || '').replace(/[\s€%]/g, '');
@@ -396,29 +401,77 @@
     var entero = Math.abs(n - Math.round(n)) < 0.005;
     return n.toLocaleString('es-ES', { minimumFractionDigits: entero ? 0 : 2, maximumFractionDigits: entero ? 0 : 2, useGrouping: 'always' }) + ' €';
   }
-  function valor(linea, sel) {
-    var el = linea.querySelector(sel);
+  function campoNumero(n) {
+    return String(Math.round(n * 100) / 100).replace('.', ',');
+  }
+  function valor(raiz, sel) {
+    var el = raiz.querySelector(sel);
     return el ? numero(el.value) : null;
   }
+  function redondea(n) { return Math.round(n * 100) / 100; }
+  function sinAcentos(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
-  function actualizarLinea(linea) {
+  // ---------- Importes ----------
+  function importeLinea(linea) {
     var calc = linea.querySelector('[data-calculadora]');
     var conCalc = calc && calc.checked;
     linea.querySelectorAll('[data-solo-calc]').forEach(function (e) { e.hidden = !conCalc; });
-    linea.querySelectorAll('[data-solo-manual]').forEach(function (e) { e.hidden = conCalc; });
+    var precioCampo = linea.querySelector('[data-precio]');
     var precio;
     if (conCalc) {
       var personas = valor(linea, '[data-personas]');
-      precio = Math.round((personas === null ? 1 : personas) * (valor(linea, '[data-horas]') || 0) * (valor(linea, '[data-precio-hora]') || 0) * 100) / 100;
+      precio = redondea((personas === null ? 1 : personas) * (valor(linea, '[data-horas]') || 0) * (valor(linea, '[data-precio-hora]') || 0));
+      precioCampo.value = campoNumero(precio);
+      precioCampo.readOnly = true;
     } else {
+      precioCampo.readOnly = false;
       precio = valor(linea, '[data-precio]') || 0;
     }
     var cantidad = valor(linea, '[data-cantidad]');
-    var importe = Math.round(precio * (cantidad === null ? 1 : cantidad) * 100) / 100;
+    var dto = valor(linea, '[data-descuento]') || 0;
+    var importe = redondea(precio * (cantidad === null ? 1 : cantidad) * (1 - dto / 100));
     var salida = linea.querySelector('[data-importe]');
     if (salida) salida.textContent = euros(importe);
+    return importe;
   }
 
+  function totales() {
+    var subtotal = 0;
+    cuerpo.querySelectorAll('[data-linea]').forEach(function (l) { subtotal += importeLinea(l); });
+    subtotal = redondea(subtotal);
+    var pct = valor(form, '[data-dto-general]') || 0;
+    var parcial = redondea(subtotal * pct / 100);
+    var fijo = redondea(Math.max(0, Math.min(valor(form, '[data-dto-fijo]') || 0, subtotal - parcial)));
+    var total = redondea(subtotal - parcial - fijo);
+    form.querySelectorAll('[data-subtotal]').forEach(function (e) { e.textContent = euros(subtotal); });
+    form.querySelectorAll('[data-total]').forEach(function (e) { e.textContent = euros(total); });
+    var vacio = form.querySelector('[data-sin-lineas]');
+    if (vacio) vacio.hidden = cuerpo.querySelectorAll('[data-linea]').length > 0;
+  }
+
+  // ---------- Textos que crecen y casillas de mostrar ----------
+  function crecer(t) {
+    t.style.height = 'auto';
+    t.style.height = t.scrollHeight + 2 + 'px';
+  }
+  function mostrarTextos() {
+    form.querySelectorAll('[data-mostrar]').forEach(function (c) {
+      var caja = form.querySelector('[data-texto="' + c.getAttribute('data-mostrar') + '"]');
+      if (caja) caja.classList.toggle('texto-apagado', !c.checked);
+    });
+  }
+
+  // ---------- Vencimiento ----------
+  var fecha = form.querySelector('[data-fecha]');
+  var vence = form.querySelector('[data-vence]');
+  var dias = form.querySelector('[data-validez]');
+  function validez() {
+    if (!fecha || !vence || !dias || !fecha.value || !vence.value) return;
+    var n = Math.round((Date.parse(vence.value) - Date.parse(fecha.value)) / 86400000);
+    dias.textContent = isNaN(n) ? '—' : String(n);
+  }
+
+  // ---------- Forma de pago ----------
   function actualizarPlan() {
     var plan = form.querySelector('[data-plan-pago]:checked');
     var tipo = plan ? plan.value : 'dos_pagos';
@@ -433,25 +486,227 @@
     });
   }
 
-  form.querySelectorAll('[data-linea]').forEach(actualizarLinea);
-  actualizarPlan();
-  form.addEventListener('input', function (ev) {
-    var linea = ev.target.closest('[data-linea]');
-    if (linea) actualizarLinea(linea);
-    if (ev.target.matches('[data-plan-n]')) actualizarPlan();
-  });
-  form.addEventListener('change', function (ev) {
-    var linea = ev.target.closest('[data-linea]');
-    if (linea) actualizarLinea(linea);
-    if (ev.target.matches('[data-plan-pago], [data-plan-modo], [data-plan-n]')) actualizarPlan();
+  // ---------- Añadir y quitar líneas ----------
+  var contador = 0;
+  function nuevaLinea() {
+    if (!plantilla) return null;
+    contador++;
+    var html = plantilla.innerHTML.replace(/__i__/g, 'n' + contador);
+    var tmp = document.createElement('tbody');
+    tmp.innerHTML = html.trim();
+    var fila = tmp.firstElementChild;
+    var quitar = fila.querySelector('[data-quitar]');
+    if (quitar) { quitar.value = 'eliminar-0'; }
+    cuerpo.appendChild(fila);
+    totales();
+    return fila;
+  }
+  function tieneContenido(fila) {
+    return ['[data-concepto]', 'textarea'].some(function (s) { var e = fila.querySelector(s); return e && e.value.trim() !== ''; })
+      || (valor(fila, '[data-precio]') || 0) > 0;
+  }
+
+  form.addEventListener('click', function (ev) {
+    var anadir = ev.target.closest('[data-anadir-linea]');
+    if (anadir) {
+      ev.preventDefault();
+      var fila = nuevaLinea();
+      if (fila) fila.querySelector('[data-concepto]').focus();
+      return;
+    }
+    var quitar = ev.target.closest('[data-quitar]');
+    if (quitar) {
+      ev.preventDefault();
+      var linea = quitar.closest('[data-linea]');
+      if (tieneContenido(linea) && !window.confirm('¿Quitar esta línea del presupuesto?')) return;
+      var siguiente = linea.nextElementSibling || linea.previousElementSibling;
+      linea.remove();
+      totales();
+      var foco = siguiente ? siguiente.querySelector('[data-concepto]') : form.querySelector('[data-anadir-linea]');
+      if (foco) foco.focus();
+      return;
+    }
+    var desligar = ev.target.closest('[data-desligar]');
+    if (desligar) {
+      var l = desligar.closest('[data-linea]');
+      l.querySelector('[data-servicio]').value = '';
+      l.querySelector('[data-ficha]').hidden = true;
+      l.querySelector('[data-concepto]').focus();
+    }
   });
 
-  // Confirmación de botones concretos (por ejemplo, eliminar un servicio) dentro del formulario grande.
-  form.addEventListener('submit', function (ev) {
-    var boton = ev.submitter;
-    var texto = boton && boton.getAttribute('data-confirmar-boton');
-    if (texto && !window.confirm(texto)) ev.preventDefault();
+  // ---------- Arrastrar para ordenar (y flechas en el asa) ----------
+  var arrastrada = null;
+  cuerpo.addEventListener('dragstart', function (ev) {
+    var asa = ev.target.closest('[data-asa]');
+    if (!asa) return;
+    arrastrada = asa.closest('[data-linea]');
+    arrastrada.classList.add('linea--arrastrando');
+    ev.dataTransfer.effectAllowed = 'move';
+    try { ev.dataTransfer.setData('text/plain', ''); ev.dataTransfer.setDragImage(arrastrada, 20, 20); } catch (e) { /* algunos navegadores no dejan */ }
   });
+  cuerpo.addEventListener('dragover', function (ev) {
+    if (!arrastrada) return;
+    ev.preventDefault();
+    var sobre = ev.target.closest('[data-linea]');
+    if (!sobre || sobre === arrastrada) return;
+    var caja = sobre.getBoundingClientRect();
+    var despues = ev.clientY > caja.top + caja.height / 2;
+    cuerpo.insertBefore(arrastrada, despues ? sobre.nextElementSibling : sobre);
+  });
+  function soltar() {
+    if (arrastrada) arrastrada.classList.remove('linea--arrastrando');
+    arrastrada = null;
+  }
+  cuerpo.addEventListener('drop', function (ev) { ev.preventDefault(); soltar(); });
+  cuerpo.addEventListener('dragend', soltar);
+  cuerpo.addEventListener('keydown', function (ev) {
+    var asa = ev.target.closest('[data-asa]');
+    if (!asa || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+    ev.preventDefault();
+    var fila = asa.closest('[data-linea]');
+    if (ev.key === 'ArrowUp' && fila.previousElementSibling) cuerpo.insertBefore(fila, fila.previousElementSibling);
+    if (ev.key === 'ArrowDown' && fila.nextElementSibling) cuerpo.insertBefore(fila.nextElementSibling, fila);
+    asa.focus();
+  });
+
+  // ---------- @ para buscar en el catálogo ----------
+  var menu = document.createElement('ul');
+  menu.className = 'catalogo-menu';
+  menu.id = 'catalogo-menu';
+  menu.setAttribute('role', 'listbox');
+  menu.hidden = true;
+  var campoActivo = null;
+  var elegido = -1;
+  var resultados = [];
+
+  function cerrarMenu() {
+    menu.hidden = true;
+    if (campoActivo) { campoActivo.setAttribute('aria-expanded', 'false'); campoActivo.removeAttribute('aria-activedescendant'); }
+    campoActivo = null;
+    elegido = -1;
+  }
+  function marcar(i) {
+    elegido = i;
+    menu.querySelectorAll('[role=option]').forEach(function (o, j) { o.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+    if (campoActivo && i >= 0) campoActivo.setAttribute('aria-activedescendant', 'catalogo-op-' + i);
+  }
+  function buscar(campo) {
+    var v = campo.value;
+    var arroba = v.lastIndexOf('@');
+    if (arroba === -1) { cerrarMenu(); return; }
+    var q = sinAcentos(v.slice(arroba + 1).trim());
+    resultados = catalogo.filter(function (s) {
+      return q === '' || sinAcentos(s.codigo).indexOf(q) !== -1 || sinAcentos(s.nombre).indexOf(q) !== -1 || sinAcentos(s.tipo).indexOf(q) !== -1;
+    }).slice(0, 10);
+    menu.innerHTML = '';
+    if (!resultados.length) {
+      var nada = document.createElement('li');
+      nada.className = 'catalogo-menu__vacio';
+      nada.textContent = catalogo.length ? 'Ningún servicio coincide.' : 'Aún no hay servicios activos.';
+      menu.appendChild(nada);
+    }
+    resultados.forEach(function (s, i) {
+      var li = document.createElement('li');
+      li.id = 'catalogo-op-' + i;
+      li.setAttribute('role', 'option');
+      li.className = 'catalogo-menu__op';
+      var cod = document.createElement('span'); cod.className = 'catalogo-menu__cod'; cod.textContent = s.codigo ? '@' + s.codigo : '';
+      var nom = document.createElement('span'); nom.className = 'catalogo-menu__nom'; nom.textContent = s.nombre;
+      var sub = document.createElement('span'); sub.className = 'catalogo-menu__sub'; sub.textContent = s.tipo + (s.tareas ? '' : ' · solo venta');
+      nom.appendChild(sub);
+      var pre = document.createElement('span'); pre.className = 'catalogo-menu__precio';
+      pre.textContent = s.precio === null ? 'sin precio' : euros(s.precio) + (s.unidad ? ' / ' + s.unidad : '');
+      li.appendChild(cod); li.appendChild(nom); li.appendChild(pre);
+      li.addEventListener('mousedown', function (ev) { ev.preventDefault(); elegir(s); });
+      menu.appendChild(li);
+    });
+    if (campoActivo !== campo) {
+      campoActivo = campo;
+      campo.setAttribute('aria-controls', 'catalogo-menu');
+    }
+    if (!menu.parentNode) document.body.appendChild(menu);
+    colocarMenu();
+    campo.setAttribute('aria-expanded', 'true');
+    menu.hidden = false;
+    marcar(resultados.length ? 0 : -1);
+  }
+  // El menú va en <body> con posición fija, para que la caja con desplazamiento de la tabla no lo corte.
+  function colocarMenu() {
+    if (!campoActivo) return;
+    var r = campoActivo.getBoundingClientRect();
+    var ancho = Math.min(520, window.innerWidth - 16);
+    menu.style.width = ancho + 'px';
+    menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - ancho - 8)) + 'px';
+    var abajo = window.innerHeight - r.bottom;
+    if (abajo < 220 && r.top > abajo) {
+      menu.style.top = 'auto';
+      menu.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+    } else {
+      menu.style.bottom = 'auto';
+      menu.style.top = (r.bottom + 4) + 'px';
+    }
+  }
+  window.addEventListener('scroll', function () { if (!menu.hidden) colocarMenu(); }, true);
+  window.addEventListener('resize', function () { if (!menu.hidden) colocarMenu(); });
+
+  function elegir(s) {
+    var linea = campoActivo.closest('[data-linea]');
+    var concepto = campoActivo;
+    cerrarMenu();
+    linea.querySelector('[data-servicio]').value = s.id;
+    concepto.value = s.nombre;
+    var desc = linea.querySelector('textarea');
+    if (s.descripcion) { desc.value = s.descripcion; crecer(desc); }
+    if (s.precio !== null) {
+      var calc = linea.querySelector('[data-calculadora]');
+      if (calc) calc.checked = false;
+      linea.querySelector('[data-precio]').value = campoNumero(s.precio);
+    }
+    if (s.unidad) linea.querySelector('[data-unidad]').value = s.unidad;
+    linea.querySelector('[data-ficha-texto]').textContent = (s.codigo ? '@' + s.codigo + ' · ' : '') + s.nombre + (s.tareas ? '' : ' · solo venta');
+    linea.querySelector('[data-ficha]').hidden = false;
+    totales();
+    concepto.focus();
+  }
+
+  form.addEventListener('keydown', function (ev) {
+    if (!ev.target.matches('[data-concepto]') || menu.hidden || campoActivo !== ev.target) return;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); if (resultados.length) marcar((elegido + 1) % resultados.length); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (resultados.length) marcar((elegido - 1 + resultados.length) % resultados.length); }
+    else if (ev.key === 'Enter') { ev.preventDefault(); if (elegido >= 0) elegir(resultados[elegido]); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); cerrarMenu(); }
+  });
+  form.addEventListener('focusout', function (ev) {
+    if (ev.target.matches('[data-concepto]')) setTimeout(function () { if (campoActivo === ev.target && document.activeElement !== ev.target) cerrarMenu(); }, 150);
+  });
+
+  // ---------- Eventos ----------
+  form.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t.matches('[data-concepto]')) buscar(t);
+    if (t.matches('[data-crece]')) crecer(t);
+    if (t.closest('[data-linea]') || t.matches('[data-dto-general], [data-dto-fijo]')) totales();
+    if (t.matches('[data-plan-n]')) actualizarPlan();
+    if (t.matches('[data-fecha], [data-vence]')) validez();
+  });
+  form.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t.closest('[data-linea]')) totales();
+    if (t.matches('[data-mostrar]')) mostrarTextos();
+    if (t.matches('[data-plan-pago], [data-plan-modo], [data-plan-n]')) actualizarPlan();
+    if (t.matches('[data-fecha], [data-vence]')) validez();
+  });
+  // Al pulsar Intro en un campo de la tabla no se envía el formulario.
+  form.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && ev.target.matches('[data-linea] input') && menu.hidden) ev.preventDefault();
+  });
+
+  form.querySelectorAll('[data-crece]').forEach(crecer);
+  totales();
+  mostrarTextos();
+  validez();
+  actualizarPlan();
 })();
 
 // ---------- Filas ampliables (precios, servicios, fases) y editor de texto ----------

@@ -85,6 +85,27 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - Columnas de la exportación de Holded que se importan: Creado (fecha de alta), Nombre, ID (es el NIF), Email, Teléfono, Móvil, Dirección, Población, Código postal, Provincia, País, Tags, Tipo (Cliente, Proveedor o Acreedor) y Tipo de contacto (Empresa o Persona). El resto (cuenta contable, régimen, idioma, moneda, IBAN…) no se importa. Probado con una exportación real de 201 contactos.
 - Limpieza al importar: un teléfono «0» (Holded lo pone cuando no hay) queda vacío; un código postal español de 4 cifras recupera el 0 (6001 → 06001); «España - Península y Baleares» queda en «España». Si la columna Empresa/Persona dice una cosa, vale esa aunque el NIF parezca de la otra.
 
+### Fase 3 · Servicios y presupuestos (0.10.0)
+
+- **Servicios = catálogo + plantilla.** Cada servicio tiene ahora **código** (para escribir @ en el presupuesto), **precio** (sin IVA, se puede cambiar en cada presupuesto), **unidad** (ud, h, día, página…), **descripción comercial** (el texto que se copia en la línea del presupuesto) y **etiquetas**. Lo que antes era «Descripción» pasa a llamarse «Notas internas». Un servicio **sin tareas** sirve solo para vender (por ejemplo, un alquiler de estudio): sale marcado «Solo venta» y no crea trabajo en el planificador.
+- **Lista de servicios**: columnas código, servicio, tipo, precio, horas, calculado con, tareas, subtareas y etiquetas; filtro por etiqueta.
+- **Presupuesto en tabla, como Holded**: cada línea tiene concepto, descripción, cantidad, unidad, precio, **descuento por línea (%)** y total. En el concepto se escribe libre o se pulsa **@** para buscar en el catálogo (por código, nombre o tipo; flechas e Intro para elegir): rellena concepto, descripción, precio y unidad, y deja la línea unida al servicio (se ve como una etiqueta «@CÓDIGO · servicio», con una × para dejarla libre). Las líneas se **ordenan arrastrando** el asa (o con las flechas arriba y abajo sobre el asa). La **calculadora** personas × horas × €/hora sigue en cada línea (botón de la calculadora). Los totales se recalculan mientras escribes.
+- **Texto al inicio** y **mensaje al final**, cada uno con su casilla «Mostrar en el PDF». El mensaje al final es lo que antes eran las observaciones.
+- **Vencimiento** visible y editable en los datos; la validez en días se calcula sola.
+- **Categorización** (no sale en el PDF): tipo de proyecto principal, etiquetas, nota interna y asignar a un proyecto ya creado.
+- **Lista de presupuestos**: fecha, número, vencimiento, cliente, descripción (el concepto de la información extra o, si no hay, la primera línea, con el tipo y las etiquetas debajo), estado, proyecto y total; filtros por estado, tipo de proyecto y etiqueta.
+- **PDF A4**: tabla Concepto · Cantidad · Precio · (Dto., solo si alguna línea lo tiene) · Total, con el texto al inicio y el mensaje al final si están marcados. Sigue poniendo «I.V.A. no incluido».
+- **Al aceptar**: cada línea con servicio trae sus tareas y horas al proyecto (como hasta ahora); un servicio sin tareas no crea ninguna; cada **línea libre** pregunta «Sin tarea» o «Crear una tarea» con sus horas y su tipo de tarea. Si el presupuesto estaba **asignado a un proyecto ya creado**, al aceptarlo se abre «Pasar al proyecto», donde eliges qué se añade a ese proyecto (los servicios que ya tiene no se repiten), o «No añadir nada».
+
+**Decisiones de la fase 3 (revísalas):**
+- Los servicios que ya tenías reciben un **código sacado del nombre** (Diseño de logotipo → DIS-LOG; si se repite, DIS-IDE2…). Se puede cambiar; tiene que ser único. Su **precio empieza vacío**: ponlo en cada servicio para que el @ lo rellene.
+- **Ningún importe cambia**: las líneas que ya existían tienen descuento 0. El descuento general (%) y el descuento en euros con concepto se mantienen, debajo del subtotal.
+- Las horas que propone una línea libre al aceptar: las de la calculadora (personas × horas × cantidad) o la cantidad si la unidad es «h». Si no hay horas, propone «Sin tarea». La tarea se crea suelta en el proyecto (sin servicio).
+- Si dejas el tipo de proyecto principal sin indicar, al guardar se pone el del primer servicio del presupuesto. Al crear el proyecto desde el presupuesto, ese tipo viene elegido.
+- Los presupuestos que ya estaban aceptados se dan por pasados al proyecto: no sale el botón «Añadir sus servicios al proyecto».
+- Al quitar una línea con el botón de la papelera se quita de la pantalla y se borra al guardar. Una línea nueva que dejas vacía no se guarda.
+- El @ busca solo en los servicios **activos**.
+
 ## Requisitos del hosting
 
 - PHP 8.1 o superior con PDO MySQL, `fileinfo`, `mbstring` e `iconv` (lo normal en cualquier hosting).

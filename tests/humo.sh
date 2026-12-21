@@ -85,6 +85,45 @@ case "$r" in 303*/clientes) echo "  ok  importado";; *) falla "importar: $r";; e
 lista="$(curl -s -b "$COOKIES" "$BASE/clientes")"
 case "$lista" in *'Imprenta de prueba'*) echo "  ok  el proveedor sale en la lista";; *) falla "el contacto importado no sale";; esac
 
+echo "Catálogo y presupuesto"
+TOKEN="$(csrf /servicios)"
+TIPO="$(curl -s -b "$COOKIES" "$BASE/servicios" | sed -n 's/.*id="ns-tipo" name="tipo_proyecto_id" required><option value="\([0-9]*\)".*/\1/p' | sed -n 1p)"
+r="$(enviar /servicios 'nombre=Alquiler de estudio' "tipo_proyecto_id=$TIPO" 'codigo=alq' 'precio=80' 'unidad=h')"
+ALQ="$(echo "$r" | grep -o '/servicios/[0-9]*' | grep -o '[0-9]*$' || true)"
+[ -n "$ALQ" ] && echo "  ok  servicio solo venta" || falla "crear servicio: $r"
+ficha="$(curl -s -b "$COOKIES" "$BASE/servicios/$ALQ")"
+case "$ficha" in *'@ALQ'*'Solo venta'*) echo "  ok  código en mayúsculas y «Solo venta»";; *) falla "la ficha del servicio no muestra código o «Solo venta»";; esac
+TOKEN="$(csrf "/presupuestos/$PRES")"
+L1="$(curl -s -b "$COOKIES" "$BASE/presupuestos/$PRES" | sed -n 's/.*name="lineas\[\([0-9]*\)\]\[id\]".*/\1/p' | sed -n 1p)"
+r="$(enviar "/presupuestos/$PRES" 'lineas_enviadas=1' "fecha=$(date +%Y-%m-%d)" "vencimiento=$(date -d '+15 days' +%Y-%m-%d)" 'plan_pago=dos_pagos' 'pago_inicial_pct=40' \
+  "lineas[$L1][id]=$L1" "lineas[$L1][servicio_id]=$SERVICIO" "lineas[$L1][descripcion]=Logotipo" "lineas[$L1][precio]=600" "lineas[$L1][cantidad]=1" "lineas[$L1][descuento_pct]=10" \
+  'lineas[n1][id]=0' 'lineas[n1][servicio_id]=' 'lineas[n1][descripcion]=Montaje del stand' 'lineas[n1][calculadora]=1' 'lineas[n1][personas]=2' 'lineas[n1][horas]=3' 'lineas[n1][precio_hora]=40' 'lineas[n1][cantidad]=1' \
+  'lineas[n2][id]=0' "lineas[n2][servicio_id]=$ALQ" 'lineas[n2][descripcion]=Alquiler de estudio' 'lineas[n2][precio]=80' 'lineas[n2][cantidad]=4' 'lineas[n2][unidad]=h' \
+  'lineas[n3][id]=0' 'lineas[n3][descripcion]=' \
+  'texto_inicio=Gracias por contar con nosotros.' 'mostrar_inicio=1' 'observaciones=No incluye impresión.' 'mostrar_final=1' 'etiquetas=feria, stand' 'nota_interna=Llamar el lunes')"
+case "$r" in 303*"/presupuestos/$PRES") echo "  ok  guardado";; *) falla "guardar presupuesto: $r";; esac
+ficha="$(curl -s -b "$COOKIES" "$BASE/presupuestos/$PRES")"
+case "$ficha" in *'1.100 €'*) echo "  ok  total con descuento por línea y calculadora";; *) falla "el total no es 1.100 €";; esac
+n="$(printf '%s' "$ficha" | grep -o 'name="lineas\[[0-9]*\]\[id\]"' | wc -l)"; [ "$n" = 3 ] && echo "  ok  la línea vacía no se guarda" || falla "hay $n líneas en vez de 3"
+case "$ficha" in *'Validez: <span data-validez>15</span>'*) echo "  ok  validez desde el vencimiento";; *) falla "la validez no sale del vencimiento";; esac
+LIBRE="$(printf '%s' "$ficha" | sed -n 's/.*name="lineas\[\([0-9]*\)\]\[servicio_id\]" value="".*/\1/p' | sed -n 1p)"
+lista="$(curl -s -b "$COOKIES" "$BASE/presupuestos")"
+case "$lista" in *'data-f-etiqueta="feria|stand"'*) echo "  ok  etiquetas en la lista";; *) falla "las etiquetas no salen en la lista";; esac
+TOKEN="$(csrf "/presupuestos/$PRES/aceptar")"
+r="$(enviar "/presupuestos/$PRES/aceptar")"
+case "$r" in 303*"/proyectos/nuevo?presupuesto=$PRES") echo "  ok  aceptado";; *) falla "aceptar: $r";; esac
+c="$(codigo "/proyectos/nuevo?presupuesto=$PRES")"; [ "$c" = 200 ] && echo "  ok  paso 1 desde el presupuesto" || falla "paso 1 da $c"
+TOKEN="$(csrf "/proyectos/nuevo?presupuesto=$PRES")"
+paso2="$(curl -s -b "$COOKIES" -c "$COOKIES" --data-urlencode "_csrf=$TOKEN" --data-urlencode 'nombre=Feria' --data-urlencode "cliente_id=$CLIENTE" --data-urlencode "servicios[]=$SERVICIO" --data-urlencode "servicios[]=$ALQ" \
+  --data-urlencode 'origen_tipo=presupuesto' --data-urlencode "origen_id=$PRES" "$BASE/proyectos/nuevo")"
+case "$paso2" in *'Conceptos libres del presupuesto'*'Montaje del stand'*) echo "  ok  el paso 2 pregunta por la línea libre";; *) falla "el paso 2 no muestra la línea libre";; esac
+r="$(enviar /proyectos 'paso=2' 'nombre=Feria' "cliente_id=$CLIENTE" "servicios[]=$SERVICIO" "servicios[]=$ALQ" 'origen_tipo=presupuesto' "origen_id=$PRES" \
+  "libre[$LIBRE][crear]=1" "libre[$LIBRE][horas]=6" "libre[$LIBRE][tipo]=0")"
+PROY="$(echo "$r" | grep -o '/proyectos/[0-9]*' | grep -o '[0-9]*$' || true)"
+[ -n "$PROY" ] && echo "  ok  proyecto creado" || falla "crear proyecto: $r"
+proy="$(curl -s -b "$COOKIES" "$BASE/proyectos/$PROY")"
+case "$proy" in *'Montaje del stand'*) echo "  ok  la línea libre es una tarea";; *) falla "no se ha creado la tarea de la línea libre";; esac
+
 echo "PDF"
 pdf() {
   local ruta="$1" archivo="$2"

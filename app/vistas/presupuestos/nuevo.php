@@ -1,6 +1,6 @@
 <?php unset($clientes[""]); ?>
 <p class="miga"><a href="<?= e(url('/presupuestos')) ?>"><?= icono('izquierda') ?>Presupuestos</a></p>
-<header class="cabecera"><div><h1>Nuevo presupuesto</h1><p class="subtitulo">Se crea como borrador con el siguiente número del año. Luego añades los servicios.</p></div></header>
+<header class="cabecera"><div><h1>Nuevo presupuesto</h1><p class="subtitulo">Se crea como borrador con el siguiente número del año. Luego añades los conceptos: escribe @ para elegir un servicio del catálogo o escribe uno libre.</p></div></header>
 <?php if (!$clientes): ?>
   <section class="tarjeta tarjeta--aviso"><p>Antes hace falta un cliente. <a href="<?= e(url('/clientes/nuevo')) ?>">Crear cliente</a></p></section>
 <?php else: ?>

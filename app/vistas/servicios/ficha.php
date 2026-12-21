@@ -62,6 +62,9 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
     <p class="subtitulo">
       <?= e($s['tipo_nombre']) ?> · <strong><?= e(formato_horas($total)) ?></strong> <?= e(descripcion_valores($parametros, $valores)) ?>
       · <?= count($tareas) ?> tareas<?= $docs ? ' · ' . $docs . ' subtareas ✱' : '' ?>
+      <?php if ($s['codigo'] !== ''): ?> · <code>@<?= e($s['codigo']) ?></code><?php endif; ?>
+      <?php if ($s['precio'] !== null): ?> · <?= e(euros((float) $s['precio'])) ?><?= $s['unidad'] !== '' ? ' / ' . e($s['unidad']) : '' ?><?php endif; ?>
+      <?php if (!$tareas): ?><span class="estado estado--contacto-proveedor">Solo venta</span><?php endif; ?>
       <?php if (!(int) $s['activo']): ?><span class="estado estado--apagado">Desactivado</span><?php endif; ?>
     </p>
   </div>
@@ -70,6 +73,21 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
     <?= boton_accion('/servicios/' . $s['id'] . '/activar', (int) $s['activo'] ? 'Desactivar' : 'Activar') ?>
   </div>
 </header>
+
+<form method="post" action="<?= e(url('/servicios/' . $s['id'])) ?>" class="tarjeta formulario" id="datos">
+  <?= campo_csrf() ?>
+  <h2>Datos y venta</h2>
+  <div class="rejilla">
+    <div class="campo"><label for="sv-nombre">Nombre</label><input id="sv-nombre" name="nombre" required maxlength="190" value="<?= e($s['nombre']) ?>"></div>
+    <div class="campo"><label for="sv-tipo">Tipo de proyecto</label><select id="sv-tipo" name="tipo_proyecto_id"><?= opciones(array_column($tiposProyecto, 'nombre', 'id'), $s['tipo_proyecto_id']) ?></select></div>
+  </div>
+  <?php require __DIR__ . '/_venta.php'; ?>
+  <div class="campo"><label for="sv-desc">Notas internas</label><textarea id="sv-desc" name="descripcion" rows="2"><?= e((string) $s['descripcion']) ?></textarea>
+    <small class="ayuda">Solo para ti; no sale en los presupuestos.</small></div>
+  <div class="acciones">
+    <button class="boton boton--principal" type="submit">Guardar</button>
+  </div>
+</form>
 
 <?php if ($parametros): ?>
 <form method="get" action="<?= e(url('/servicios/' . $s['id'])) ?>" class="tarjeta formulario formulario--linea calculadora">
@@ -183,18 +201,6 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
   </form>
 </section>
 
-<form method="post" action="<?= e(url('/servicios/' . $s['id'])) ?>" class="tarjeta formulario" id="datos">
-  <?= campo_csrf() ?>
-  <h2>Datos del servicio</h2>
-  <div class="rejilla">
-    <div class="campo"><label for="sv-nombre">Nombre</label><input id="sv-nombre" name="nombre" required maxlength="190" value="<?= e($s['nombre']) ?>"></div>
-    <div class="campo"><label for="sv-tipo">Tipo de proyecto</label><select id="sv-tipo" name="tipo_proyecto_id"><?= opciones(array_column($tiposProyecto, 'nombre', 'id'), $s['tipo_proyecto_id']) ?></select></div>
-  </div>
-  <div class="campo"><label for="sv-desc">Descripción</label><textarea id="sv-desc" name="descripcion" rows="2"><?= e((string) $s['descripcion']) ?></textarea></div>
-  <div class="acciones">
-    <button class="boton boton--principal" type="submit">Guardar</button>
-  </div>
-</form>
 
 <section class="tarjeta tarjeta--peligro">
   <h2>Borrar el servicio</h2>
