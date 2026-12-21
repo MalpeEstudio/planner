@@ -339,3 +339,121 @@ function recuento_proyecto(int $proyectoId): array
         'sub_hechas' => $s['hechas'] ?? 0, 'sub_total' => $s['total'] ?? 0,
     ]);
 }
+
+/* ---------- Plan de mejoras · fase 4: proyectos al estilo ClickUp ---------- */
+
+/** Tipos de proyecto con su icono y color (0-7). Sin «Propio» si $conPropio es false. */
+function tipos_proyecto_visual(bool $conPropio = true): array
+{
+    $tipos = [];
+    foreach (filas('SELECT * FROM tipos_proyecto ORDER BY orden, id') as $t) {
+        if (!$conPropio && $t['clave'] === 'propio') {
+            continue;
+        }
+        $tipos[(int) $t['id']] = $t;
+    }
+    return $tipos;
+}
+
+/** Cuadro de color con el icono del tipo de proyecto. $tamano: '' o 'grande'. */
+function icono_tipo_html(array $tipo, string $tamano = ''): string
+{
+    return '<span class="tipo-cuadro tono--' . ((int) ($tipo['color'] ?? 0) % 8) . ($tamano ? ' tipo-cuadro--' . $tamano : '') . '" aria-hidden="true">'
+        . icono($tipo['icono'] ?? 'carpeta') . '</span>';
+}
+
+/**
+ * Servicios activos de cada tipo con lo que traen: tareas, subtareas (checklist) y horas con los
+ * valores por defecto. [tipo_id => [servicio_id => fila + n_tareas, n_sub, minutos, tareas]].
+ */
+function servicios_con_resumen(): array
+{
+    $res = [];
+    foreach (filas('SELECT s.*, tp.nombre AS tipo_nombre FROM servicios s JOIN tipos_proyecto tp ON tp.id = s.tipo_proyecto_id
+                    WHERE s.activo = 1 ORDER BY tp.orden, s.orden, s.id') as $s) {
+        $plantilla = tareas_plantilla((int) $s['id']);
+        $valores = valores_defecto(parametros_servicio((int) $s['id']));
+        foreach ($plantilla as &$t) {
+            $t['minutos_defecto'] = minutos_tarea_plantilla($t, $valores);
+        }
+        unset($t);
+        $s['tareas'] = $plantilla;
+        $s['n_tareas'] = count($plantilla);
+        $s['n_sub'] = array_sum(array_map(fn ($t) => count($t['subtareas']), $plantilla));
+        $s['minutos'] = array_sum(array_column($plantilla, 'minutos_defecto'));
+        $res[(int) $s['tipo_proyecto_id']][(int) $s['id']] = $s;
+    }
+    return $res;
+}
+
+/**
+ * Crea en el proyecto tareas sacadas de la biblioteca (tareas de plantilla de cualquier servicio).
+ * $elegidas: [plantilla_tarea_id => minutos]. Cada una se copia con su tipo, notas y checklist.
+ */
+function crear_tareas_biblioteca(int $proyectoId, ?int $proyectoServicioId, array $elegidas): int
+{
+    if (!$elegidas) {
+        return 0;
+    }
+    $ids = implode(',', array_map('intval', array_keys($elegidas)));
+    $plantillas = filas("SELECT * FROM plantilla_tareas WHERE id IN ($ids) ORDER BY servicio_id, orden, id");
+    $subs = [];
+    foreach (filas("SELECT * FROM plantilla_subtareas WHERE plantilla_tarea_id IN ($ids) ORDER BY orden, id") as $s) {
+        $subs[(int) $s['plantilla_tarea_id']][] = $s;
+    }
+    $orden = (int) valor('SELECT COALESCE(MAX(orden), 0) FROM tareas WHERE proyecto_id = ?', [$proyectoId]);
+    $creadas = 0;
+    foreach ($plantillas as $t) {
+        $tareaId = insertar('tareas', [
+            'proyecto_id' => $proyectoId,
+            'proyecto_servicio_id' => $proyectoServicioId,
+            'plantilla_tarea_id' => $t['id'],
+            'nombre' => mb_substr($t['nombre'], 0, 190),
+            'tipo_tarea_id' => $t['tipo_tarea_id'],
+            'minutos_estimados' => max(0, (int) $elegidas[(int) $t['id']]),
+            'notas' => $t['notas'],
+            'orden' => ++$orden,
+            'creada' => date('Y-m-d H:i:s'),
+        ]);
+        foreach ($subs[(int) $t['id']] ?? [] as $s) {
+            insertar('subtareas', ['tarea_id' => $tareaId, 'texto' => $s['texto'], 'genera_documento' => $s['genera_documento'], 'orden' => $s['orden']]);
+        }
+        $creadas++;
+    }
+    return $creadas;
+}
+
+/**
+ * Resumen del proyecto: horas estimadas frente a reales por servicio y por tipo de tarea.
+ * $tareas: las del proyecto con 'minutos_reales'. $servicios: proyecto_servicios.
+ */
+function resumen_horas_proyecto(array $tareas, array $servicios): array
+{
+    $porServicio = [];
+    foreach ($servicios as $s) {
+        $porServicio[(int) $s['id']] = ['nombre' => $s['nombre'], 'estimados' => 0, 'reales' => 0, 'tareas' => 0, 'hechas' => 0];
+    }
+    $porServicio[0] = ['nombre' => 'Otras tareas', 'estimados' => 0, 'reales' => 0, 'tareas' => 0, 'hechas' => 0];
+    $porTipo = [];
+    foreach ($tareas as $t) {
+        $sid = isset($porServicio[(int) $t['proyecto_servicio_id']]) ? (int) $t['proyecto_servicio_id'] : 0;
+        foreach ([&$porServicio[$sid], &$porTipo[$t['tipo_nombre']]] as &$g) {
+            $g ??= ['nombre' => $t['tipo_nombre'], 'estimados' => 0, 'reales' => 0, 'tareas' => 0, 'hechas' => 0];
+            $g['estimados'] += (int) $t['minutos_estimados'];
+            $g['reales'] += (int) $t['minutos_reales'];
+            $g['tareas']++;
+            $g['hechas'] += $t['estado'] === 'hecha' ? 1 : 0;
+        }
+        unset($g);
+    }
+    if (!$porServicio[0]['tareas']) {
+        unset($porServicio[0]);
+    }
+    uasort($porTipo, fn ($a, $b) => $b['estimados'] <=> $a['estimados']);
+    return [
+        'por_servicio' => $porServicio,
+        'por_tipo' => $porTipo,
+        'estimados' => array_sum(array_column($tareas, 'minutos_estimados')),
+        'reales' => array_sum(array_column($tareas, 'minutos_reales')),
+    ];
+}

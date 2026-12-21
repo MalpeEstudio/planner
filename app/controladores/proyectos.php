@@ -87,6 +87,8 @@ function proyectos_ver(): void
         'filtro' => $filtro,
         'tipo' => $tipoFila,
         'tipos' => array_column(filas('SELECT id, nombre FROM tipos_proyecto ORDER BY orden'), 'nombre', 'id'),
+        'vista' => ($_GET['vista'] ?? '') === 'general' ? 'general' : 'lista',
+        'tiposVisual' => tipos_proyecto_visual(),
     ]);
 }
 
@@ -144,19 +146,88 @@ function origen_pedido(): ?array
     return origen_proyecto(entrada('origen_tipo'), entrada_int('origen_id'));
 }
 
+/**
+ * Nuevo proyecto. Sin nada en la dirección: «Empieza eligiendo…» (tipos y proyecto en blanco).
+ * ?tipo=ID: paso 1 con los servicios de ese tipo delante y lo que trae cada uno.
+ * ?blanco=1: proyecto vacío al que luego se añaden tareas de la biblioteca.
+ * Desde un presupuesto o propuesta se va directo al paso 1.
+ */
 function proyecto_nuevo_ver(): void
 {
     $cliente = (int) ($_GET['cliente'] ?? 0);
     $origen = origen_pedido();
+    $tipos = tipos_proyecto_visual(false);
+    $tipoId = (int) ($_GET['tipo'] ?? 0);
+    $errores = errores_formulario();
+    $servicios = servicios_con_resumen();
+    if (!$origen && !isset($_GET['blanco']) && !isset($tipos[$tipoId]) && !$errores) {
+        vista('proyectos/elegir', [
+            'titulo' => 'Nuevo proyecto',
+            'seccion' => 'proyectos',
+            'tipos' => $tipos,
+            'servicios' => $servicios,
+            'cliente' => $cliente,
+        ]);
+        return;
+    }
+    if (isset($_GET['blanco']) && !$origen) {
+        vista('proyectos/blanco', [
+            'titulo' => 'Proyecto en blanco',
+            'seccion' => 'proyectos',
+            'clientes' => opciones_clientes(null),
+            'cliente' => valor_anterior('cliente_id', $cliente ?: ''),
+            'tipos' => array_map(fn ($t) => $t['nombre'], $tipos),
+            'errores' => $errores,
+        ]);
+        return;
+    }
     vista('proyectos/nuevo', [
         'titulo' => 'Nuevo proyecto',
         'seccion' => 'proyectos',
         'clientes' => opciones_clientes($origen['cliente_id'] ?? null),
         'cliente' => $origen['cliente_id'] ?? ($cliente ?: ''),
-        'servicios' => servicios_activos_por_tipo(),
+        'tipos' => $tipos,
+        'tipoElegido' => isset($tipos[$tipoId]) ? $tipoId : 0,
+        'servicios' => $servicios,
         'origen' => $origen,
-        'errores' => errores_formulario(),
+        'errores' => $errores,
     ]);
+}
+
+/** Crea un proyecto vacío y lleva a la biblioteca para llenarlo. */
+function proyecto_blanco_crear(): void
+{
+    $errores = [];
+    $nombre = mb_substr(entrada('nombre'), 0, 190);
+    if ($nombre === '') {
+        $errores['nombre'] = 'Ponle un nombre al proyecto.';
+    }
+    $cliente = entrada_int('cliente_id') ?: null;
+    if ($cliente && !valor('SELECT id FROM clientes WHERE id = ?', [$cliente])) {
+        $cliente = null;
+    }
+    $tipos = tipos_proyecto_visual(false);
+    $tipo = entrada_int('tipo_proyecto_id');
+    if (!isset($tipos[$tipo])) {
+        $errores['tipo_proyecto_id'] = 'Elige el tipo.';
+    }
+    $inicio = leer_fecha('fecha_inicio');
+    $entrega = leer_fecha('fecha_entrega');
+    if ($inicio && $entrega && $entrega < $inicio) {
+        $errores['fecha_entrega'] = 'La entrega no puede ser antes del inicio.';
+    }
+    if ($errores) {
+        recordar_formulario($errores);
+        aviso('Revisa los campos marcados.', 'error');
+        redirigir('/proyectos/nuevo?blanco=1');
+    }
+    $id = insertar('proyectos', [
+        'nombre' => $nombre, 'cliente_id' => $cliente, 'tipo_proyecto_id' => $tipo, 'estado' => 'por_empezar',
+        'fecha_inicio' => $inicio, 'fecha_entrega' => $entrega,
+        'estado_cambiado' => date('Y-m-d H:i:s'), 'creado' => date('Y-m-d H:i:s'),
+    ]);
+    aviso('Proyecto «' . $nombre . '» creado. Añádele tareas de la biblioteca o escribe las tuyas.');
+    redirigir('/proyectos/' . $id . '/biblioteca?nuevo=1');
 }
 
 /** Lee y valida el paso 1. Devuelve [datos, errores]. */
@@ -225,7 +296,7 @@ function proyecto_nuevo_paso2(): void
     [$datos, $errores] = datos_paso1();
     if ($errores) {
         recordar_formulario($errores);
-        redirigir('/proyectos/nuevo');
+        redirigir('/proyectos/nuevo' . (entrada_int('tipo_elegido') ? '?tipo=' . entrada_int('tipo_elegido') : ''));
     }
     $conEnvio = entrada('paso') === '2';
     $origen = origen_pedido();
@@ -308,7 +379,7 @@ function proyecto_crear(): void
     [$datos, $errores] = datos_paso1();
     if ($errores) {
         recordar_formulario($errores);
-        redirigir('/proyectos/nuevo');
+        redirigir('/proyectos/nuevo' . (entrada_int('tipo_elegido') ? '?tipo=' . entrada_int('tipo_elegido') : ''));
     }
     $bloques = preparar_paso2($datos['servicios'], true);
     $origen = origen_pedido();
@@ -380,16 +451,37 @@ function proyecto_ver(int $id): void
     $servicios = filas('SELECT * FROM proyecto_servicios WHERE proyecto_id = ? ORDER BY orden, id', [$id]);
     $tareas = tareas_proyecto($id);
     $propio = $p['tipo_clave'] === 'propio';
+    $reales = minutos_reales(array_column($tareas, 'id'));
+    $conSemaforo = ESTADOS_PROYECTO[$p['estado']]['semaforo'] ?? false;
+    $plan = plan();
+    foreach ($tareas as &$t) {
+        $t['minutos_reales'] = $reales[(int) $t['id']] ?? 0;
+        $t['restantes'] = minutos_restantes((int) $t['minutos_estimados'], $t['minutos_reales']);
+        $t['plan'] = $plan['tareas'][(int) $t['id']] ?? null;
+        $t['semaforo'] = $conSemaforo ? semaforo_tarea($t, $p['fecha_entrega'], $t['restantes']) : null;
+    }
+    unset($t);
+    $documentos = filas('SELECT * FROM cliente_documentos WHERE proyecto_id = ? ORDER BY carpeta, fecha DESC, id DESC', [$id]);
+    $carpetas = [];
+    foreach ($documentos as $d) {
+        $carpetas[$d['carpeta']][] = $d;
+    }
+    ksort($carpetas, SORT_NATURAL | SORT_FLAG_CASE);
     vista('proyectos/ficha', [
         'titulo' => $p['nombre'],
         'seccion' => 'proyectos',
         'p' => $p,
+        'tipo' => tipos_proyecto_visual()[(int) $p['tipo_proyecto_id']] ?? null,
         'propio' => $propio,
         'servicios' => $servicios,
         'tareas' => $tareas,
+        'agrupar' => ($_GET['agrupar'] ?? '') === 'estado' ? 'estado' : 'servicio',
         'recuento' => recuento_proyecto($id),
-        'notas' => $p['cliente_id'] ? filas('SELECT * FROM cliente_notas WHERE proyecto_id = ? ORDER BY creada DESC', [$id]) : [],
-        'documentos' => $p['cliente_id'] ? filas('SELECT * FROM cliente_documentos WHERE proyecto_id = ? ORDER BY fecha DESC', [$id]) : [],
+        'horas' => resumen_horas_proyecto($tareas, $servicios),
+        'minutosMes' => minutos_trabajados_proyectos([$id], date('Y-m-01 00:00:00')),
+        'notas' => filas('SELECT * FROM cliente_notas WHERE proyecto_id = ? ORDER BY creada DESC', [$id]),
+        'carpetas' => $carpetas,
+        'nDocumentos' => count($documentos),
         'recurrencias' => $propio ? filas('SELECT r.*, tt.nombre AS tipo_nombre FROM recurrencias r JOIN tipos_tarea tt ON tt.id = r.tipo_tarea_id WHERE r.proyecto_id = ? ORDER BY r.orden, r.id', [$id]) : [],
         'recurrentesPendientes' => $propio ? filas("SELECT t.* FROM tareas t WHERE t.proyecto_id = ? AND t.recurrencia_id IS NOT NULL AND t.estado <> 'hecha' AND t.fecha <= CURDATE() ORDER BY t.fecha, t.id", [$id]) : [],
         'tiposTarea' => array_column(filas('SELECT id, nombre FROM tipos_tarea ORDER BY orden, id'), 'nombre', 'id'),
@@ -398,6 +490,97 @@ function proyecto_ver(int $id): void
         'serviciosDisponibles' => servicios_activos_por_tipo(),
         'errores' => errores_formulario(),
     ]);
+}
+
+/* ---------- Notas y archivos del proyecto (con o sin cliente) ---------- */
+
+function proyecto_nota_crear(int $id): void
+{
+    $p = proyecto($id);
+    $texto = entrada('texto');
+    if ($texto === '') {
+        aviso('La nota está vacía.', 'error');
+    } else {
+        insertar('cliente_notas', ['cliente_id' => $p['cliente_id'], 'proyecto_id' => $id, 'texto' => $texto, 'creada' => date('Y-m-d H:i:s')]);
+        aviso('Nota guardada.');
+    }
+    redirigir('/proyectos/' . $id . '#notas');
+}
+
+function proyecto_archivos_subir(int $id): void
+{
+    $p = proyecto($id);
+    [$guardados, $errores] = guardar_archivos_subidos($p['cliente_id'] ? (int) $p['cliente_id'] : null, $id, limpiar_carpeta(entrada('carpeta')));
+    avisar_subida($guardados, $errores);
+    redirigir('/proyectos/' . $id . '#archivos');
+}
+
+/* ---------- Biblioteca de tareas ---------- */
+
+/** Bloque (servicio del proyecto) al que van las tareas: null = «Otras tareas». */
+function bloque_del_proyecto(int $proyectoId, int $bloque): ?int
+{
+    return $bloque && valor('SELECT id FROM proyecto_servicios WHERE id = ? AND proyecto_id = ?', [$bloque, $proyectoId]) ? $bloque : null;
+}
+
+function proyecto_biblioteca_ver(int $id): void
+{
+    $p = proyecto($id);
+    vista('proyectos/biblioteca', [
+        'titulo' => 'Biblioteca de tareas',
+        'seccion' => 'proyectos',
+        'p' => $p,
+        'tipos' => tipos_proyecto_visual(false),
+        'servicios' => servicios_con_resumen(),
+        'bloques' => ['' => 'Otras tareas'] + array_column(filas('SELECT id, nombre FROM proyecto_servicios WHERE proyecto_id = ? ORDER BY orden, id', [$id]), 'nombre', 'id'),
+        'bloque' => bloque_del_proyecto($id, (int) ($_GET['bloque'] ?? 0)),
+        'tiposTarea' => array_column(filas('SELECT id, nombre FROM tipos_tarea ORDER BY orden, id'), 'nombre', 'id'),
+        'nuevo' => isset($_GET['nuevo']),
+    ]);
+}
+
+function proyecto_biblioteca_anadir(int $id): void
+{
+    proyecto($id);
+    $bloque = bloque_del_proyecto($id, entrada_int('bloque'));
+    $elegidas = [];
+    foreach ((array) ($_POST['tareas'] ?? []) as $ptid) {
+        $ptid = (int) $ptid;
+        $defecto = valor('SELECT minutos FROM plantilla_tareas WHERE id = ?', [$ptid]);
+        if ($defecto === null) {
+            continue;
+        }
+        $elegidas[$ptid] = leer_horas((string) ($_POST['horas'][$ptid] ?? '')) ?? (int) $defecto;
+    }
+    // Tareas nuevas escritas a mano en la misma pantalla.
+    $nuevas = [];
+    $tipoDefecto = (int) valor('SELECT id FROM tipos_tarea ORDER BY orden, id LIMIT 1');
+    foreach ((array) ($_POST['nuevas'] ?? []) as $n) {
+        $nombre = mb_substr(trim((string) ($n['nombre'] ?? '')), 0, 190);
+        if ($nombre === '') {
+            continue;
+        }
+        $tipo = (int) ($n['tipo'] ?? 0);
+        $nuevas[] = [$nombre, leer_horas((string) ($n['horas'] ?? '')) ?? 60, valor('SELECT id FROM tipos_tarea WHERE id = ?', [$tipo]) ? $tipo : $tipoDefecto];
+    }
+    if (!$elegidas && !$nuevas) {
+        aviso('Marca alguna tarea de la biblioteca o escribe una nueva.', 'error');
+        redirigir('/proyectos/' . $id . '/biblioteca' . ($bloque ? '?bloque=' . $bloque : ''));
+    }
+    $creadas = transaccion(function () use ($id, $bloque, $elegidas, $nuevas) {
+        $n = crear_tareas_biblioteca($id, $bloque, $elegidas);
+        $orden = (int) valor('SELECT COALESCE(MAX(orden), 0) FROM tareas WHERE proyecto_id = ?', [$id]);
+        foreach ($nuevas as [$nombre, $minutos, $tipo]) {
+            insertar('tareas', [
+                'proyecto_id' => $id, 'proyecto_servicio_id' => $bloque, 'nombre' => $nombre, 'tipo_tarea_id' => $tipo,
+                'minutos_estimados' => $minutos, 'orden' => ++$orden, 'creada' => date('Y-m-d H:i:s'),
+            ]);
+            $n++;
+        }
+        return $n;
+    });
+    aviso($creadas === 1 ? 'Añadida 1 tarea.' : "Añadidas $creadas tareas.");
+    redirigir('/proyectos/' . $id . '#lista');
 }
 
 function proyecto_guardar(int $id): void
@@ -475,6 +658,12 @@ function proyecto_estado(int $id): void
 function proyecto_borrar(int $id): void
 {
     $p = proyecto($id);
+    // Notas y archivos sin cliente solo existen para este proyecto: se van con él.
+    foreach (filas('SELECT * FROM cliente_documentos WHERE proyecto_id = ? AND cliente_id IS NULL', [$id]) as $d) {
+        @unlink(ruta_doc($d));
+    }
+    consulta('DELETE FROM cliente_documentos WHERE proyecto_id = ? AND cliente_id IS NULL', [$id]);
+    consulta('DELETE FROM cliente_notas WHERE proyecto_id = ? AND cliente_id IS NULL', [$id]);
     consulta('DELETE FROM proyectos WHERE id = ?', [$id]);
     aviso('Proyecto «' . $p['nombre'] . '» borrado.');
     redirigir($p['cliente_id'] ? '/clientes/' . $p['cliente_id'] . '#proyectos' : '/proyectos');

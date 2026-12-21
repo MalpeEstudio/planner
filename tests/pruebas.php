@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos', '012_proyectos']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -554,6 +554,45 @@ $htmlEj = html_presupuesto($pEj, lineas_de_ejemplo(), plantilla_basica());
 comprobar('PDF: texto al inicio y columna de descuento', [str_contains($htmlEj, 'Gracias por contar'), str_contains($htmlEj, '10 %'), str_contains($htmlEj, '6 foto')], [true, true, true]);
 $htmlSin = html_presupuesto(['mostrar_inicio' => 0, 'mostrar_final' => 0] + $pEj, lineas_de_ejemplo(), plantilla_basica());
 comprobar('PDF: textos ocultos con su casilla', [str_contains($htmlSin, 'Gracias por contar'), str_contains($htmlSin, 'presupuesto de ejemplo para ver')], [false, false]);
+
+echo "Proyectos (fase 4)\n";
+$tiposV = tipos_proyecto_visual();
+$porClave = array_column($tiposV, null, 'clave');
+comprobar('tipos con icono y color tras migrar', [$porClave['web']['icono'], (int) $porClave['web']['color'], $porClave['propio']['icono']], ['pantalla', 1, 'casa']);
+comprobar('sin «Propio» al elegir tipo', in_array('propio', array_column(tipos_proyecto_visual(false), 'clave'), true), false);
+comprobar('icono del tipo con su tono', str_contains(icono_tipo_html($porClave['foto'], 'grande'), 'tono--3 tipo-cuadro--grande'), true);
+$resS = servicios_con_resumen();
+$s1 = null;
+foreach ($resS as $lista) { foreach ($lista as $s) { if ($s['n_tareas'] && !$s1) { $s1 = $s; } } }
+comprobar('resumen de servicio: tareas, checklist y horas', [$s1['n_tareas'] === count($s1['tareas']), $s1['n_sub'] === array_sum(array_map(fn ($t) => count($t['subtareas']), $s1['tareas'])), $s1['minutos'] === array_sum(array_column($s1['tareas'], 'minutos_defecto')), $s1['minutos'] > 0], [true, true, true, true]);
+$blanco = insertar('proyectos', ['nombre' => 'Mochilas', 'cliente_id' => null, 'tipo_proyecto_id' => (int) $porClave['grafico']['id'], 'estado' => 'por_empezar', 'estado_cambiado' => date('Y-m-d H:i:s'), 'creado' => date('Y-m-d H:i:s')]);
+$pt1 = $s1['tareas'][0];
+$pt2 = $s1['tareas'][1];
+comprobar('biblioteca: crea las tareas elegidas', crear_tareas_biblioteca($blanco, null, [(int) $pt1['id'] => 90, (int) $pt2['id'] => 0]), 2);
+$tb = filas('SELECT * FROM tareas WHERE proyecto_id = ? ORDER BY orden', [$blanco]);
+comprobar('biblioteca: nombre, horas, tipo y plantilla', [$tb[0]['nombre'], (int) $tb[0]['minutos_estimados'], (int) $tb[0]['tipo_tarea_id'], (int) $tb[0]['plantilla_tarea_id'], $tb[0]['proyecto_servicio_id'], (int) $tb[1]['minutos_estimados']],
+    [$pt1['nombre'], 90, (int) $pt1['tipo_tarea_id'], (int) $pt1['id'], null, 0]);
+comprobar('biblioteca: copia el checklist', (int) valor('SELECT COUNT(*) FROM subtareas WHERE tarea_id = ?', [$tb[0]['id']]), count($pt1['subtareas']));
+comprobar('biblioteca: nada elegido, nada creado', crear_tareas_biblioteca($blanco, null, []), 0);
+consulta('INSERT INTO registros_tiempo (tarea_id, inicio, fin) VALUES (?, ?, ?)', [$tb[0]['id'], '2026-12-01 09:00:00', '2026-12-01 11:00:00']);
+$tbr = tareas_proyecto($blanco);
+$realesB = minutos_reales(array_column($tbr, 'id'));
+foreach ($tbr as &$t) { $t['minutos_reales'] = $realesB[(int) $t['id']] ?? 0; }
+unset($t);
+$hb = resumen_horas_proyecto($tbr, []);
+comprobar('resumen: estimadas y reales del proyecto', [$hb['estimados'], $hb['reales']], [90, 120]);
+comprobar('resumen: sin servicios va a «Otras tareas»', [array_keys($hb['por_servicio']), $hb['por_servicio'][0]['tareas']], [[0], 2]);
+comprobar('resumen: por tipo de tarea', array_sum(array_column($hb['por_tipo'], 'reales')), 120);
+comprobar('carpeta limpia', [limpiar_carpeta('  Bocetos / finales  '), limpiar_carpeta('')], ['Bocetos finales', '']);
+$notaSin = insertar('cliente_notas', ['cliente_id' => null, 'proyecto_id' => $blanco, 'texto' => 'Tonos tierra', 'creada' => date('Y-m-d H:i:s')]);
+comprobar('nota de proyecto sin cliente', (int) valor('SELECT COUNT(*) FROM cliente_notas WHERE proyecto_id = ?', [$blanco]), 1);
+$_POST = [];
+comprobar('volver de una nota sin cliente: al proyecto', volver_de(['cliente_id' => null, 'proyecto_id' => $blanco], 'notas'), '/proyectos/' . $blanco . '#notas');
+comprobar('volver de un documento con cliente: al cliente', volver_de(['cliente_id' => 3, 'proyecto_id' => $blanco], 'documentos'), '/clientes/3#documentos');
+$_POST['volver'] = 'proyecto';
+comprobar('volver pedido al proyecto: pestaña Archivos', volver_de(['cliente_id' => 3, 'proyecto_id' => $blanco], 'documentos'), '/proyectos/' . $blanco . '#archivos');
+$_POST = [];
+comprobar('ruta de un documento sin cliente', str_ends_with(ruta_doc(['cliente_id' => null, 'proyecto_id' => $blanco, 'archivo' => '../x.pdf']), 'proyectos/' . $blanco . '/x.pdf'), true);
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

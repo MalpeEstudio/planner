@@ -124,6 +124,39 @@ PROY="$(echo "$r" | grep -o '/proyectos/[0-9]*' | grep -o '[0-9]*$' || true)"
 proy="$(curl -s -b "$COOKIES" "$BASE/proyectos/$PROY")"
 case "$proy" in *'Montaje del stand'*) echo "  ok  la línea libre es una tarea";; *) falla "no se ha creado la tarea de la línea libre";; esac
 
+echo "Proyectos (fase 4)"
+nuevo="$(curl -s -b "$COOKIES" "$BASE/proyectos/nuevo")"
+case "$nuevo" in *'Proyecto en blanco'*'tipo-tarjeta'*) echo "  ok  empieza eligiendo";; *) falla "no sale «Empieza eligiendo»";; esac
+TIPO="$(printf '%s' "$nuevo" | grep -o '/proyectos/nuevo?tipo=[0-9]*' | sed -n 1p | grep -o '[0-9]*$')"
+case "$(curl -s -b "$COOKIES" "$BASE/proyectos/nuevo?tipo=$TIPO")" in *'Paso 1 de 2'*'servicio-previa'*) echo "  ok  paso 1 con la ficha previa del tipo";; *) falla "el paso 1 del tipo no sale";; esac
+TOKEN="$(csrf '/proyectos/nuevo?blanco=1')"
+r="$(enviar /proyectos/blanco 'nombre=Mochilas' "tipo_proyecto_id=$TIPO")"
+BLANCO="$(echo "$r" | grep -o '/proyectos/[0-9]*/biblioteca' | grep -o '[0-9][0-9]*' || true)"
+[ -n "$BLANCO" ] && echo "  ok  proyecto en blanco creado" || falla "crear en blanco: $r"
+bib="$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO/biblioteca")"
+PT="$(printf '%s' "$bib" | sed -n 's/.*name="tareas\[\]" value="\([0-9]*\)".*/\1/p' | sed -n 1p)"
+[ -n "$PT" ] && echo "  ok  biblioteca con tareas" || falla "la biblioteca está vacía"
+r="$(enviar "/proyectos/$BLANCO/biblioteca" "tareas[]=$PT" "horas[$PT]=2" 'nuevas[0][nombre]=Diseño de la etiqueta' 'nuevas[0][horas]=3' 'nuevas[1][nombre]=')"
+case "$r" in 303*"/proyectos/$BLANCO#lista") echo "  ok  tareas añadidas";; *) falla "añadir de la biblioteca: $r";; esac
+ficha="$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO")"
+n="$(printf '%s' "$ficha" | grep -o 'class="tarea-fila ' | wc -l)"; [ "$n" = 2 ] && echo "  ok  dos tareas en la lista" || falla "hay $n tareas en vez de 2"
+case "$ficha" in *'Diseño de la etiqueta'*'data-pestana="tablero"'*'data-pestana="resumen"'*'data-pestana="archivos"'*'data-pestana="notas"'*'data-pestana="configuracion"'*) echo "  ok  ficha con pestañas";; *) falla "faltan pestañas o la tarea nueva";; esac
+TOKEN="$(csrf "/proyectos/$BLANCO")"
+printf 'Boceto\n' > "$SALIDA/boceto.txt"; printf 'Otro\n' > "$SALIDA/boceto2.txt"
+r="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b "$COOKIES" -c "$COOKIES" --form-string "_csrf=$TOKEN" --form-string 'carpeta=Bocetos' \
+  -F "archivo[]=@$SALIDA/boceto.txt" -F "archivo[]=@$SALIDA/boceto2.txt" "$BASE/proyectos/$BLANCO/archivos")"
+case "$r" in 303*"/proyectos/$BLANCO#archivos") echo "  ok  archivos subidos";; *) falla "subir archivos: $r";; esac
+r="$(enviar "/proyectos/$BLANCO/notas" 'texto=Tonos tierra')"
+case "$r" in 303*"/proyectos/$BLANCO#notas") echo "  ok  nota sin cliente";; *) falla "nota del proyecto: $r";; esac
+ficha="$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO")"
+case "$ficha" in *'Archivos (2)'*'Notas (1)'*'Bocetos'*'Tonos tierra'*) echo "  ok  archivos en su carpeta y nota";; *) falla "no salen los archivos o la nota";; esac
+DOC="$(printf '%s' "$ficha" | grep -o '/documentos/[0-9]*/descargar' | sed -n 1p)"
+[ "$(codigo "$DOC")" = 200 ] && echo "  ok  descarga de un archivo sin cliente" || falla "no se descarga $DOC"
+case "$(curl -s -b "$COOKIES" "$BASE/proyectos?vista=general")" in *'general__fila'*'Mochilas'*) echo "  ok  vista general";; *) falla "la vista general no sale";; esac
+r="$(enviar "/proyectos/$BLANCO/borrar")"
+case "$r" in 303*) echo "  ok  borrado";; *) falla "borrar: $r";; esac
+[ "$(codigo "$DOC")" = 404 ] && echo "  ok  sus archivos se van con él" || falla "el archivo sigue tras borrar"
+
 echo "PDF"
 pdf() {
   local ruta="$1" archivo="$2"

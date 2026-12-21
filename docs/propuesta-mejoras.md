@@ -1,6 +1,6 @@
 # Plan de mejoras del planner
 
-Última revisión: 21/12/2026. Orden de fases decidido por Inmaculada. Recoge todo lo hablado a partir de las capturas de Holded y ClickUp. **Hechas: fase 1 (0.8.0), fase 2 (0.9.0) y fase 3 (0.10.0).** Lo que hace cada una y las decisiones que he tomado están en el README.
+Última revisión: 21/12/2026. Orden de fases decidido por Inmaculada. Recoge todo lo hablado a partir de las capturas de Holded y ClickUp. **Hechas: fase 1 (0.8.0), fase 2 (0.9.0), fase 3 (0.10.0) y fase 4 (0.11.0).** Lo que hace cada una y las decisiones que he tomado están en el README.
 
 ## La idea
 

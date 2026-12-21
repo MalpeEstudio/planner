@@ -1076,6 +1076,8 @@
     var el = id ? document.getElementById(id) : null;
     var parte = el ? el.closest('[data-pestana]') : null;
     mostrar(parte ? parte.getAttribute('data-pestana') : partes[0].getAttribute('data-pestana'), el);
+    // Si la dirección apunta a la pestaña entera (#lista, #resumen...), la cabecera sigue a la vista.
+    if (el && el === parte) requestAnimationFrame(function () { window.scrollTo(0, 0); });
   }
 
   enlaces.forEach(function (a) {
@@ -1098,4 +1100,90 @@
   });
   window.addEventListener('hashchange', desdeHash);
   desdeHash();
+})();
+
+// Plan de mejoras · fase 4: subir archivos arrastrando a la zona de la pestaña Archivos.
+(function () {
+  document.querySelectorAll('[data-subida]').forEach(function (form) {
+    var zona = form.querySelector('[data-subida-zona]');
+    var input = form.querySelector('input[type=file]');
+    var texto = form.querySelector('[data-subida-texto]');
+    if (!zona || !input) return;
+    var original = texto ? texto.textContent : '';
+    function pintar() {
+      if (!texto) return;
+      var n = input.files ? input.files.length : 0;
+      if (!n) { texto.textContent = original; return; }
+      var nombres = Array.prototype.map.call(input.files, function (f) { return f.name; });
+      texto.textContent = n === 1 ? nombres[0] : n + ' archivos: ' + nombres.slice(0, 3).join(', ') + (n > 3 ? '…' : '');
+    }
+    input.addEventListener('change', pintar);
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.add('subida__zona--encima'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.remove('subida__zona--encima'); });
+    });
+    zona.addEventListener('drop', function (e) {
+      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+      input.files = e.dataTransfer.files;
+      pintar();
+    });
+  });
+})();
+
+// Plan de mejoras · fase 4: biblioteca de tareas (buscar y total de lo marcado).
+(function () {
+  var form = document.querySelector('[data-biblioteca]');
+  if (!form) return;
+  var buscar = form.querySelector('[data-biblioteca-buscar]');
+  var items = Array.prototype.slice.call(form.querySelectorAll('[data-biblioteca-item]'));
+  var grupos = Array.prototype.slice.call(form.querySelectorAll('[data-biblioteca-grupo]'));
+  var vacio = form.querySelector('[data-biblioteca-vacio]');
+  var total = form.querySelector('[data-biblioteca-total]');
+
+  function horas(txt) {
+    var v = parseFloat(String(txt).replace(',', '.'));
+    return isNaN(v) ? 0 : v;
+  }
+  function formato(h) {
+    var m = Math.round(h * 60);
+    if (m > 0 && m < 60) return m + ' min';
+    return (Math.round(h * 100) / 100).toString().replace('.', ',') + ' h';
+  }
+  function contar() {
+    var n = 0, h = 0;
+    items.forEach(function (li) {
+      var c = li.querySelector('input[type=checkbox]');
+      li.classList.toggle('biblioteca__tarea--marcada', c.checked);
+      if (c.checked) { n++; h += horas(li.querySelector('.biblioteca__horas input').value); }
+    });
+    if (total) total.textContent = n ? n + (n === 1 ? ' tarea · ' : ' tareas · ') + formato(h) : 'Nada marcado';
+  }
+  function filtrar() {
+    var q = (buscar.value || '').trim().toLowerCase();
+    var visibles = 0;
+    items.forEach(function (li) {
+      var ver = !q || li.getAttribute('data-texto').indexOf(q) !== -1;
+      li.hidden = !ver;
+      if (ver) visibles++;
+    });
+    // Un grupo sin nada visible se esconde (de dentro afuera).
+    grupos.slice().reverse().forEach(function (g) {
+      g.hidden = !g.querySelector('[data-biblioteca-item]:not([hidden])');
+    });
+    if (vacio) vacio.hidden = visibles > 0;
+  }
+  form.addEventListener('change', contar);
+  form.addEventListener('input', function (e) {
+    if (e.target === buscar) filtrar();
+    else if (e.target.closest('.biblioteca__horas')) {
+      var c = e.target.closest('[data-biblioteca-item]').querySelector('input[type=checkbox]');
+      c.checked = true;
+      contar();
+    }
+  });
+  // Enter en el buscador no envía el formulario.
+  if (buscar) buscar.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  contar();
 })();

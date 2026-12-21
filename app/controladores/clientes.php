@@ -381,10 +381,11 @@ function nota_guardar(int $id): void
     if ($texto === '') {
         aviso('La nota no puede quedar vacía. Para quitarla, bórrala.', 'error');
     } else {
-        actualizar('cliente_notas', $id, ['texto' => $texto, 'proyecto_id' => proyecto_de_cliente((int) $n['cliente_id'], entrada_int('proyecto_id')), 'actualizada' => date('Y-m-d H:i:s')]);
+        $proyecto = $n['cliente_id'] ? proyecto_de_cliente((int) $n['cliente_id'], isset($_POST['proyecto_id']) ? entrada_int('proyecto_id') : (int) $n['proyecto_id']) : $n['proyecto_id'];
+        actualizar('cliente_notas', $id, ['texto' => $texto, 'proyecto_id' => $proyecto, 'actualizada' => date('Y-m-d H:i:s')]);
         aviso('Nota guardada.');
     }
-    redirigir('/clientes/' . $n['cliente_id'] . '#nota-' . $id);
+    redirigir(volver_de($n, 'nota-' . $id));
 }
 
 function nota_borrar(int $id): void
@@ -392,7 +393,7 @@ function nota_borrar(int $id): void
     $n = nota($id);
     consulta('DELETE FROM cliente_notas WHERE id = ?', [$id]);
     aviso('Nota borrada.');
-    redirigir('/clientes/' . $n['cliente_id'] . '#notas');
+    redirigir(volver_de($n, 'notas'));
 }
 
 /* ---------- Documentos ---------- */
@@ -402,28 +403,58 @@ function ruta_documento(int $clienteId, string $archivo): string
     return carpeta_archivos('clientes/' . $clienteId) . '/' . basename($archivo);
 }
 
-function documento_subir(int $clienteId): void
+/** Ruta en disco de un documento: en la carpeta de su cliente o, si no tiene, en la de su proyecto. */
+function ruta_doc(array $d): string
 {
-    cliente($clienteId);
-    $volver = '/clientes/' . $clienteId . '#documentos';
+    if ($d['cliente_id']) {
+        return ruta_documento((int) $d['cliente_id'], $d['archivo']);
+    }
+    return carpeta_archivos('proyectos/' . (int) $d['proyecto_id']) . '/' . basename($d['archivo']);
+}
+
+/** A dónde volver tras tocar un documento o una nota: al proyecto si se pidió, si no al cliente. */
+function volver_de(array $fila, string $ancla): string
+{
+    if ((entrada('volver') === 'proyecto' || !$fila['cliente_id']) && $fila['proyecto_id']) {
+        return '/proyectos/' . $fila['proyecto_id'] . '#' . ($ancla === 'documentos' ? 'archivos' : $ancla);
+    }
+    return $fila['cliente_id'] ? '/clientes/' . $fila['cliente_id'] . '#' . $ancla : '/proyectos';
+}
+
+/** Los archivos que llegan en el campo «archivo», sea uno solo o varios (archivo[]). */
+function archivos_subidos(): array
+{
     $f = $_FILES['archivo'] ?? null;
-    if (!$f || ($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        $codigo = $f['error'] ?? UPLOAD_ERR_NO_FILE;
-        aviso(match ($codigo) {
-            UPLOAD_ERR_NO_FILE => 'Elige un archivo.',
-            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'El archivo pasa del tamaño máximo que admite el servidor (' . ini_get('upload_max_filesize') . ').',
-            default => 'No se ha podido subir el archivo.',
-        }, 'error');
-        redirigir($volver);
+    if (!$f) {
+        return [];
     }
-    if ($f['size'] > MAX_DOCUMENTO_BYTES) {
-        aviso('El archivo no puede pasar de 50 MB.', 'error');
-        redirigir($volver);
+    if (!is_array($f['name'])) {
+        return [$f];
     }
-    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) ?: 'application/octet-stream';
-    if (!isset(MIME_DOCUMENTO[$mime])) {
-        aviso('Ese tipo de archivo no se admite (' . $mime . '). Valen PDF, imágenes, documentos de Office u OpenOffice, ZIP, TXT, CSV, AI y PSD.', 'error');
-        redirigir($volver);
+    $lista = [];
+    foreach (array_keys($f['name']) as $i) {
+        $lista[] = ['name' => $f['name'][$i], 'type' => $f['type'][$i], 'tmp_name' => $f['tmp_name'][$i], 'error' => $f['error'][$i], 'size' => $f['size'][$i]];
+    }
+    return $lista;
+}
+
+/** Nombre de carpeta limpio: sin barras ni espacios de más. Vacío = sin carpeta. */
+function limpiar_carpeta(string $carpeta): string
+{
+    return mb_substr(trim(preg_replace('/\s+/u', ' ', str_replace(['/', '\\'], ' ', $carpeta))), 0, 120);
+}
+
+/**
+ * Guarda los archivos subidos como documentos del cliente y/o del proyecto. Devuelve [guardados, errores].
+ * Con un solo archivo se respeta el nombre escrito; con varios, cada uno se llama como su archivo.
+ */
+function guardar_archivos_subidos(?int $clienteId, ?int $proyectoId, string $carpeta): array
+{
+    $lista = archivos_subidos();
+    $guardados = [];
+    $errores = [];
+    if (!$lista || (count($lista) === 1 && ($lista[0]['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE)) {
+        return [[], ['Elige un archivo.']];
     }
     $tipo = entrada('tipo');
     if (!isset(TIPOS_DOCUMENTO[$tipo])) {
@@ -433,22 +464,62 @@ function documento_subir(int $clienteId): void
     if (!DateTimeImmutable::createFromFormat('!Y-m-d', $fecha)) {
         $fecha = date('Y-m-d');
     }
-    $original = mb_substr(basename((string) $f['name']), 0, 255);
-    $nombre = mb_substr(entrada('nombre'), 0, 190) ?: (pathinfo($original, PATHINFO_FILENAME) ?: 'Documento');
-    $archivo = date('Ymd') . '-' . bin2hex(random_bytes(8)) . '.' . MIME_DOCUMENTO[$mime];
-    if (!move_uploaded_file($f['tmp_name'], ruta_documento($clienteId, $archivo))) {
-        aviso('No se ha podido guardar el archivo en el servidor.', 'error');
-        redirigir($volver);
+    $dir = $clienteId ? carpeta_archivos('clientes/' . $clienteId) : carpeta_archivos('proyectos/' . $proyectoId);
+    foreach ($lista as $f) {
+        $original = mb_substr(basename((string) $f['name']), 0, 255);
+        if (($f['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            $errores[] = match ($f['error']) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => "«$original» pasa del tamaño máximo que admite el servidor (" . ini_get('upload_max_filesize') . ').',
+                UPLOAD_ERR_NO_FILE => 'Falta un archivo.',
+                default => "No se ha podido subir «$original».",
+            };
+            continue;
+        }
+        if ($f['size'] > MAX_DOCUMENTO_BYTES) {
+            $errores[] = "«$original» pasa de 50 MB.";
+            continue;
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) ?: 'application/octet-stream';
+        if (!isset(MIME_DOCUMENTO[$mime])) {
+            $errores[] = "«$original»: ese tipo de archivo no se admite ($mime). Valen PDF, imágenes, documentos de Office u OpenOffice, ZIP, TXT, CSV, AI y PSD.";
+            continue;
+        }
+        $nombre = (count($lista) === 1 ? mb_substr(entrada('nombre'), 0, 190) : '') ?: (mb_substr(pathinfo($original, PATHINFO_FILENAME), 0, 190) ?: 'Documento');
+        $archivo = date('Ymd') . '-' . bin2hex(random_bytes(8)) . '.' . MIME_DOCUMENTO[$mime];
+        if (!move_uploaded_file($f['tmp_name'], $dir . '/' . $archivo)) {
+            $errores[] = "No se ha podido guardar «$original» en el servidor.";
+            continue;
+        }
+        insertar('cliente_documentos', [
+            'cliente_id' => $clienteId,
+            'proyecto_id' => $proyectoId,
+            'carpeta' => $carpeta,
+            'nombre' => $nombre, 'tipo' => $tipo, 'fecha' => $fecha, 'estado' => mb_substr(entrada('estado'), 0, 40),
+            'archivo' => $archivo, 'nombre_original' => $original, 'mime' => $mime, 'tamano' => (int) $f['size'],
+            'subido' => date('Y-m-d H:i:s'),
+        ]);
+        $guardados[] = $nombre;
     }
-    insertar('cliente_documentos', [
-        'cliente_id' => $clienteId,
-        'proyecto_id' => proyecto_de_cliente($clienteId, entrada_int('proyecto_id')),
-        'nombre' => $nombre, 'tipo' => $tipo, 'fecha' => $fecha, 'estado' => mb_substr(entrada('estado'), 0, 40),
-        'archivo' => $archivo, 'nombre_original' => $original, 'mime' => $mime, 'tamano' => (int) $f['size'],
-        'subido' => date('Y-m-d H:i:s'),
-    ]);
-    aviso('Documento «' . $nombre . '» guardado.');
-    redirigir($volver);
+    return [$guardados, $errores];
+}
+
+/** Aviso tras subir: cuántos se guardaron y qué falló. */
+function avisar_subida(array $guardados, array $errores): void
+{
+    if ($guardados) {
+        aviso(count($guardados) === 1 ? 'Documento «' . $guardados[0] . '» guardado.' : count($guardados) . ' archivos guardados.');
+    }
+    if ($errores) {
+        aviso(implode(' ', $errores), 'error');
+    }
+}
+
+function documento_subir(int $clienteId): void
+{
+    cliente($clienteId);
+    [$guardados, $errores] = guardar_archivos_subidos($clienteId, proyecto_de_cliente($clienteId, entrada_int('proyecto_id')), limpiar_carpeta(entrada('carpeta')));
+    avisar_subida($guardados, $errores);
+    redirigir('/clientes/' . $clienteId . '#documentos');
 }
 
 function documento(int $id): array
@@ -466,25 +537,26 @@ function documento_guardar(int $id): void
         'tipo' => isset(TIPOS_DOCUMENTO[$tipo]) ? $tipo : $d['tipo'],
         'fecha' => DateTimeImmutable::createFromFormat('!Y-m-d', $fecha) ? $fecha : $d['fecha'],
         'estado' => mb_substr(entrada('estado'), 0, 40),
-        'proyecto_id' => proyecto_de_cliente((int) $d['cliente_id'], entrada_int('proyecto_id')),
+        'proyecto_id' => $d['cliente_id'] ? proyecto_de_cliente((int) $d['cliente_id'], entrada_int('proyecto_id')) : $d['proyecto_id'],
+        'carpeta' => isset($_POST['carpeta']) ? limpiar_carpeta(entrada('carpeta')) : $d['carpeta'],
     ]);
     aviso('Documento guardado.');
-    redirigir('/clientes/' . $d['cliente_id'] . '#documentos');
+    redirigir(volver_de($d, 'documentos'));
 }
 
 function documento_borrar(int $id): void
 {
     $d = documento($id);
     consulta('DELETE FROM cliente_documentos WHERE id = ?', [$id]);
-    @unlink(ruta_documento((int) $d['cliente_id'], $d['archivo']));
+    @unlink(ruta_doc($d));
     aviso('Documento borrado.');
-    redirigir('/clientes/' . $d['cliente_id'] . '#documentos');
+    redirigir(volver_de($d, 'documentos'));
 }
 
 function documento_descargar(int $id): void
 {
     $d = documento($id);
-    $ruta = ruta_documento((int) $d['cliente_id'], $d['archivo']);
+    $ruta = ruta_doc($d);
     if (!is_file($ruta)) {
         no_encontrado('El archivo no está en el servidor.');
     }

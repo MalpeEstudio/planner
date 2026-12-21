@@ -1459,3 +1459,127 @@ dd.totales-pres__total { text-align: right; }
   .catalogo-menu__cod { grid-column: 1 / -1; }
 }
 
+
+/* ---------- Plan de mejoras · fase 4: proyectos al estilo ClickUp ---------- */
+/* Tonos (los de los avatares): fondo fuerte en .tono--N y borde izquierdo en .tono-borde--N. */
+.tono--0 { background: #1F6F5C; } .tono--1 { background: #1E4FA3; } .tono--2 { background: #8E5CC8; } .tono--3 { background: #B34A00; }
+.tono--4 { background: #2E7D9A; } .tono--5 { background: #9A3B6B; } .tono--6 { background: #5B6B2E; } .tono--7 { background: #6B5B4B; }
+.tono-borde--0 { border-left-color: #1F6F5C; } .tono-borde--1 { border-left-color: #1E4FA3; } .tono-borde--2 { border-left-color: #8E5CC8; } .tono-borde--3 { border-left-color: #B34A00; }
+.tono-borde--4 { border-left-color: #2E7D9A; } .tono-borde--5 { border-left-color: #9A3B6B; } .tono-borde--6 { border-left-color: #5B6B2E; } .tono-borde--7 { border-left-color: #6B5B4B; }
+
+.tipo-cuadro { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 28px; height: 28px; border-radius: 8px; color: #fff; }
+.tipo-cuadro .icono { width: 16px; height: 16px; }
+.tipo-cuadro--grande { width: 56px; height: 56px; border-radius: 14px; }
+.tipo-cuadro--grande .icono { width: 28px; height: 28px; }
+.tipo-cuadro--blanco { background: var(--superficie); color: var(--tinta-suave); border: 2px dashed var(--borde-fuerte); }
+
+/* Empieza eligiendo… */
+.elegir-tipo { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.tipo-tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.tipo-tarjeta:hover { border-color: var(--borde-fuerte); box-shadow: var(--sombra); }
+.tipo-tarjeta__cabeza { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--tinta); }
+.tipo-tarjeta__cabeza > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.tipo-tarjeta__nombre { font-size: 18px; font-weight: 700; }
+.tipo-tarjeta__servicios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; flex: 1; }
+.tipo-tarjeta__servicios li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--suave); padding-bottom: 6px; }
+.tipo-tarjeta__boton { align-self: flex-start; margin-top: auto; }
+.tipo-tarjeta--blanco { background: transparent; border-style: dashed; }
+
+/* Paso 1: servicios por tipo con su ficha previa */
+.servicios-tipos { display: flex; flex-direction: column; gap: 10px; }
+.servicios-tipo { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 0 14px; }
+.servicios-tipo > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; list-style: none; }
+.servicios-tipo > summary::-webkit-details-marker { display: none; }
+.servicios-tipo__nombre { font-weight: 600; }
+.servicios-tipo > summary .lista__meta { margin-left: auto; }
+.servicios-previa { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.servicio-previa { border: 1px solid var(--suave); border-radius: var(--radio-s); padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
+.servicio-previa__tareas summary { font-size: 13px; color: var(--acento); cursor: pointer; }
+.servicio-previa__tareas ul { margin: 6px 0 0; padding-left: 4px; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+
+/* Cabecera del proyecto con el icono de su tipo */
+.cabecera__con-icono { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
+
+/* Lista: bloques de color */
+.lista-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.lista-barra .pestanas { border-bottom: 0; margin: 0; }
+.pestanas--suaves .pestana.activa { padding: 0 14px; flex-direction: row; gap: 6px; }
+.bloque { display: block; background: var(--superficie); border: 1px solid var(--borde); border-left: 5px solid var(--borde-fuerte); border-radius: var(--radio); padding: 12px 18px 14px; }
+.bloque__cabeza { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; font-size: 16px; }
+details.bloque > summary.bloque__cabeza { cursor: pointer; list-style: none; margin: 0; min-height: 36px; }
+details.bloque > summary::-webkit-details-marker { display: none; }
+.bloque__marca { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+.bloque__nombre { font-weight: 700; }
+.bloque__cabeza .lista__meta { font-weight: 400; }
+.bloque__anadir { margin-top: 6px; }
+.bloque__anadir > summary { display: inline-flex; align-items: center; gap: 6px; min-height: var(--toque); color: var(--tinta-suave); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.bloque__anadir > summary::-webkit-details-marker { display: none; }
+.bloque__anadir > summary:hover { color: var(--acento); }
+.bloque__anadir[open] > summary { color: var(--acento); }
+.bloque__campos { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.bloque__campos .campo { margin: 0; }
+.bloque__campos .campo--ancho { flex: 1 1 260px; }
+.vacio-grande { text-align: center; }
+
+/* Tablero del proyecto */
+.kanban--proyecto .kanban__columna { flex-basis: 300px; }
+
+/* Resumen */
+.tabla--horas td:last-child { min-width: 160px; }
+
+/* Archivos: zona para arrastrar y carpetas */
+.subida__zona { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 16px; border: 2px dashed var(--borde-fuerte); border-radius: var(--radio); text-align: center; cursor: pointer; color: var(--tinta-suave); }
+.subida__zona .icono { width: 28px; height: 28px; transform: rotate(180deg); }
+.subida__zona:hover, .subida__zona--encima { border-color: var(--acento); background: var(--acento-claro); color: var(--acento-oscuro); }
+.subida__texto { font-weight: 600; }
+.subida__input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.subida__input:focus-visible + * , .subida__zona:focus-within { outline: 3px solid var(--acento); }
+.carpeta__nombre { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+
+/* Biblioteca */
+.biblioteca__barra { display: flex; flex-wrap: wrap; gap: 12px; }
+.biblioteca__barra .campo { flex: 1 1 240px; margin: 0; }
+.biblioteca__titulo { display: flex; align-items: center; gap: 10px; margin: 24px 0 4px; font-size: 18px; }
+.biblioteca__servicio h3 { margin-top: 14px; }
+.biblioteca__tareas { list-style: none; margin: 0; padding: 0; }
+.biblioteca__tarea { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--suave); }
+.biblioteca__tarea > input[type=checkbox] { width: 20px; height: 20px; }
+.biblioteca__nombre { display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.biblioteca__horas { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--tinta-suave); }
+.biblioteca__horas input { width: 64px; text-align: right; }
+.biblioteca__checklist { grid-column: 2 / -1; font-size: 13px; }
+.biblioteca__checklist summary { color: var(--acento); cursor: pointer; }
+.biblioteca__checklist ul { margin: 4px 0 0; padding-left: 18px; }
+.biblioteca__tarea--marcada { background: var(--acento-claro); }
+.nuevas-tareas { display: flex; flex-direction: column; gap: 8px; }
+.nueva-tarea { display: grid; grid-template-columns: 1fr 90px 200px; gap: 12px; }
+.nueva-tarea .campo { margin: 0; }
+
+/* Vista general por tipo */
+.pestanas--vista { margin-bottom: 12px; }
+.pestanas--vista .pestana { gap: 6px; }
+.pestanas--filtro { margin-bottom: 16px; }
+.general { display: flex; flex-direction: column; gap: 16px; }
+.general__titulo { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 18px; }
+.general__titulo a { color: var(--tinta); text-decoration: none; }
+.general__lista { list-style: none; margin: 0; padding: 0; }
+.general__fila { display: grid; grid-template-columns: minmax(200px, 2fr) minmax(180px, 2fr) minmax(200px, 1.2fr); gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--suave); }
+.general__nombre { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--tinta); min-width: 0; }
+.general__progreso .progreso { width: 100%; }
+.general__fechas { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+
+@media (max-width: 760px) {
+  .tipo-cuadro--grande { width: 44px; height: 44px; }
+  .tipo-cuadro--grande .icono { width: 22px; height: 22px; }
+  .bloque { padding: 10px 12px 12px; }
+  .bloque__campos .campo { flex: 1 1 120px; }
+  .nueva-tarea { grid-template-columns: 1fr 80px; }
+  .nueva-tarea .campo:last-child { grid-column: 1 / -1; }
+  .general__fila { grid-template-columns: 1fr; gap: 6px; }
+  .general__fechas { flex-direction: row; gap: 16px; }
+  .biblioteca__horas input { width: 52px; }
+}
+.biblioteca__tarea[hidden], [data-biblioteca-grupo][hidden] { display: none; }
+.biblioteca__servicio h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+.pestanas--vista, .pestanas--filtro { margin-top: 0; }
+@media (max-width: 760px) { .biblioteca__cancelar { display: none; } }

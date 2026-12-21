@@ -106,6 +106,29 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - Al quitar una línea con el botón de la papelera se quita de la pantalla y se borra al guardar. Una línea nueva que dejas vacía no se guarda.
 - El @ busca solo en los servicios **activos**.
 
+### Fase 4 · Proyectos (0.11.0)
+
+- **Nuevo proyecto con «Empieza eligiendo…»**: los tipos de proyecto en tarjetas con su icono y su color, cada una con sus servicios, las tareas y las horas que trae cada uno, y la tarjeta **Proyecto en blanco**. Al elegir un tipo se abre el paso 1 de siempre con los servicios de ese tipo delante y abiertos (cada uno con sus tareas, horas, puntos de checklist y precio, y «Ver tareas»); los demás tipos quedan plegados y se pueden marcar también: un proyecto puede llevar servicios de varios tipos. Desde un presupuesto o propuesta aceptados se va directo al paso 1.
+- **Proyecto en blanco**: nombre, cliente, tipo y fechas. Al crearlo se abre la **biblioteca de tareas**.
+- **Biblioteca de tareas** (botón «Añadir de la biblioteca» en la lista del proyecto y en cada bloque): todas las tareas de todas las plantillas, agrupadas por tipo y servicio, con buscador, sus horas (editables antes de añadir) y su checklist. Se marcan las que quieras, se elige el bloque donde van y se pueden escribir **tareas nuevas** con sus horas y su tipo en la misma pantalla. Cada tarea se copia con su tipo, sus notas y su checklist.
+- **Ficha del proyecto con pestañas**:
+  - **Lista**: las tareas en **bloques de color por servicio** (o **por estado**, con el selector de arriba). Cada bloque muestra hechas/total y horas, las tareas hechas plegadas, y **«Añadir tarea»** dentro del propio bloque (o «O elegir de la biblioteca» para ese bloque).
+  - **Tablero**: el kanban del proyecto (Por hacer, En curso, Hecha) con las mismas tarjetas y botones que el Kanban general.
+  - **Resumen**: por hacer, en curso, hechas; horas reales frente a estimadas; horas trabajadas este mes; y tablas de **horas estimadas frente a reales por servicio y por tipo de tarea**, con el porcentaje consumido (en rojo si se pasa).
+  - **Archivos**: zona para **arrastrar** varios archivos a la vez (o pulsar y elegirlos), con **carpetas** (se escribe el nombre o se elige una que ya existe) y, en cada archivo, editar nombre, carpeta, tipo y fecha, o borrarlo.
+  - **Notas**: escribir, editar y borrar notas del proyecto sin salir de él.
+  - **Configuración**: datos del proyecto, servicios del proyecto y borrar.
+- **Vista general por tipo** (en Proyectos, «Vista general»): los proyectos agrupados por tipo, cada uno con su barra de progreso **por horas** (trabajadas de estimadas), inicio y entrega, **en rojo y con «va tarde»** si la entrega ya pasó y no está terminado. Usa los mismos filtros (Activos, Presupuestos, Terminados, Todos).
+
+**Decisiones de la fase 4 (revísalas):**
+- Los tipos de proyecto tienen ahora **icono y color** (Gráfico morado, Web azul, Foto naranja, Vídeo granate, Propio verde). De momento no se cambian desde la app; se podrá en la configuración (fase 6).
+- «Propio» no sale en «Empieza eligiendo…»: es el proyecto de las tareas propias del estudio.
+- Un proyecto **sin cliente** ya puede tener notas y archivos (antes no). Se guardan con el proyecto; si se borra el proyecto, se borran con él. Los de un proyecto con cliente se siguen viendo también en la ficha del cliente y, si se borra el proyecto, se quedan en el cliente.
+- Las tareas de la biblioteca se copian **una vez, como tarea normal**: no se reparten «una por página» como en el paso 2 de un servicio; si hace falta, cambias las horas antes de añadir. Sin horas, una tarea nueva cuenta 1 h.
+- En «Por estado», «Añadir tarea» solo está en «Por hacer» (una tarea nueva empieza siempre por hacer) y se elige su servicio.
+- Las **pausas activas** del Resumen están anunciadas pero vacías: las pausas son la fase 7. **Miembros, estados y tipos de tarea propios del proyecto, e ingresos y costes**, la fase 6.
+- Checklists, subtareas reales y comentarios al estilo ClickUp dentro de cada tarea son la fase 5: aquí no se han tocado.
+
 ## Requisitos del hosting
 
 - PHP 8.1 o superior con PDO MySQL, `fileinfo`, `mbstring` e `iconv` (lo normal en cualquier hosting).

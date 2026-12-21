@@ -1,4 +1,9 @@
-<p class="miga"><a href="<?= e(url('/proyectos')) ?>"><?= icono('izquierda') ?>Proyectos</a></p>
+<?php
+// Primero el tipo elegido en «Empieza eligiendo…» (abierto); el resto, plegado.
+$orden = $tipoElegido ? [$tipoElegido => $tipos[$tipoElegido]] + $tipos : $tipos;
+$marcados = array_map('intval', (array) valor_anterior('servicios', $origen['servicios'] ?? []));
+?>
+<p class="miga"><a href="<?= e(url($origen ? '/proyectos' : '/proyectos/nuevo')) ?>"><?= icono('izquierda') ?><?= $origen ? 'Proyectos' : 'Empieza eligiendo…' ?></a></p>
 <header class="cabecera">
   <div>
     <h1>Nuevo proyecto</h1>
@@ -28,18 +33,41 @@
 
   <section class="tarjeta">
     <h2>Servicios</h2>
+    <p class="ayuda">Marca los servicios que lleva el proyecto. Puedes mezclar tipos: «Mochilas» puede llevar diseño de logotipo y una web.</p>
     <?php if (!empty($errores['servicios'])): ?><p class="error"><?= e($errores['servicios']) ?></p><?php endif; ?>
-    <?php $marcados = array_map('intval', (array) valor_anterior('servicios', $origen['servicios'] ?? [])); ?>
-    <div class="grupos-servicios">
-      <?php foreach ($servicios as $tipo => $lista): ?>
-        <fieldset class="grupo-servicios">
-          <legend><?= e($tipo) ?></legend>
-          <?php foreach ($lista as $id => $nombre): ?>
-            <label class="interruptor"><input type="checkbox" name="servicios[]" value="<?= (int) $id ?>"<?= in_array((int) $id, $marcados, true) ? ' checked' : '' ?>><span><?= e($nombre) ?></span></label>
-          <?php endforeach; ?>
-        </fieldset>
+    <?php if ($tipoElegido): ?><input type="hidden" name="tipo_elegido" value="<?= (int) $tipoElegido ?>"><?php endif; ?>
+    <div class="servicios-tipos">
+      <?php foreach ($orden as $tid => $t): $lista = $servicios[$tid] ?? []; if (!$lista) { continue; }
+        $abierto = !$tipoElegido || $tid === $tipoElegido || array_intersect(array_keys($lista), $marcados); ?>
+        <details class="servicios-tipo"<?= $abierto ? ' open' : '' ?>>
+          <summary><?= icono_tipo_html($t) ?><span class="servicios-tipo__nombre"><?= e($t['nombre']) ?></span><span class="lista__meta"><?= count($lista) ?> servicio<?= count($lista) === 1 ? '' : 's' ?></span></summary>
+          <ul class="servicios-previa">
+            <?php foreach ($lista as $sid => $s): ?>
+              <li class="servicio-previa">
+                <label class="interruptor"><input type="checkbox" name="servicios[]" value="<?= (int) $sid ?>"<?= in_array((int) $sid, $marcados, true) ? ' checked' : '' ?>><span><?= e($s['nombre']) ?></span></label>
+                <span class="lista__meta">
+                  <?php if ($s['n_tareas']): ?>
+                    <?= $s['n_tareas'] ?> tareas · <?= e(formato_horas($s['minutos'])) ?><?= $s['n_sub'] ? ' · ' . $s['n_sub'] . ' puntos de checklist' : '' ?>
+                  <?php else: ?>Solo venta, sin tareas<?php endif; ?>
+                  <?= $s['precio'] !== null ? ' · ' . e(euros((float) $s['precio'])) : '' ?>
+                </span>
+                <?php if ($s['tareas']): ?>
+                  <details class="servicio-previa__tareas">
+                    <summary>Ver tareas</summary>
+                    <ul>
+                      <?php foreach ($s['tareas'] as $pt): ?>
+                        <li><span class="tipo-mini"><?= icono($pt['tipo_icono'] ?: 'tarea', 'icono icono--mini') ?><?= e($pt['nombre']) ?></span> <span class="lista__meta"><?= e(formato_horas($pt['minutos_defecto'])) ?><?= $pt['subtareas'] ? ' · ' . count($pt['subtareas']) . ' en checklist' : '' ?></span></li>
+                      <?php endforeach; ?>
+                    </ul>
+                  </details>
+                <?php endif; ?>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        </details>
       <?php endforeach; ?>
     </div>
+    <p class="ayuda">Las horas son las de la plantilla con los valores por defecto; en el paso 2 se ajustan (páginas, fotos…).</p>
   </section>
   <div class="acciones acciones--fijas"><button class="boton boton--principal" type="submit">Siguiente: qué incluye</button></div>
 </form>

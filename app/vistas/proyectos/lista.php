@@ -6,6 +6,13 @@
   <a class="boton boton--principal" href="<?= e(url('/proyectos/nuevo')) ?>"><?= icono('mas') ?><span>Nuevo proyecto</span></a>
 </header>
 
+<?php $enlaceVista = fn (string $v) => url('/proyectos?' . http_build_query(array_filter(['ver' => $filtro, 'tipo' => $tipo['id'] ?? null, 'vista' => $v === 'general' ? 'general' : null]))); ?>
+<nav class="pestanas pestanas--suaves pestanas--vista" aria-label="Cómo ver los proyectos">
+  <a class="pestana<?= $vista === 'lista' ? ' activa' : '' ?>" href="<?= e($enlaceVista('lista')) ?>"<?= $vista === 'lista' ? ' aria-current="page"' : '' ?>><?= icono('columnas') ?>Lista</a>
+  <a class="pestana<?= $vista === 'general' ? ' activa' : '' ?>" href="<?= e($enlaceVista('general')) ?>"<?= $vista === 'general' ? ' aria-current="page"' : '' ?>><?= icono('capas') ?>Vista general</a>
+</nav>
+
+<?php if ($vista === 'general'): require __DIR__ . '/_general.php'; else: ?>
 <section class="tabla-caja" data-tabla>
   <?php
   $pestanas = [];
@@ -54,3 +61,4 @@
   <?= pie_tabla() ?>
   <?php endif; ?>
 </section>
+<?php endif; ?>
