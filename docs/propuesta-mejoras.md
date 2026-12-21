@@ -1,6 +1,6 @@
 # Plan de mejoras del planner
 
-Última revisión: 21/12/2026. Recoge todo lo hablado a partir de las capturas de Holded y ClickUp. **Todavía no hay nada programado.**
+Última revisión: 21/12/2026. Orden de fases decidido por Inmaculada. Recoge todo lo hablado a partir de las capturas de Holded y ClickUp. **Todavía no hay nada programado.**
 
 ## La idea
 
@@ -21,31 +21,7 @@ Se copian los **patrones** de Holded y ClickUp (tablas, paneles, pestañas), no 
 
 ---
 
-## Fase 1 · Pausas por espera del cliente
-
-**Por qué primero:** arregla un fallo actual (los proyectos en *Revisión de cliente* siguen ocupando días en el reparto) y es la base del tiempo.
-
-**Qué cambia:**
-- **Pausar un servicio del proyecto** (Web, Foto, Diseño…): se paran todas sus tareas y los demás servicios siguen.
-- **Pausar el proyecto entero**.
-- Cada pausa lleva un **motivo** (revisión, aprobación, material, presupuesto…) y su fecha de inicio.
-- **Revisión de cliente** saca el proyecto del reparto y para su semáforo.
-- **Fecha de entrega fija** (casilla nueva en el proyecto):
-  - Con la fecha fija, el semáforo sigue contando aunque el proyecto esté en pausa.
-  - La app nunca mueve una fecha fija.
-- **Esperando pago** no cambia el reparto.
-- **Hoy** gana el apartado **«En pausa»**: qué está parado, por qué y desde hace cuántos días.
-- **Al quitar la pausa** vuelve al reparto según su urgencia. Lo más urgente y lo que tiene fecha fija va primero; lo que vuelve pasa detrás si no cabe. Un aviso dice cuántas horas vuelven al plan.
-
-**Cómo:**
-- La pausa se guarda en el servicio del proyecto y en el propio proyecto.
-- El reparto (`app/planificador.php`) deja fuera lo pausado.
-- El semáforo tiene en cuenta la fecha fija.
-- El cronómetro se para si la tarea en curso queda en pausa.
-
----
-
-## Fase 2 · Aspecto general: menú, tablas y panel lateral
+## Fase 1 · Aspecto general: menú, tablas y panel lateral
 
 - **Menú agrupado**:
   - Hoy
@@ -62,7 +38,7 @@ Se copian los **patrones** de Holded y ClickUp (tablas, paneles, pestañas), no 
 
 ---
 
-## Fase 3 · Contactos (hoy «Clientes»)
+## Fase 2 · Contactos (hoy «Clientes»)
 
 - **Tipo**: Cliente o Proveedor, con etiqueta de color. **Empresa o Persona**, para las pestañas *Todos / Empresas / Personas*.
 - **Datos del propio contacto**: email, teléfono y móvil (las personas de contacto siguen como ahora).
@@ -94,7 +70,7 @@ Se copian los **patrones** de Holded y ClickUp (tablas, paneles, pestañas), no 
 
 ---
 
-## Fase 4 · Servicios como catálogo y presupuestos como Holded
+## Fase 3 · Servicios como catálogo y presupuestos como Holded
 
 ### Servicios: una sola lista para vender y para planificar
 - Las plantillas actuales (servicio con sus tareas y horas, agrupado por tipo de proyecto) siguen igual.
@@ -132,7 +108,7 @@ Se copian los **patrones** de Holded y ClickUp (tablas, paneles, pestañas), no 
 
 ---
 
-## Fase 5 · Proyectos
+## Fase 4 · Proyectos
 
 - **Crear proyecto** con la ventana «Empieza eligiendo…»:
   - Tus tipos de proyecto en iconos grandes de color, más **Proyecto en blanco**.
@@ -155,7 +131,7 @@ Se copian los **patrones** de Holded y ClickUp (tablas, paneles, pestañas), no 
 
 ---
 
-## Fase 6 · Tareas como ClickUp
+## Fase 5 · Tareas como ClickUp
 
 - **Ficha en rejilla**:
   - Estado, fechas inicio → límite, prioridad y etiquetas.
@@ -171,7 +147,7 @@ Se copian los **patrones** de Holded y ClickUp (tablas, paneles, pestañas), no 
 
 ---
 
-## Fase 7 · Configuración del proyecto
+## Fase 6 · Configuración del proyecto
 
 - **Estados de tarea por bloques** (Por hacer / En progreso / Finalizado), con estados propios y su color dentro de cada bloque.
   - El reparto y el cronómetro siguen funcionando por bloque.
@@ -181,6 +157,30 @@ Se copian los **patrones** de Holded y ClickUp (tablas, paneles, pestañas), no 
   - **Rentabilidad**: ingreso menos coste.
   - Presupuesto de horas frente a horas reales.
 - Los **tipos de tarea** se quedan globales, como ahora (Trabajo, Llamada, Fecha fija, Administrativa…).
+
+---
+
+## Fase 7 · Pausas por espera del cliente
+
+**Aviso:** hasta esta fase sigue el fallo actual: los proyectos en *Revisión de cliente* ocupan días en el reparto.
+
+**Qué cambia:**
+- **Pausar un servicio del proyecto** (Web, Foto, Diseño…): se paran todas sus tareas y los demás servicios siguen.
+- **Pausar el proyecto entero**.
+- Cada pausa lleva un **motivo** (revisión, aprobación, material, presupuesto…) y su fecha de inicio.
+- **Revisión de cliente** saca el proyecto del reparto y para su semáforo.
+- **Fecha de entrega fija** (casilla nueva en el proyecto):
+  - Con la fecha fija, el semáforo sigue contando aunque el proyecto esté en pausa.
+  - La app nunca mueve una fecha fija.
+- **Esperando pago** no cambia el reparto.
+- **Hoy** gana el apartado **«En pausa»**: qué está parado, por qué y desde hace cuántos días.
+- **Al quitar la pausa** vuelve al reparto según su urgencia. Lo más urgente y lo que tiene fecha fija va primero; lo que vuelve pasa detrás si no cabe. Un aviso dice cuántas horas vuelven al plan.
+
+**Cómo:**
+- La pausa se guarda en el servicio del proyecto y en el propio proyecto.
+- El reparto (`app/planificador.php`) deja fuera lo pausado.
+- El semáforo tiene en cuenta la fecha fija.
+- El cronómetro se para si la tarea en curso queda en pausa.
 
 ---
 
