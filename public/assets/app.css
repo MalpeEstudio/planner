@@ -1583,3 +1583,87 @@ details.bloque > summary::-webkit-details-marker { display: none; }
 .biblioteca__servicio h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
 .pestanas--vista, .pestanas--filtro { margin-top: 0; }
 @media (max-width: 760px) { .biblioteca__cancelar { display: none; } }
+
+/* ---------- Fase 5: tareas como ClickUp ---------- */
+.ficha-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0; padding: 0; overflow: hidden; }
+.ficha-rejilla__celda { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border-right: 1px solid var(--borde); border-bottom: 1px solid var(--borde); margin: 0 -1px -1px 0; min-width: 0; }
+.ficha-rejilla__etiqueta { font-size: 12px; font-weight: 600; color: var(--tinta-suave); text-transform: uppercase; letter-spacing: .03em; }
+.ficha-rejilla__cifra { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ficha-rejilla__cifra--viva { color: var(--acento); }
+.tarea-madre { display: inline-flex; align-items: center; gap: 4px; color: var(--tinta-suave); font-size: 13px; margin: 0; }
+.cuenta-hijas { display: inline-flex; align-items: center; gap: 3px; }
+.tarea-fila--hija { margin-left: 36px; padding-left: 12px; border-left: 2px solid var(--borde); }
+.tarea-fila--hija.tarea-fila--en_curso { margin-left: 36px; }
+.checklist-bloque { border-top: 1px solid var(--borde); padding-top: 12px; margin-top: 12px; }
+.checklist-bloque:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.checklist-bloque__cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.checklist-bloque__cabeza h3 { margin: 0; font-size: 16px; }
+.checklist-bloque__titulo { flex: 1 1 auto; }
+.checklist-bloque__cabeza .progreso { flex: 0 1 220px; }
+.checklist-bloque__nuevo { margin-top: 4px; }
+.comentario-nuevo { margin-bottom: 12px; }
+.comentarios { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.comentario { display: flex; gap: 10px; align-items: flex-start; }
+.comentario__avatar { flex: 0 0 32px; height: 32px; border-radius: 50%; background: var(--acento-claro); color: var(--acento-oscuro); display: flex; align-items: center; justify-content: center; }
+.comentario__avatar .icono { width: 16px; height: 16px; }
+.comentario__cuerpo { flex: 1 1 0; min-width: 0; background: var(--fondo, #F7F6F2); border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 6px 12px; }
+.comentario__meta { margin: 0; font-size: 12px; color: var(--tinta-suave); }
+.comentario__texto { flex: 1 1 100%; white-space: normal; }
+@media (max-width: 700px) {
+  .ficha-rejilla { grid-template-columns: repeat(2, 1fr); }
+  .ficha-rejilla__celda { padding: 10px 12px; }
+  .ficha-rejilla__cifra { font-size: 18px; }
+  .tarea-fila--hija, .tarea-fila--hija.tarea-fila--en_curso { margin-left: 16px; padding-left: 8px; }
+}
+
+/* ---------- Fase 6: configuración del proyecto ---------- */
+.estado--propio { color: #FFFFFF; }
+.estado--propio.tono--7 { color: #FFFFFF; }
+.selector-estado { display: flex; gap: 6px; align-items: center; margin: 0; }
+.selector-estado select { min-height: 36px; padding: 4px 8px; border-radius: var(--radio-s); border: 1px solid var(--borde); background: var(--superficie); font: inherit; max-width: 100%; }
+.kanban-tarjeta .selector-estado select { font-size: 13px; min-height: 32px; width: 100%; }
+.kanban__bloque { margin: -6px 0 6px; font-size: 12px; color: var(--tinta-suave); }
+.kanban__nombre { display: inline-flex; align-items: center; gap: 6px; }
+.estados-bloques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.estados-bloque { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.estados-bloque h3 { margin: 0; font-size: 15px; }
+.estados-bloque .lista__fila { padding: 4px 0; }
+.estados-bloque__nuevo { display: grid; grid-template-columns: 1fr 110px; gap: 8px; align-items: end; }
+.estados-bloque__nuevo .acciones { grid-column: 1 / -1; }
+.facturacion { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 12px; }
+.facturacion > div { border: 1px solid var(--borde); border-radius: var(--radio-s); padding: 12px 14px; }
+.facturacion dt { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--tinta-suave); }
+.facturacion dd { margin: 0; }
+.facturacion dd:nth-of-type(1) { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.facturacion__total { background: var(--acento-claro); border-color: var(--acento) !important; }
+.facturacion__total--negativo { background: #FBEAEA; border-color: var(--rojo) !important; }
+.resumen__dato--positivo .resumen__cifra { color: var(--acento-oscuro); }
+.resumen__dato--negativo .resumen__cifra { color: var(--rojo); }
+.resumen--facturacion { margin-bottom: 12px; }
+@media (max-width: 900px) {
+  .estados-bloques { grid-template-columns: 1fr; }
+  .facturacion { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ===== Fase 7 · Pausas ===== */
+.pausa-insignia {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .15rem .55rem; border-radius: 999px;
+  background: #FFF4D1; color: #6B4E00; border: 1px solid #F2D27A;
+  font-size: .8rem; font-weight: 600; line-height: 1.3; white-space: nowrap; vertical-align: middle;
+  width: max-content; max-width: 100%; align-self: flex-start;
+}
+.pausa-insignia--mini { padding: .05rem .45rem; font-size: .72rem; }
+.pausa-insignia .icono { width: 14px; height: 14px; }
+.aviso-pausa { border-left: 4px solid var(--amarillo); background: #FFFBEF; }
+.aviso-pausa p { margin: .3rem 0 0; }
+.tarjeta--pausas { border-left: 4px solid var(--amarillo); }
+.tarjeta--pausas h2 .icono, #pausas h2 .icono { color: #B38700; }
+.pausa-fila { gap: .75rem; align-items: center; }
+.pausa-fila .lista__meta { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+#pausas .formulario--linea { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; margin-top: .75rem; }
+#pausas .formulario--linea .campo { flex: 1 1 12rem; margin: 0; }
+@media (max-width: 720px) {
+  .pausa-fila { flex-wrap: wrap; }
+  .pausa-fila .boton { width: 100%; }
+}

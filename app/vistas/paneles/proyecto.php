@@ -4,7 +4,7 @@
   <div>
     <h2 class="panel__titulo"><a href="<?= e(url('/proyectos/' . $p['id'])) ?>"><?= e($p['nombre']) ?></a></h2>
     <p class="panel__sub">
-      <span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span>
+      <span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span><?= !empty($p['pausa_motivo']) ? ' ' . pausa_html(pausa_proyecto($p), true) : '' ?>
       <?= semaforo_html(semaforo_proyecto($p), '', false) ?>
       <?= e($p['tipo_nombre']) ?><?= $p['cliente_nombre'] ? ' · <a href="' . e(url('/clientes/' . $p['cliente_id'])) . '">' . e($p['cliente_nombre']) . '</a>' : '' ?>
     </p>

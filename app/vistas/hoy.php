@@ -169,6 +169,28 @@ $claseFila = function (array $i): string {
       </ol>
     </section>
 
+    <?php if (!empty($pausas)): ?>
+    <section class="tarjeta tarjeta--pausas" id="en-pausa">
+      <h2><?= icono('pausa_circulo') ?> En pausa <span class="contador"><?= count($pausas) ?></span></h2>
+      <p class="ayuda">Esperando al cliente: fuera del reparto. Al reanudar vuelven al plan según su urgencia.</p>
+      <ul class="lista">
+        <?php foreach ($pausas as $pa): $pr = $pa['proyecto']; ?>
+          <li class="lista__fila pausa-fila">
+            <a class="lista__crece" href="<?= e(url('/proyectos/' . $pr['id'] . '#pausas')) ?>">
+              <span class="lista__titulo"><?= e($pa['tipo'] === 'servicio' ? $pa['servicio']['nombre'] . ' · ' . $pr['nombre'] : $pr['nombre']) ?></span>
+              <span class="lista__meta"><?= e($pr['cliente_nombre'] ? $pr['cliente_nombre'] . ' · ' : '') ?><?= pausa_html($pa['pausa']) ?> · <?= e(formato_horas($pa['minutos'])) ?> paradas<?= $pa['pausa']['nota'] ? ' · ' . e($pa['pausa']['nota']) : '' ?></span>
+            </a>
+            <?php if ($pa['pausa']['por_estado']): ?>
+              <a class="boton boton--borde boton--mini" href="<?= e(url('/proyectos/' . $pr['id'])) ?>">Cambiar estado</a>
+            <?php else: ?>
+              <?= boton_accion(($pa['tipo'] === 'proyecto' ? '/proyectos/' . $pr['id'] : '/proyecto-servicios/' . $pa['servicio']['id']) . '/reanudar', 'Reanudar', 'play', '', 'boton boton--borde boton--mini', ['volver' => $volver]) ?>
+            <?php endif; ?>
+          </li>
+        <?php endforeach; ?>
+      </ul>
+    </section>
+    <?php endif; ?>
+
     <?php if ($noCaben): ?>
     <section class="tarjeta tarjeta--atrasadas" id="no-cabe">
       <h2>No cabe hoy <span class="contador"><?= count($noCaben) ?></span></h2>

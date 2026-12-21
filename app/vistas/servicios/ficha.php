@@ -61,7 +61,7 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
     <h1><?= e($s['nombre']) ?></h1>
     <p class="subtitulo">
       <?= e($s['tipo_nombre']) ?> · <strong><?= e(formato_horas($total)) ?></strong> <?= e(descripcion_valores($parametros, $valores)) ?>
-      · <?= count($tareas) ?> tareas<?= $docs ? ' · ' . $docs . ' subtareas ✱' : '' ?>
+      · <?= count($tareas) ?> tareas<?= $docs ? ' · ' . $docs . ' en checklist ✱' : '' ?>
       <?php if ($s['codigo'] !== ''): ?> · <code>@<?= e($s['codigo']) ?></code><?php endif; ?>
       <?php if ($s['precio'] !== null): ?> · <?= e(euros((float) $s['precio'])) ?><?= $s['unidad'] !== '' ? ' / ' . e($s['unidad']) : '' ?><?php endif; ?>
       <?php if (!$tareas): ?><span class="estado estado--contacto-proveedor">Solo venta</span><?php endif; ?>
@@ -103,7 +103,7 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
 
 <section class="tarjeta" id="tareas">
   <h2>Tareas</h2>
-  <p class="ayuda">Pulsa una tarea para cambiar sus horas y sus subtareas. Las marcadas con ✱ generan un documento, contrato, factura o cobro.</p>
+  <p class="ayuda">Pulsa una tarea para cambiar sus horas y su checklist. Las marcadas con ✱ generan un documento, contrato, factura o cobro.</p>
   <?php if (!$tareas): ?><p class="vacio">Este servicio aún no tiene tareas.</p><?php endif; ?>
   <ol class="tareas">
     <?php foreach ($tareas as $i => $t):
@@ -116,7 +116,7 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
             <span class="tipo-icono" title="<?= e($t['tipo_nombre']) ?>"><?= icono($t['tipo_icono']) ?></span>
             <span class="tarea__cuerpo">
               <span class="lista__titulo"><?= e($t['nombre']) ?></span>
-              <span class="lista__meta"><?= e(explicar_horas_plantilla($t)) ?> · <?= count($t['subtareas']) ?> subtareas<?= $nDocs ? " · $nDocs ✱" : '' ?><?= $t['notas'] ? ' · ' . e($t['notas']) : '' ?></span>
+              <span class="lista__meta"><?= e(explicar_horas_plantilla($t)) ?> · <?= count($t['subtareas']) ?> en checklist<?= $nDocs ? " · $nDocs ✱" : '' ?><?= $t['notas'] ? ' · ' . e($t['notas']) : '' ?></span>
             </span>
             <span class="tarea__horas"><?= e(formato_horas($min)) ?></span>
           </summary>
@@ -136,7 +136,7 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
                     <button class="boton-icono" type="submit" aria-label="Guardar subtarea" title="Guardar"><?= icono('tarea') ?></button>
                   </form>
                   <?= botones_mover('/plantilla-subtareas/' . $sub['id'] . '/mover', $sub['texto'], $j === 0, $j === count($t['subtareas']) - 1) ?>
-                  <?= boton_accion('/plantilla-subtareas/' . $sub['id'] . '/borrar', 'Borrar subtarea', 'papelera', '¿Borrar «' . $sub['texto'] . '»?', 'boton-icono boton-icono--peligro') ?>
+                  <?= boton_accion('/plantilla-subtareas/' . $sub['id'] . '/borrar', 'Borrar elemento', 'papelera', '¿Borrar «' . $sub['texto'] . '»?', 'boton-icono boton-icono--peligro') ?>
                 </li>
               <?php endforeach; ?>
             </ul>
@@ -152,7 +152,7 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
             <?= $formTarea($t, '/plantilla-tareas/' . $t['id'], 't' . $t['id']) ?>
             <div class="acciones">
               <?= boton_accion('/plantilla-tareas/' . $t['id'] . '/duplicar', 'Duplicar tarea', 'copiar') ?>
-              <?= boton_accion('/plantilla-tareas/' . $t['id'] . '/borrar', 'Borrar tarea', 'papelera', '¿Borrar la tarea «' . $t['nombre'] . '» y sus subtareas?', 'boton boton--peligro') ?>
+              <?= boton_accion('/plantilla-tareas/' . $t['id'] . '/borrar', 'Borrar tarea', 'papelera', '¿Borrar la tarea «' . $t['nombre'] . '» y su checklist?', 'boton boton--peligro') ?>
             </div>
           </div>
         </details>
@@ -204,6 +204,6 @@ $formTarea = function (?array $t, string $accion, string $prefijo) use ($opcione
 
 <section class="tarjeta tarjeta--peligro">
   <h2>Borrar el servicio</h2>
-  <p class="ayuda">Se borran su plantilla de tareas y sus subtareas. Si solo quieres que deje de aparecer, desactívalo.</p>
+  <p class="ayuda">Se borran su plantilla de tareas y sus checklists. Si solo quieres que deje de aparecer, desactívalo.</p>
   <?= boton_accion('/servicios/' . $s['id'] . '/borrar', 'Borrar servicio', 'papelera', '¿Borrar «' . $s['nombre'] . '» con todas sus tareas? No se puede deshacer.', 'boton boton--peligro') ?>
 </section>

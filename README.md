@@ -126,8 +126,51 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - Un proyecto **sin cliente** ya puede tener notas y archivos (antes no). Se guardan con el proyecto; si se borra el proyecto, se borran con él. Los de un proyecto con cliente se siguen viendo también en la ficha del cliente y, si se borra el proyecto, se quedan en el cliente.
 - Las tareas de la biblioteca se copian **una vez, como tarea normal**: no se reparten «una por página» como en el paso 2 de un servicio; si hace falta, cambias las horas antes de añadir. Sin horas, una tarea nueva cuenta 1 h.
 - En «Por estado», «Añadir tarea» solo está en «Por hacer» (una tarea nueva empieza siempre por hacer) y se elige su servicio.
-- Las **pausas activas** del Resumen están anunciadas pero vacías: las pausas son la fase 7. **Miembros, estados y tipos de tarea propios del proyecto, e ingresos y costes**, la fase 6.
-- Checklists, subtareas reales y comentarios al estilo ClickUp dentro de cada tarea son la fase 5: aquí no se han tocado.
+
+### Fase 5 · Tareas como ClickUp (0.12.0)
+
+- **Ficha de la tarea** con una rejilla de datos arriba, como la cabecera de una tarea en ClickUp: estado (con el desplegable de los estados del proyecto, si tiene), fechas (inicio → día de trabajo o entrega), prioridad, tipo y servicio, duración estimada, cronómetro, tiempo restante, cuándo está en el plan y semáforo.
+- **Subtareas reales**: cada tarea puede tener subtareas, que son tareas de verdad (con sus horas, su cronómetro, su estado y su sitio en el plan). Se ven debajo de su madre en la lista del proyecto, con «↳ madre» en el Kanban y en las demás listas, y con barra de progreso en la ficha.
+- **Varios checklists por tarea**, cada uno con su título (por ejemplo «Entregables» o «Antes de entregar»), su barra de progreso, elementos que se marcan, editan, ordenan y borran, y «Nuevo checklist». Los puntos de checklist que ya había se han agrupado en un checklist por tarea («Checklist», o «Llamadas» en la tarea de llamadas).
+- **Comentarios** en cada tarea y en el proyecto (pestaña nueva **Comentarios**, entre Archivos y Notas). En la pestaña del proyecto salen también los de sus tareas, con el nombre de la tarea.
+- **Fecha de inicio de la tarea** («No empezar antes del»): el reparto no la coloca antes de ese día (ni antes del inicio del proyecto). Las notas de la tarea pasan a llamarse **Descripción**.
+
+**Decisiones de la fase 5 (revísalas):**
+- Las horas de una tarea con subtareas son **la suma de sus subtareas**: al crear la primera subtarea, las horas propias de la madre pasan a 0 (la app avisa de cuántas tenía). En el plan se reparten las subtareas, no la madre.
+- **Un solo nivel**: una subtarea no puede tener subtareas. Una subtarea va siempre en el servicio de su madre; si cambias el servicio de la madre, cambian las de sus subtareas.
+- Lo que antes se llamaba «subtareas» (los puntos que se marcan) ahora son **elementos de checklist**. Por dentro las direcciones siguen siendo `/subtareas/…`.
+- La «fecha» de una tarea sigue siendo el día en que se hace; el límite es la entrega del proyecto.
+- Al borrar una tarea madre se borran sus subtareas, sus checklists y sus comentarios.
+
+### Fase 6 · Configuración del proyecto (0.13.0)
+
+- **Estados propios de cada proyecto** (Configuración → Estados de las tareas): dentro de los tres bloques de siempre (Por hacer, En curso, Hecha) puedes crear los estados que quieras con su nombre y su color, ordenarlos, editarlos y borrarlos. El Tablero del proyecto pasa a tener una columna por estado, y en las tarjetas y en la ficha de la tarea sale un desplegable para cambiarlo. «Lista por estado» usa los mismos estados.
+- **Facturación y costes** del proyecto (Configuración, y una fila en el Resumen): ingreso (lo vendido: importes de los servicios, sin IVA), coste (horas reales × coste por hora), gastos apuntados y **rentabilidad** con su margen, y una tabla por servicio. El **coste por hora** se pone en Ajustes («Facturación de los proyectos») y se puede cambiar en cada proyecto. Los **gastos** (imprenta, alquiler…) se apuntan con concepto, importe, fecha y, si quieres, el servicio al que van.
+- Tarjeta **Tipos de tarea y miembros**: los tipos de tarea siguen siendo los mismos para todos los proyectos (se cambian en Tipos de tarea).
+
+**Decisiones de la fase 6 (revísalas):**
+- El bloque es lo que entiende el reparto: «En curso» arranca el cronómetro y «Hecha» cierra la tarea. Cambiar entre dos estados del mismo bloque no toca el cronómetro.
+- El primer estado propio que creas en un bloque recoge las tareas que ya estaban en ese bloque. Un bloque sin estados propios usa el de serie.
+- El **coste por hora de serie es 0 €**: hasta que lo pongas en Ajustes, el coste sale a 0 y la rentabilidad es ingreso menos gastos (la app lo avisa en el Resumen).
+- **Miembros del proyecto** y la carga de trabajo de cada persona quedan para la **fase 9 (Personal)**.
+- Al parar una tarea (o al poner el proyecto en pausa o finalizar la jornada) vuelve a «Por hacer» y a su primer estado propio de ese bloque.
+
+### Fase 7 · Pausas (0.14.0)
+
+- **Pausar un servicio o el proyecto entero** (Resumen → Pausas), con motivo (revisión del cliente, aprobación, material del cliente, presupuesto u otro) y una nota. Al pausar, lo pausado **sale del reparto** y las demás tareas ocupan su hueco; si había una tarea en curso de lo pausado, se para su cronómetro.
+- **Reanudar**: lo que vuelve se coloca en el plan **según su urgencia**. Si con eso el proyecto ya no llega a su entrega, la app **mueve la fecha de entrega** al día en que el plan lo termina y lo dice en el aviso. Una **entrega fija** no se mueve nunca: la app avisa de que no llega.
+- **Entrega fija**: interruptor nuevo en los datos del proyecto.
+- **Revisión de cliente** cuenta como pausa del proyecto entero: sale del reparto y el semáforo se para, **salvo con entrega fija**, en la que el semáforo sigue contando.
+- **Hoy** tiene una sección **En pausa** con cada proyecto o servicio parado: cliente, motivo, desde cuándo, horas paradas, nota y botón **Reanudar** (o «Cambiar estado» si está en Revisión de cliente).
+- La insignia **En pausa** sale en las listas de proyectos, en el Kanban, en las tarjetas y filas de tareas y en la ficha de la tarea (con un aviso que lleva a las pausas del proyecto). Las tareas pausadas no se pueden empezar.
+- **Historial**: las pausas terminadas quedan en «Pausas anteriores», con sus fechas y días.
+
+**Decisiones de la fase 7 (revísalas):**
+- No se pausa una tarea suelta: el botón «Pausar» de una tarea en curso solo para el cronómetro (como hasta ahora).
+- «Esperando pago» no cambia el reparto (como acordamos).
+- Para quitar la pausa de «Revisión de cliente» hay que cambiar el estado del proyecto; al salir de ese estado se recoloca igual que al reanudar y queda en el historial.
+- «Reprogramar por urgencia» lo hace el reparto de siempre (prioridad y fechas); la app no adelanta lo reanudado por delante de algo más urgente.
+- La fecha nueva de entrega es el último día en que el plan coloca trabajo de ese proyecto. Solo se mueve hacia más tarde, nunca hacia antes.
 
 ## Requisitos del hosting
 

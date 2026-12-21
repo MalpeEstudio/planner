@@ -42,6 +42,13 @@ $marcado = fn (string $k) => (valor_anterior('_enviado') ? isset($_SESSION['form
   </section>
 
   <section class="tarjeta">
+    <h2>Facturación de los proyectos</h2>
+    <div class="rejilla">
+      <?= campo('coste_hora', 'Coste por hora (€)', str_replace('.', ',', ajuste('coste_hora')), $errores, 'text', 'inputmode="decimal"', 'Lo que te cuesta una hora de trabajo (no el precio de venta, que está en Perfil). Coste del proyecto = horas reales × coste por hora. Cada proyecto puede tener el suyo.') ?>
+    </div>
+  </section>
+
+  <section class="tarjeta">
     <h2>Semáforo</h2>
     <p class="ayuda">Razón = trabajo que queda ÷ tiempo libre hasta la entrega. Verde mientras la razón no pase del límite del verde; amarillo hasta el límite del amarillo; rojo por encima.</p>
     <div class="semaforo-ejemplo" aria-hidden="true">

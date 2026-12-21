@@ -5,22 +5,30 @@ $opcionesServicio = ['' => 'Otras tareas'] + array_column($servicios, 'nombre', 
 $tiposRecurrencia = $tiposTarea;
 $enlaceProyecto = fn (string $resto = '') => url('/proyectos/' . $p['id'] . $resto);
 
+// Subtareas: van debajo de su madre en la lista por servicio.
+$hijasDe = [];
+foreach ($tareas as $t) {
+    if ($t['padre_id']) {
+        $hijasDe[(int) $t['padre_id']][] = $t;
+    }
+}
+$tareasTop = array_values(array_filter($tareas, fn ($t) => !$t['padre_id']));
 // Bloques de la pestaña Lista: por servicio (cada uno con su color) o por estado.
 $bloques = [];
+$hayEstadosPropios = (bool) array_filter($estados);
 if ($agrupar === 'estado') {
-    $tonos = ['por_hacer' => 7, 'en_curso' => 1, 'hecha' => 0];
-    foreach (ESTADOS_TAREA as $k => $nombre) {
-        $bloques[$k] = ['nombre' => $nombre, 'tono' => $tonos[$k], 'servicio' => null, 'tareas' => [], 'anadir' => $k === 'por_hacer'];
+    foreach ($columnas as $i => $c) {
+        $bloques[$c['clave']] = ['nombre' => $c['nombre'], 'tono' => $c['color'], 'servicio' => null, 'tareas' => [], 'anadir' => $i === 0];
     }
     foreach ($tareas as $t) {
-        $bloques[$t['estado']]['tareas'][] = $t;
+        $bloques[$t['columna']]['tareas'][] = $t;
     }
 } else {
     foreach (array_values($servicios) as $i => $s) {
         $bloques['s' . $s['id']] = ['nombre' => $s['nombre'], 'tono' => $i % 8, 'servicio' => (int) $s['id'], 'tareas' => [], 'anadir' => true];
     }
     $bloques['s0'] = ['nombre' => $servicios ? 'Otras tareas' : 'Tareas', 'tono' => 7, 'servicio' => 0, 'tareas' => [], 'anadir' => true];
-    foreach ($tareas as $t) {
+    foreach ($tareasTop as $t) {
         $clave = isset($bloques['s' . (int) $t['proyecto_servicio_id']]) ? 's' . (int) $t['proyecto_servicio_id'] : 's0';
         $bloques[$clave]['tareas'][] = $t;
     }
@@ -29,7 +37,20 @@ if ($agrupar === 'estado') {
     }
 }
 $pestanas = ['lista' => 'Lista', 'tablero' => 'Tablero', 'resumen' => 'Resumen', 'archivos' => 'Archivos' . ($nDocumentos ? " ($nDocumentos)" : ''),
+    'comentarios' => 'Comentarios' . ($comentarios ? ' (' . count($comentarios) . ')' : ''),
     'notas' => 'Notas' . ($notas ? ' (' . count($notas) . ')' : ''), 'configuracion' => 'Configuración'];
+// Pinta una tarea y, debajo, sus subtareas.
+$filaConHijas = function (array $t, string $volver, ?array $mover) use ($hijasDe) {
+    $conProyecto = false;
+    $hija = false;
+    require __DIR__ . '/../partes/tarea_fila.php';
+    foreach ($hijasDe[(int) $t['id']] ?? [] as $h) {
+        $t = $h;
+        $hija = true;
+        $mover = null;
+        require __DIR__ . '/../partes/tarea_fila.php';
+    }
+};
 $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
 ?>
 <p class="miga"><a href="<?= e(url($p['cliente_id'] ? '/clientes/' . $p['cliente_id'] . '#proyectos' : '/proyectos')) ?>"><?= icono('izquierda') ?><?= e($p['cliente_nombre'] ?: 'Proyectos') ?></a></p>
@@ -42,12 +63,13 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
       <p class="subtitulo">
         <?= semaforo_html(semaforo_proyecto($p)) ?>
         <span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span>
+        <?php if ($pausa): ?><a href="#pausas"><?= pausa_html($pausa) ?></a><?php endif; ?>
         <?php if ($p['cliente_id']): ?><a href="<?= e(url('/clientes/' . $p['cliente_id'])) ?>"><?= e($p['cliente_nombre']) ?></a> · <?php endif; ?>
         <?= e($p['tipo_nombre']) ?>
         <?php if (!$propio): ?>
           · <?= $p['fecha_inicio'] ? 'inicio ' . e(fecha($p['fecha_inicio'])) : 'sin inicio' ?> ·
           <?php $tarde = $p['fecha_entrega'] && $p['fecha_entrega'] < $hoyIso && $p['estado'] !== 'terminado'; ?>
-          <span class="<?= $tarde ? 'atrasada' : '' ?>"><?= $p['fecha_entrega'] ? 'entrega ' . e(fecha($p['fecha_entrega'])) : 'sin entrega' ?></span>
+          <span class="<?= $tarde ? 'atrasada' : '' ?>"><?= $p['fecha_entrega'] ? 'entrega ' . e(fecha($p['fecha_entrega'])) . ((int) $p['entrega_fija'] ? ' (fija)' : '') : 'sin entrega' ?></span>
         <?php endif; ?>
       </p>
     </div>
@@ -101,7 +123,7 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
   <?php $primerAnadir = true; foreach ($bloques as $clave => $b):
     $pendientes = array_values(array_filter($b['tareas'], fn ($t) => $t['estado'] !== 'hecha'));
     $hechasB = array_values(array_filter($b['tareas'], fn ($t) => $t['estado'] === 'hecha'));
-    $minutosB = array_sum(array_map(fn ($t) => (int) $t['minutos_estimados'], $b['tareas']));
+    $minutosB = array_sum(array_map(fn ($t) => minutos_tarea_total($t), $b['tareas']));
     if (!empty($b['vacio_plegado'])): ?>
       <details class="bloque bloque--plegado tono-borde--<?= $b['tono'] ?>">
         <summary class="bloque__cabeza"><span class="bloque__marca tono--<?= $b['tono'] ?>"></span><span class="bloque__nombre"><?= e($b['nombre']) ?></span><span class="lista__meta">sin tareas · añadir una suelta</span></summary>
@@ -122,17 +144,17 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
           <?php if (!$b['tareas']): ?><p class="vacio">Nada aquí.</p><?php endif; ?>
         <?php else: ?>
           <ul class="tareas-lista">
-            <?php foreach ($pendientes as $i => $t): $volver = $volverBase . '#tarea-' . $t['id']; $mover = [$i === 0, $i === count($pendientes) - 1]; ?>
-              <?php require __DIR__ . '/../partes/tarea_fila.php'; ?>
-            <?php endforeach; $mover = null; ?>
+            <?php foreach ($pendientes as $i => $t): ?>
+              <?php $filaConHijas($t, $volverBase . '#tarea-' . $t['id'], [$i === 0, $i === count($pendientes) - 1]); ?>
+            <?php endforeach; ?>
           </ul>
           <?php if (!$pendientes && $b['tareas']): ?><p class="vacio">Todo hecho.</p><?php endif; ?>
           <?php if ($hechasB): ?>
             <details class="finalizadas">
               <summary><?= count($hechasB) ?> hecha<?= count($hechasB) === 1 ? '' : 's' ?></summary>
               <ul class="tareas-lista">
-                <?php foreach ($hechasB as $t): $volver = $volverBase . '#tarea-' . $t['id']; ?>
-                  <?php require __DIR__ . '/../partes/tarea_fila.php'; ?>
+                <?php foreach ($hechasB as $t): ?>
+                  <?php $filaConHijas($t, $volverBase . '#tarea-' . $t['id'], null); ?>
                 <?php endforeach; ?>
               </ul>
             </details>
@@ -203,17 +225,18 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
 
 <?php /* ================= Tablero ================= */ ?>
 <div class="ficha__parte" id="tablero" data-pestana="tablero">
-  <p class="ayuda">Las tarjetas se mueven con sus botones. Las tareas hechas se pueden reabrir.</p>
+  <p class="ayuda">Las tarjetas se mueven con sus botones<?= $hayEstadosPropios ? ' o con el desplegable de estado' : '' ?>. Las tareas hechas se pueden reabrir.<?= $hayEstadosPropios ? '' : ' Puedes crear estados propios en Configuración.' ?></p>
   <div class="desliza" data-desliza>
     <div class="kanban kanban--proyecto">
-      <?php foreach (ESTADOS_TAREA as $k => $nombre): $items = array_values(array_filter($tareas, fn ($t) => $t['estado'] === $k)); ?>
-        <section class="kanban__columna kanban__columna--<?= e($k) ?>" aria-labelledby="pcol-<?= e($k) ?>">
-          <h2 class="kanban__titulo" id="pcol-<?= e($k) ?>"><?= e($nombre) ?> <span class="contador"><?= count($items) ?></span></h2>
+      <?php foreach ($columnas as $col): $k = $col['clave']; $items = array_values(array_filter($tareas, fn ($t) => $t['columna'] === $k)); ?>
+        <section class="kanban__columna kanban__columna--<?= e($col['bloque']) ?> tono-borde--<?= (int) $col['color'] ?>" aria-labelledby="pcol-<?= e($k) ?>">
+          <h2 class="kanban__titulo" id="pcol-<?= e($k) ?>"><span class="kanban__nombre"><span class="bloque__marca tono--<?= (int) $col['color'] ?>"></span><?= e($col['nombre']) ?></span> <span class="contador"><?= count($items) ?></span></h2>
+          <?php if ($col['estado_id']): ?><p class="kanban__bloque"><?= e(BLOQUES_TAREA[$col['bloque']]) ?></p><?php endif; ?>
           <?php if (!$items): ?><p class="kanban__vacio">Nada aquí.</p><?php endif; ?>
           <ul class="kanban__tarjetas">
-            <?php foreach ($items as $t): $volver = $volverBase . '#tablero'; $conProyecto = false; ?>
+            <?php foreach ($items as $t): $volver = $volverBase . '#tablero'; $conProyecto = false; $selectorEstado = $hayEstadosPropios; ?>
               <?php require __DIR__ . '/../partes/tarjeta_tarea.php'; ?>
-            <?php endforeach; ?>
+            <?php endforeach; $selectorEstado = false; ?>
           </ul>
         </section>
       <?php endforeach; ?>
@@ -223,6 +246,16 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
 
 <?php /* ================= Resumen ================= */ ?>
 <div class="ficha__parte" id="resumen" data-pestana="resumen">
+  <?php $f = $facturacion; ?>
+  <?php if (!$propio): ?>
+  <section class="resumen resumen--facturacion" aria-label="Facturación">
+    <div class="resumen__dato"><span class="resumen__cifra"><?= e(euros($f['ingreso'])) ?></span><span>ingreso (vendido, sin IVA)</span></div>
+    <div class="resumen__dato"><span class="resumen__cifra"><?= e(euros($f['coste'])) ?></span><span>coste · <?= e($horasTexto($f['minutos_reales'])) ?> × <?= e(euros($f['coste_hora'])) ?>/h</span></div>
+    <div class="resumen__dato"><span class="resumen__cifra"><?= e(euros($f['gastos'])) ?></span><span>gastos</span></div>
+    <div class="resumen__dato resumen__dato--<?= $f['rentabilidad'] < 0 ? 'negativo' : 'positivo' ?>"><span class="resumen__cifra"><?= e(euros($f['rentabilidad'])) ?></span><span>rentabilidad<?= $f['margen'] !== null ? ' · ' . e(str_replace('.', ',', (string) $f['margen'])) . ' %' : '' ?></span></div>
+  </section>
+  <?php if ((float) $f['coste_hora'] <= 0): ?><p class="ayuda">Sin coste por hora no se calcula el coste del trabajo. Ponlo en <a href="<?= e(url('/ajustes')) ?>">Ajustes</a> o en la <a href="#facturacion">configuración de este proyecto</a>.</p><?php endif; ?>
+  <?php endif; ?>
   <section class="resumen">
     <div class="resumen__dato"><span class="resumen__cifra"><?= $recuento['por_hacer'] ?></span><span>por hacer</span></div>
     <div class="resumen__dato"><span class="resumen__cifra"><?= $recuento['en_curso'] ?></span><span>en curso</span></div>
@@ -257,10 +290,7 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
     </section>
   <?php endforeach; ?>
 
-  <section class="tarjeta">
-    <h2>Pausas activas</h2>
-    <p class="vacio">Las pausas por servicio o del proyecto entero (revisión del cliente, esperando pago…) llegan en la fase 7. De momento, lo único que frena el proyecto es su estado.</p>
-  </section>
+  <?php require __DIR__ . '/_pausas.php'; ?>
 </div>
 
 <?php /* ================= Archivos ================= */ ?>
@@ -318,6 +348,14 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
   <?php if ($p['cliente_id']): ?><p class="ayuda">Los archivos del proyecto también salen en la ficha de <?= e($p['cliente_nombre']) ?>.</p><?php endif; ?>
 </div>
 
+<?php /* ================= Comentarios ================= */ ?>
+<div class="ficha__parte" id="comentarios" data-pestana="comentarios">
+  <section class="tarjeta">
+    <p class="ayuda">Comentarios del proyecto y de todas sus tareas, del más nuevo al más antiguo. Las notas internas siguen en «Notas».</p>
+    <?php $rutaNuevo = '/proyectos/' . $p['id'] . '/comentarios'; $enProyecto = true; require __DIR__ . '/../partes/comentarios.php'; ?>
+  </section>
+</div>
+
 <?php /* ================= Notas ================= */ ?>
 <div class="ficha__parte" id="notas" data-pestana="notas">
   <form method="post" action="<?= e($enlaceProyecto('/notas')) ?>" class="tarjeta formulario">
@@ -369,6 +407,10 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
         <?= campo('fecha_entrega', 'Fecha de entrega', $p['fecha_entrega'], $errores, 'date') ?>
       <?php endif; ?>
     </div>
+    <?php if (!$propio): ?>
+      <label class="interruptor"><input type="checkbox" name="entrega_fija" value="1"<?= (int) $p['entrega_fija'] ? ' checked' : '' ?>><span>Fecha de entrega fija</span></label>
+      <p class="ayuda">Con la entrega fija, el semáforo sigue contando aunque el proyecto esté en pausa o en revisión, y la app nunca mueve la fecha.</p>
+    <?php endif; ?>
     <?= campo('notas', 'Notas internas', $p['notas'], $errores, 'textarea', 'rows="2"') ?>
     <div class="acciones"><button class="boton boton--principal" type="submit">Guardar</button></div>
   </form>
@@ -399,7 +441,7 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
               <label class="interruptor"><input type="checkbox" name="gasto_asociado" value="1"<?= (int) $s['gasto_asociado'] ? ' checked' : '' ?>><span>Gasto asociado</span></label>
               <div class="acciones"><button class="boton boton--principal" type="submit">Guardar</button></div>
             </form>
-            <p class="ayuda">Los gastos (concepto, importe y fecha) llegarán con la configuración del proyecto (fase 6).</p>
+            <p class="ayuda">Los gastos de este servicio se apuntan en <a href="#facturacion">Facturación y costes</a>.</p>
             <div class="acciones"><?= boton_accion('/proyecto-servicios/' . $s['id'] . '/borrar', 'Quitar servicio', 'papelera', '¿Quitar «' . $s['nombre'] . '» del proyecto? Sus tareas se quedan en «Otras tareas».', 'boton boton--peligro') ?></div>
           </details>
         </li>
@@ -418,14 +460,21 @@ $horasTexto = fn (int $m) => $m ? formato_horas($m) : '0 h';
     </form>
   </section>
 
+  <?php require __DIR__ . '/_facturacion.php'; ?>
+  <?php endif; ?>
+
+  <?php require __DIR__ . '/_estados.php'; ?>
+
   <section class="tarjeta">
-    <h2>Más ajustes</h2>
-    <p class="vacio">Miembros, estados y tipos de tarea propios del proyecto, y la facturación con ingresos y costes, llegan en la fase 6.</p>
+    <h2>Tipos de tarea y miembros</h2>
+    <p class="ayuda">Los tipos de tarea son los mismos para todos los proyectos: se cambian en <a href="<?= e(url('/tipos-tarea')) ?>">Tipos de tarea</a>. Los miembros del proyecto, con la carga de trabajo de cada persona, llegarán con la fase 9 (Personal).</p>
   </section>
+
+  <?php if (!$propio): ?>
 
   <section class="tarjeta tarjeta--peligro">
     <h2>Borrar el proyecto</h2>
-    <p class="ayuda">Se borran sus tareas y subtareas. <?= $p['cliente_id'] ? 'Las notas y archivos se quedan en el cliente, sin proyecto.' : 'Como no tiene cliente, sus notas y archivos se borran también.' ?></p>
+    <p class="ayuda">Se borran sus tareas, subtareas, checklists y comentarios. <?= $p['cliente_id'] ? 'Las notas y archivos se quedan en el cliente, sin proyecto.' : 'Como no tiene cliente, sus notas y archivos se borran también.' ?></p>
     <?= boton_accion('/proyectos/' . $p['id'] . '/borrar', 'Borrar proyecto', 'papelera', '¿Borrar «' . $p['nombre'] . '» y todas sus tareas? No se puede deshacer.', 'boton boton--peligro') ?>
   </section>
   <?php endif; ?>

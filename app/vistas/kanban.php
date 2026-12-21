@@ -45,15 +45,18 @@ $total = array_sum(array_map(fn ($c) => count($c['items']), $columnas));
                   <?= semaforo_html($p['semaforo']) ?>
                 </div>
                 <span class="lista__meta"><?= e($p['cliente_nombre'] ?: 'Sin cliente') ?> · <?= e($p['tipo_nombre']) ?></span>
+                <?php if ($pz = pausa_proyecto($p)): ?><span><?= pausa_html($pz) ?></span><?php endif; ?>
                 <span class="contadores">
                   <span><strong><?= $r['por_hacer'] ?></strong> sin hacer</span>
                   <span><strong><?= $r['en_curso'] ?></strong> en curso</span>
                   <span><strong><?= $r['hechas'] ?></strong> hechas</span>
-                  <span><strong><?= $r['total'] ?></strong> total<?= $r['sub_total'] ? ' · ' . $r['sub_hechas'] . '/' . $r['sub_total'] . ' subtareas' : '' ?></span>
+                  <span><strong><?= $r['total'] ?></strong> total<?= $r['sub_total'] ? ' · ' . $r['sub_hechas'] . '/' . $r['sub_total'] . ' de checklist' : '' ?></span>
                 </span>
                 <span class="lista__meta">
                   <?= $p['fecha_inicio'] ? e(fecha($p['fecha_inicio'])) : 'Sin inicio' ?> → <?= $p['fecha_entrega'] ? e(fecha($p['fecha_entrega'])) : 'sin entrega' ?>
                   <?php if (!$p['semaforo'] && ($p['estado'] === 'terminado' || str_starts_with($p['estado'], 'presupuesto'))): ?> · sin semáforo en este estado<?php endif; ?>
+                  <?php if (!$p['semaforo'] && $p['fecha_entrega'] && pausa_proyecto($p)): ?> · semáforo parado en pausa<?php endif; ?>
+                  <?php if ((int) $p['entrega_fija']): ?> · entrega fija<?php endif; ?>
                 </span>
                 <form method="post" action="<?= e(url('/proyectos/' . $p['id'] . '/estado')) ?>" class="kanban-tarjeta__estado">
                   <?= campo_csrf() ?>

@@ -153,6 +153,42 @@ case "$ficha" in *'Archivos (2)'*'Notas (1)'*'Bocetos'*'Tonos tierra'*) echo "  
 DOC="$(printf '%s' "$ficha" | grep -o '/documentos/[0-9]*/descargar' | sed -n 1p)"
 [ "$(codigo "$DOC")" = 200 ] && echo "  ok  descarga de un archivo sin cliente" || falla "no se descarga $DOC"
 case "$(curl -s -b "$COOKIES" "$BASE/proyectos?vista=general")" in *'general__fila'*'Mochilas'*) echo "  ok  vista general";; *) falla "la vista general no sale";; esac
+echo "Tareas como ClickUp (fase 5)"
+TAREA="$(printf '%s' "$ficha" | grep -o '/tareas/[0-9]*"' | sed -n 1p | grep -o '[0-9][0-9]*')"
+TOKEN="$(csrf "/tareas/$TAREA")"
+r="$(enviar "/tareas/$TAREA/hijas" 'nombre=Boceto' 'horas=2')"
+case "$r" in 303*"/tareas/$TAREA#subtareas") echo "  ok  subtarea creada";; *) falla "crear subtarea: $r";; esac
+r="$(enviar "/tareas/$TAREA/checklists" 'titulo=Entregables')"
+case "$r" in 303*"/tareas/$TAREA#checklists") echo "  ok  checklist creado";; *) falla "crear checklist: $r";; esac
+CL="$(curl -s -b "$COOKIES" "$BASE/tareas/$TAREA" | grep -o 'name="checklist_id" value="[0-9]*"' | tail -1 | grep -o '[0-9][0-9]*')"
+r="$(enviar "/tareas/$TAREA/subtareas" 'texto=Logo en vectores' "checklist_id=$CL")"
+case "$r" in 303*"#checklists") echo "  ok  elemento del checklist";; *) falla "elemento del checklist: $r";; esac
+r="$(enviar "/tareas/$TAREA/comentarios" 'texto=El cliente quiere verde')"
+case "$r" in 303*"#comentarios") echo "  ok  comentario";; *) falla "comentario: $r";; esac
+ft="$(curl -s -b "$COOKIES" "$BASE/tareas/$TAREA")"
+case "$ft" in *'ficha-rejilla'*'Boceto'*'Entregables'*'Logo en vectores'*'El cliente quiere verde'*) echo "  ok  ficha de la tarea con subtareas, checklist y comentarios";; *) falla "a la ficha de la tarea le falta algo";; esac
+case "$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO")" in *'Comentarios (1)'*'tarea-fila--hija'*) echo "  ok  la subtarea cuelga de su madre en la lista";; *) falla "la subtarea no sale anidada";; esac
+
+echo "Configuración del proyecto (fase 6)"
+TOKEN="$(csrf "/proyectos/$BLANCO")"
+r="$(enviar "/proyectos/$BLANCO/estados" 'bloque=en_curso' 'nombre=Diseñando' 'color=2')"
+case "$r" in 303*"#estados") echo "  ok  estado propio";; *) falla "estado propio: $r";; esac
+r="$(enviar "/proyectos/$BLANCO/coste" 'coste_hora=25')"
+case "$r" in 303*"#facturacion") echo "  ok  coste por hora";; *) falla "coste por hora: $r";; esac
+r="$(enviar "/proyectos/$BLANCO/gastos" 'concepto=Imprenta' 'importe=120,50')"
+case "$r" in 303*"#facturacion") echo "  ok  gasto";; *) falla "gasto: $r";; esac
+fp="$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO")"
+case "$fp" in *'Diseñando'*'Rentabilidad'*'Imprenta'*) echo "  ok  tablero con estado propio y facturación";; *) falla "no salen el estado o la facturación";; esac
+
+echo "Pausas (fase 7)"
+r="$(enviar "/proyectos/$BLANCO/pausa" 'ambito=proyecto' 'motivo=revision' 'nota=Esperando el visto bueno')"
+case "$r" in 303*"#pausas") echo "  ok  proyecto en pausa";; *) falla "pausar: $r";; esac
+case "$(curl -s -b "$COOKIES" "$BASE/")" in *'id="en-pausa"'*'Mochilas'*'Esperando el visto bueno'*) echo "  ok  sale en Hoy, en «En pausa»";; *) falla "no sale en Hoy";; esac
+case "$(curl -s -b "$COOKIES" "$BASE/tareas/$TAREA")" in *'aviso-pausa'*) echo "  ok  aviso en la ficha de la tarea";; *) falla "la tarea no avisa de la pausa";; esac
+r="$(enviar "/proyectos/$BLANCO/reanudar")"
+case "$r" in 303*"#pausas") echo "  ok  reanudado";; *) falla "reanudar: $r";; esac
+case "$(curl -s -b "$COOKIES" "$BASE/proyectos/$BLANCO")" in *'Pausas anteriores (1)'*) echo "  ok  historial de pausas";; *) falla "no sale el historial";; esac
+
 r="$(enviar "/proyectos/$BLANCO/borrar")"
 case "$r" in 303*) echo "  ok  borrado";; *) falla "borrar: $r";; esac
 [ "$(codigo "$DOC")" = 404 ] && echo "  ok  sus archivos se van con él" || falla "el archivo sigue tras borrar"

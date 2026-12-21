@@ -16,6 +16,8 @@ const AJUSTES_DEFECTO = [
     'festivos' => '01-01,01-06,05-01,08-15,10-12,11-01,12-06,12-08,12-25',
     // Plan del día: parte de la jornada que se deja libre para imprevistos y llamadas (%).
     'margen_diario' => '15',
+    // Facturación del proyecto (fase 6): coste de una hora de trabajo (€), para Coste = horas reales × coste por hora.
+    'coste_hora' => '0',
     // Google Calendar (solo lectura) por su dirección secreta iCal.
     // Mensajes
     'mensajes_breves' => '1',

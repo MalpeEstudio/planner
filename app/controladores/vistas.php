@@ -165,7 +165,7 @@ function hoy_ver(): void
     }
 
     $activos = "'" . implode("','", ESTADOS_ACTIVOS) . "'";
-    $entregas = filas("SELECT p.id, p.nombre, p.fecha_entrega, p.estado, c.nombre_comercial AS cliente_nombre
+    $entregas = filas("SELECT p.*, c.nombre_comercial AS cliente_nombre
         FROM proyectos p LEFT JOIN clientes c ON c.id = p.cliente_id
         WHERE p.fecha_entrega IS NOT NULL AND p.estado IN ($activos) AND p.fecha_entrega <= ?
         ORDER BY p.fecha_entrega", [$ahora->modify('+14 days')->format('Y-m-d')]);
@@ -193,6 +193,7 @@ function hoy_ver(): void
         'semanas' => $semanas,
         'diasMes' => $diasMes,
         'entregas' => $entregas,
+        'pausas' => pausas_activas(),
         'enCurso' => $enCurso,
         'siguiente' => $siguiente,
         'anterior' => $anterior,
@@ -211,7 +212,7 @@ function jornada_finalizar(): void
     $hoyIso = date('Y-m-d');
     transaccion(function () {
         parar_cronometro();
-        consulta("UPDATE tareas SET estado = 'por_hacer', actualizada = NOW() WHERE estado = 'en_curso'");
+        parar_tareas_en_curso('1 = 1');
         guardar_ajuste('jornada_finalizada', date('Y-m-d H:i'));
     });
     $min = intdiv(array_sum(array_map(fn ($r) => (int) $r['segundos'], registros_del_dia($hoyIso))), 60);
@@ -306,8 +307,8 @@ function kanban_ver(): void
         // Recurrentes futuras fuera, para no llenar el tablero. Hechas: solo las de los últimos 7 días.
         $tareas = filas("SELECT t.*, tt.nombre AS tipo_nombre, tt.icono AS tipo_icono, tt.clave AS tipo_clave,
                 p.nombre AS proyecto_nombre, p.fecha_entrega, p.estado AS proyecto_estado, c.nombre_comercial AS cliente_nombre,
-                (SELECT COUNT(*) FROM subtareas s WHERE s.tarea_id = t.id) AS n_sub,
-                (SELECT COUNT(*) FROM subtareas s WHERE s.tarea_id = t.id AND s.hecha = 1) AS n_sub_hechas
+                p.pausa_motivo AS proyecto_pausa, p.entrega_fija,
+                " . sql_cuentas_tarea() . "
             FROM tareas t
             JOIN tipos_tarea tt ON tt.id = t.tipo_tarea_id
             JOIN proyectos p ON p.id = t.proyecto_id
@@ -323,7 +324,9 @@ function kanban_ver(): void
             $t['minutos_reales'] = $reales[(int) $t['id']] ?? 0;
             $t['restantes'] = minutos_restantes((int) $t['minutos_estimados'], $t['minutos_reales']);
             $t['plan'] = $plan['tareas'][(int) $t['id']] ?? null;
-            $t['semaforo'] = (ESTADOS_PROYECTO[$t['proyecto_estado']]['semaforo'] ?? false) ? semaforo_tarea($t, $t['fecha_entrega'], $t['restantes']) : null;
+            $pp = ['pausa_motivo' => $t['proyecto_pausa'], 'estado' => $t['proyecto_estado'], 'entrega_fija' => $t['entrega_fija']];
+            $t['pausada'] = pausa_proyecto($pp) !== null || !empty($t['servicio_pausa']);
+            $t['semaforo'] = (ESTADOS_PROYECTO[$t['proyecto_estado']]['semaforo'] ?? false) && !semaforo_en_pausa($pp, $t['servicio_pausa']) ? semaforo_tarea($t, $t['fecha_entrega'], $t['restantes']) : null;
         }
         unset($t);
         if ($agrupar === 'estado') {

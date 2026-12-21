@@ -436,9 +436,7 @@ function proyecto_servicio_nuevo(int $id): void
 
 function tareas_proyecto(int $proyectoId, bool $recurrentes = false): array
 {
-    $tareas = filas('SELECT t.*, tt.nombre AS tipo_nombre, tt.icono AS tipo_icono,
-            (SELECT COUNT(*) FROM subtareas s WHERE s.tarea_id = t.id) AS n_sub,
-            (SELECT COUNT(*) FROM subtareas s WHERE s.tarea_id = t.id AND s.hecha = 1) AS n_sub_hechas
+    $tareas = filas('SELECT t.*, tt.nombre AS tipo_nombre, tt.icono AS tipo_icono, ' . sql_cuentas_tarea() . '
         FROM tareas t JOIN tipos_tarea tt ON tt.id = t.tipo_tarea_id
         WHERE t.proyecto_id = ? AND (t.recurrencia_id IS ' . ($recurrentes ? 'NOT ' : '') . 'NULL)
         ORDER BY ' . ($recurrentes ? 't.fecha, t.id' : 't.orden, t.id'), [$proyectoId]);
@@ -454,11 +452,22 @@ function proyecto_ver(int $id): void
     $reales = minutos_reales(array_column($tareas, 'id'));
     $conSemaforo = ESTADOS_PROYECTO[$p['estado']]['semaforo'] ?? false;
     $plan = plan();
+    $estados = estados_proyecto($id);
+    $columnas = columnas_estado($estados);
+    $porClave = array_column($columnas, null, 'clave');
     foreach ($tareas as &$t) {
+        // Estado propio que se enseña (sin estado guardado: el primero de su bloque).
+        $col = $porClave[columna_de_tarea($t, $columnas)];
+        $t['columna'] = $col['clave'];
+        if ($col['estado_id']) {
+            $t['estado_nombre'] = $col['nombre'];
+            $t['estado_color'] = $col['color'];
+        }
         $t['minutos_reales'] = $reales[(int) $t['id']] ?? 0;
         $t['restantes'] = minutos_restantes((int) $t['minutos_estimados'], $t['minutos_reales']);
         $t['plan'] = $plan['tareas'][(int) $t['id']] ?? null;
-        $t['semaforo'] = $conSemaforo ? semaforo_tarea($t, $p['fecha_entrega'], $t['restantes']) : null;
+        $t['pausada'] = pausa_proyecto($p) !== null || !empty($t['servicio_pausa']);
+        $t['semaforo'] = $conSemaforo && !semaforo_en_pausa($p, $t['servicio_pausa']) ? semaforo_tarea($t, $p['fecha_entrega'], $t['restantes']) : null;
     }
     unset($t);
     $documentos = filas('SELECT * FROM cliente_documentos WHERE proyecto_id = ? ORDER BY carpeta, fecha DESC, id DESC', [$id]);
@@ -480,6 +489,13 @@ function proyecto_ver(int $id): void
         'horas' => resumen_horas_proyecto($tareas, $servicios),
         'minutosMes' => minutos_trabajados_proyectos([$id], date('Y-m-01 00:00:00')),
         'notas' => filas('SELECT * FROM cliente_notas WHERE proyecto_id = ? ORDER BY creada DESC', [$id]),
+        'comentarios' => comentarios(null, $id),
+        'estados' => $estados,
+        'columnas' => $columnas,
+        'facturacion' => facturacion_proyecto($p, $servicios),
+        'pausa' => pausa_proyecto($p),
+        'pausasActivas' => pausas_activas($id),
+        'historialPausas' => filas('SELECT * FROM pausas WHERE proyecto_id = ? ORDER BY hasta DESC LIMIT 20', [$id]),
         'carpetas' => $carpetas,
         'nDocumentos' => count($documentos),
         'recurrencias' => $propio ? filas('SELECT r.*, tt.nombre AS tipo_nombre FROM recurrencias r JOIN tipos_tarea tt ON tt.id = r.tipo_tarea_id WHERE r.proyecto_id = ? ORDER BY r.orden, r.id', [$id]) : [],
@@ -613,6 +629,7 @@ function proyecto_guardar(int $id): void
         'notas' => entrada('notas'),
         'tipo_proyecto_id' => valor('SELECT id FROM tipos_proyecto WHERE id = ?', [$tipo]) ? $tipo : $p['tipo_proyecto_id'],
         'cliente_id' => $cliente,
+        'entrega_fija' => $entrega && entrada_bool('entrega_fija') ? 1 : 0,
         'actualizado' => date('Y-m-d H:i:s'),
     ];
     actualizar('proyectos', $id, $cambios);
@@ -637,21 +654,25 @@ function proyecto_estado(int $id): void
         vista('proyectos/confirmar_terminar', ['titulo' => 'Terminar proyecto', 'seccion' => 'proyectos', 'p' => $p, 'r' => $r, 'volver' => $volver]);
         return;
     }
-    if (!(ESTADOS_PROYECTO[$estado]['semaforo'] ?? false)) {
-        // Fuera de producción no hay tarea en curso: se para su cronómetro.
-        $enCurso = valor("SELECT id FROM tareas WHERE proyecto_id = ? AND estado = 'en_curso'", [$id]);
-        if ($enCurso) {
-            consulta('UPDATE registros_tiempo SET fin = GREATEST(inicio, NOW()) WHERE fin IS NULL AND tarea_id = ?', [$enCurso]);
-            consulta("UPDATE tareas SET estado = 'por_hacer' WHERE id = ?", [$enCurso]);
-        }
+    if (!(ESTADOS_PROYECTO[$estado]['semaforo'] ?? false) || $estado === 'revision_cliente') {
+        // Fuera de producción, o esperando la revisión del cliente, no hay tarea en curso: se para su cronómetro.
+        parar_tareas_en_curso('proyecto_id = ?', [$id]);
     }
+    $saleDeRevision = $p['estado'] === 'revision_cliente' && $estado !== 'revision_cliente';
     actualizar('proyectos', $id, [
         'estado' => $estado,
         'estado_cambiado' => date('Y-m-d H:i:s'),
         'terminado_en' => $estado === 'terminado' ? date('Y-m-d H:i:s') : null,
         'actualizado' => date('Y-m-d H:i:s'),
     ]);
-    aviso('Estado: ' . nombre_estado_proyecto($estado) . '.', $estado === 'terminado' ? 'celebrar' : 'ok');
+    $mensaje = 'Estado: ' . nombre_estado_proyecto($estado) . '.';
+    if ($estado === 'revision_cliente') {
+        $mensaje .= ' Sale del plan mientras el cliente revisa' . ((int) $p['entrega_fija'] ? '; la entrega es fija, así que el semáforo sigue contando.' : ' y su semáforo se para.');
+    } elseif ($saleDeRevision && in_array($estado, ESTADOS_ACTIVOS, true)) {
+        guardar_pausa_terminada($id, null, 'Proyecto entero', 'revision', 'Estado «Revisión de cliente»', $p['estado_cambiado']);
+        $mensaje = $p['pausa_motivo'] ? $mensaje . ' Sigue en pausa (' . (MOTIVOS_PAUSA[$p['pausa_motivo']] ?? '') . ').' : aviso_reanudar('Proyecto', $p, recolocar_tras_pausa($id));
+    }
+    aviso($mensaje, $estado === 'terminado' ? 'celebrar' : 'ok');
     redirigir($volver);
 }
 
@@ -821,4 +842,229 @@ function recurrencia_borrar(int $id): void
     });
     aviso('Tarea recurrente borrada. Las ocurrencias ya pasadas se conservan.');
     redirigir('/proyectos/' . $r['proyecto_id'] . '#recurrentes');
+}
+
+/* ---------- Fase 6: estados de tarea propios, coste por hora y gastos ---------- */
+
+function estado_propio(int $id): array
+{
+    return fila('SELECT * FROM proyecto_estados WHERE id = ?', [$id]) ?? no_encontrado();
+}
+
+function datos_estado_propio(): array
+{
+    $nombre = mb_substr(trim(entrada('nombre')), 0, 60);
+    $color = max(0, min(7, entrada_int('color')));
+    return [$nombre, $color];
+}
+
+function estado_propio_crear(int $proyectoId): void
+{
+    proyecto($proyectoId);
+    $bloque = entrada('bloque');
+    [$nombre, $color] = datos_estado_propio();
+    if (!isset(BLOQUES_TAREA[$bloque]) || $nombre === '') {
+        aviso('Escribe el nombre del estado y elige su bloque.', 'error');
+        redirigir('/proyectos/' . $proyectoId . '#estados');
+    }
+    $primero = !primer_estado_de_bloque($proyectoId, $bloque);
+    $id = insertar('proyecto_estados', ['proyecto_id' => $proyectoId, 'bloque' => $bloque, 'nombre' => $nombre, 'color' => $color,
+        'orden' => (int) valor('SELECT COALESCE(MAX(orden), 0) + 1 FROM proyecto_estados WHERE proyecto_id = ? AND bloque = ?', [$proyectoId, $bloque])]);
+    if ($primero) {
+        // El primer estado propio de un bloque recoge las tareas que ya estaban en ese bloque.
+        consulta('UPDATE tareas SET estado_id = ? WHERE proyecto_id = ? AND estado = ? AND estado_id IS NULL', [$id, $proyectoId, $bloque]);
+    }
+    aviso('Estado «' . $nombre . '» creado en «' . BLOQUES_TAREA[$bloque] . '».');
+    redirigir('/proyectos/' . $proyectoId . '#estados');
+}
+
+function estado_propio_guardar(int $id): void
+{
+    $e = estado_propio($id);
+    [$nombre, $color] = datos_estado_propio();
+    if ($nombre !== '') {
+        actualizar('proyecto_estados', $id, ['nombre' => $nombre, 'color' => $color]);
+        aviso('Estado guardado.');
+    }
+    redirigir('/proyectos/' . $e['proyecto_id'] . '#estados');
+}
+
+function estado_propio_borrar(int $id): void
+{
+    $e = estado_propio($id);
+    transaccion(function () use ($e, $id) {
+        consulta('DELETE FROM proyecto_estados WHERE id = ?', [$id]);
+        // Sus tareas siguen en el mismo bloque, en el primer estado que quede.
+        consulta('UPDATE tareas SET estado_id = ? WHERE proyecto_id = ? AND estado = ? AND estado_id IS NULL',
+            [primer_estado_de_bloque((int) $e['proyecto_id'], $e['bloque']), $e['proyecto_id'], $e['bloque']]);
+    });
+    aviso('Estado «' . $e['nombre'] . '» borrado. Sus tareas siguen en «' . BLOQUES_TAREA[$e['bloque']] . '».');
+    redirigir('/proyectos/' . $e['proyecto_id'] . '#estados');
+}
+
+function estado_propio_mover(int $id): void
+{
+    $e = estado_propio($id);
+    mover_orden('proyecto_estados', $id, entrada('direccion'), 'proyecto_id', (int) $e['proyecto_id'], "bloque = '" . $e['bloque'] . "'");
+    redirigir('/proyectos/' . $e['proyecto_id'] . '#estados');
+}
+
+function proyecto_coste_guardar(int $id): void
+{
+    proyecto($id);
+    $v = trim(entrada('coste_hora'));
+    $coste = $v === '' ? null : leer_importe($v);
+    if ($v !== '' && $coste === null) {
+        aviso('Escribe el coste por hora como 22,50 o déjalo vacío para usar el de Ajustes.', 'error');
+    } else {
+        actualizar('proyectos', $id, ['coste_hora' => $coste, 'actualizado' => date('Y-m-d H:i:s')]);
+        aviso($coste === null ? 'El proyecto usa el coste por hora de Ajustes.' : 'Coste por hora guardado.');
+    }
+    redirigir('/proyectos/' . $id . '#facturacion');
+}
+
+function datos_gasto(int $proyectoId): array
+{
+    $concepto = mb_substr(trim(entrada('concepto')), 0, 190);
+    $importe = leer_importe(entrada('importe'));
+    $fecha = leer_fecha('fecha') ?? date('Y-m-d');
+    $ps = entrada_int('proyecto_servicio_id');
+    $errores = [];
+    if ($concepto === '') {
+        $errores[] = 'Escribe el concepto.';
+    }
+    if ($importe === null) {
+        $errores[] = 'Escribe el importe como 120,50.';
+    }
+    return [[
+        'concepto' => $concepto, 'importe' => $importe ?? 0, 'fecha' => $fecha,
+        'proyecto_servicio_id' => $ps && valor('SELECT id FROM proyecto_servicios WHERE id = ? AND proyecto_id = ?', [$ps, $proyectoId]) ? $ps : null,
+    ], $errores];
+}
+
+function gasto_crear(int $proyectoId): void
+{
+    proyecto($proyectoId);
+    [$datos, $errores] = datos_gasto($proyectoId);
+    if ($errores) {
+        aviso(implode(' ', $errores), 'error');
+    } else {
+        insertar('proyecto_gastos', $datos + ['proyecto_id' => $proyectoId, 'creado' => date('Y-m-d H:i:s')]);
+        aviso('Gasto apuntado.');
+    }
+    redirigir('/proyectos/' . $proyectoId . '#facturacion');
+}
+
+function gasto_guardar(int $id): void
+{
+    $g = fila('SELECT * FROM proyecto_gastos WHERE id = ?', [$id]) ?? no_encontrado();
+    [$datos, $errores] = datos_gasto((int) $g['proyecto_id']);
+    if ($errores) {
+        aviso(implode(' ', $errores), 'error');
+    } else {
+        actualizar('proyecto_gastos', $id, $datos);
+        aviso('Gasto guardado.');
+    }
+    redirigir('/proyectos/' . $g['proyecto_id'] . '#facturacion');
+}
+
+function gasto_borrar(int $id): void
+{
+    $g = fila('SELECT * FROM proyecto_gastos WHERE id = ?', [$id]) ?? no_encontrado();
+    consulta('DELETE FROM proyecto_gastos WHERE id = ?', [$id]);
+    aviso('Gasto «' . $g['concepto'] . '» borrado.');
+    redirigir('/proyectos/' . $g['proyecto_id'] . '#facturacion');
+}
+
+/* ---------- Fase 7: pausas por espera del cliente ---------- */
+
+function leer_motivo_pausa(string $volver): array
+{
+    $motivo = entrada('motivo');
+    if (!isset(MOTIVOS_PAUSA[$motivo])) {
+        aviso('Elige el motivo de la pausa.', 'error');
+        redirigir($volver);
+    }
+    return [$motivo, mb_substr(trim(entrada('nota')), 0, 255) ?: null];
+}
+
+/** Aviso al pausar: lo que sale del plan y si se ha parado el cronómetro. */
+function aviso_pausa(string $que, int $minutos, int $parados): string
+{
+    return $que . ' en pausa. Salen del plan ' . formato_horas($minutos) . '; el resto de tareas ocupa su hueco.'
+        . ($parados ? ' Se ha parado el cronómetro de la tarea en curso.' : '');
+}
+
+function proyecto_pausar(int $id): void
+{
+    // Desde el formulario del proyecto se elige qué se pausa: el proyecto entero o uno de sus servicios.
+    if (preg_match('/^s(\d+)$/', entrada('ambito'), $m) && valor('SELECT id FROM proyecto_servicios WHERE id = ? AND proyecto_id = ?', [(int) $m[1], $id])) {
+        proyecto_servicio_pausar((int) $m[1]);
+        return;
+    }
+    $p = proyecto($id);
+    $volver = ruta_volver('/proyectos/' . $id . '#pausas');
+    [$motivo, $nota] = leer_motivo_pausa($volver);
+    $parados = transaccion(function () use ($id, $motivo, $nota) {
+        actualizar('proyectos', $id, ['pausa_motivo' => $motivo, 'pausa_desde' => date('Y-m-d H:i:s'), 'pausa_nota' => $nota, 'actualizado' => date('Y-m-d H:i:s')]);
+        return parar_tareas_en_curso('proyecto_id = ?', [$id]);
+    });
+    aviso(aviso_pausa('Proyecto «' . $p['nombre'] . '»', minutos_pendientes($id), $parados));
+    redirigir($volver);
+}
+
+/** Guarda en el historial la pausa que termina. */
+function guardar_pausa_terminada(int $proyectoId, ?int $servicioId, string $ambito, string $motivo, ?string $nota, ?string $desde): void
+{
+    insertar('pausas', ['proyecto_id' => $proyectoId, 'proyecto_servicio_id' => $servicioId, 'ambito' => mb_substr($ambito, 0, 120),
+        'motivo' => $motivo, 'nota' => $nota, 'desde' => $desde ?: date('Y-m-d H:i:s'), 'hasta' => date('Y-m-d H:i:s')]);
+}
+
+function proyecto_reanudar(int $id): void
+{
+    $p = proyecto($id);
+    $volver = ruta_volver('/proyectos/' . $id . '#pausas');
+    if (!$p['pausa_motivo']) {
+        aviso('El proyecto no estaba en pausa.', 'error');
+        redirigir($volver);
+    }
+    transaccion(function () use ($p, $id) {
+        guardar_pausa_terminada($id, null, 'Proyecto entero', $p['pausa_motivo'], $p['pausa_nota'], $p['pausa_desde']);
+        actualizar('proyectos', $id, ['pausa_motivo' => null, 'pausa_desde' => null, 'pausa_nota' => null, 'actualizado' => date('Y-m-d H:i:s')]);
+    });
+    $extra = $p['estado'] === 'revision_cliente' ? ' Sigue en «Revisión de cliente»: cambia su estado para que vuelva al plan.' : '';
+    aviso(($extra ? 'Pausa quitada.' . $extra : aviso_reanudar('Proyecto', $p, recolocar_tras_pausa($id))));
+    redirigir($volver);
+}
+
+function proyecto_servicio_pausar(int $id): void
+{
+    $ps = proyecto_servicio($id);
+    $volver = ruta_volver('/proyectos/' . $ps['proyecto_id'] . '#pausas');
+    [$motivo, $nota] = leer_motivo_pausa($volver);
+    $parados = transaccion(function () use ($id, $motivo, $nota) {
+        actualizar('proyecto_servicios', $id, ['pausa_motivo' => $motivo, 'pausa_desde' => date('Y-m-d H:i:s'), 'pausa_nota' => $nota]);
+        return parar_tareas_en_curso('proyecto_servicio_id = ?', [$id]);
+    });
+    aviso(aviso_pausa('«' . $ps['nombre'] . '»', minutos_pendientes((int) $ps['proyecto_id'], $id), $parados) . ' Los demás servicios siguen.');
+    redirigir($volver);
+}
+
+function proyecto_servicio_reanudar(int $id): void
+{
+    $ps = proyecto_servicio($id);
+    $volver = ruta_volver('/proyectos/' . $ps['proyecto_id'] . '#pausas');
+    if (!$ps['pausa_motivo']) {
+        aviso('El servicio no estaba en pausa.', 'error');
+        redirigir($volver);
+    }
+    transaccion(function () use ($ps, $id) {
+        guardar_pausa_terminada((int) $ps['proyecto_id'], $id, $ps['nombre'], $ps['pausa_motivo'], $ps['pausa_nota'], $ps['pausa_desde']);
+        actualizar('proyecto_servicios', $id, ['pausa_motivo' => null, 'pausa_desde' => null, 'pausa_nota' => null]);
+    });
+    $p = proyecto((int) $ps['proyecto_id']);
+    $sigue = pausa_proyecto($p);
+    aviso($sigue ? '«' . $ps['nombre'] . '» reanudado, pero el proyecto sigue en pausa (' . $sigue['texto'] . ').'
+        : aviso_reanudar('«' . $ps['nombre'] . '»', $p, recolocar_tras_pausa((int) $ps['proyecto_id'], $id)));
+    redirigir($volver);
 }

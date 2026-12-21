@@ -32,7 +32,7 @@ $hoyIso = date('Y-m-d');
           <li class="general__fila">
             <a class="general__nombre" href="<?= e(url('/proyectos/' . $pr['id'])) ?>">
               <span class="lista__titulo"><?= e($pr['nombre']) ?></span>
-              <span class="lista__meta"><?= e($pr['cliente_nombre'] ?: 'Sin cliente') ?> · <span class="estado estado--proyecto estado--<?= e($pr['estado']) ?>"><?= e(nombre_estado_proyecto($pr['estado'])) ?></span></span>
+              <span class="lista__meta"><?= e($pr['cliente_nombre'] ?: 'Sin cliente') ?> · <span class="estado estado--proyecto estado--<?= e($pr['estado']) ?>"><?= e(nombre_estado_proyecto($pr['estado'])) ?></span><?= !empty($pr['pausa_motivo']) ? ' ' . pausa_html(pausa_proyecto($pr), true) : '' ?></span>
             </a>
             <span class="general__progreso">
               <?php if ($propio): ?>

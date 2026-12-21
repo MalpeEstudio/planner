@@ -46,7 +46,7 @@
             <td><a class="tabla__principal" href="<?= e(url('/proyectos/' . $p['id'])) ?>"><?= avatar_html($p['nombre']) ?><span><?= e($p['nombre']) ?></span></a></td>
             <td class="col-sec"><?= e($p['cliente_nombre'] ?: '—') ?></td>
             <td class="col-sec"><?= e($p['tipo_nombre']) ?></td>
-            <td><span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span></td>
+            <td><span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span><?= !empty($p['pausa_motivo']) ? ' ' . pausa_html(pausa_proyecto($p), true) : '' ?></td>
             <td class="col-sec"><?= semaforo_html(semaforo_proyecto($p), '', false) ?></td>
             <td data-valor="<?= $r['total'] ? round($r['hechas'] / $r['total'], 4) : -1 ?>"><?= $propio ? '<span class="ayuda">Tareas propias</span>' : barra_progreso($r['hechas'], $r['total']) ?></td>
             <td class="num col-sec nowrap" data-valor="<?= (int) $p['minutos_trabajados'] ?>" title="Trabajadas de estimadas"><?= e(formato_horas((int) $p['minutos_trabajados'])) ?><?= $p['minutos_estimados'] ? ' <span class="ayuda">/ ' . e(formato_horas((int) $p['minutos_estimados'])) . '</span>' : '' ?></td>

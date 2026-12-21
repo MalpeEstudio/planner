@@ -91,10 +91,14 @@ function transaccion(callable $fn): mixed
  * Mueve un elemento una posición arriba o abajo dentro de su grupo, intercambiando
  * el campo `orden` con su vecino. Renumera antes para evitar empates.
  */
-function mover_orden(string $tabla, int $id, string $direccion, string $campoGrupo = '', ?int $valorGrupo = null): void
+/** $extra: condición SQL fija (sin datos del usuario) que acota el grupo, p. ej. 'padre_id IS NULL'. */
+function mover_orden(string $tabla, int $id, string $direccion, string $campoGrupo = '', ?int $valorGrupo = null, string $extra = ''): void
 {
-    transaccion(function () use ($tabla, $id, $direccion, $campoGrupo, $valorGrupo) {
+    transaccion(function () use ($tabla, $id, $direccion, $campoGrupo, $valorGrupo, $extra) {
         $where = $campoGrupo !== '' ? "WHERE `$campoGrupo` = ?" : '';
+        if ($extra !== '') {
+            $where .= ($where ? ' AND ' : 'WHERE ') . $extra;
+        }
         $params = $campoGrupo !== '' ? [$valorGrupo] : [];
         $ids = array_map('intval', array_column(filas("SELECT id FROM `$tabla` $where ORDER BY orden, id", $params), 'id'));
         $pos = array_search($id, $ids, true);

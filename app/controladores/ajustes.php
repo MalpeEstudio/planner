@@ -62,6 +62,11 @@ function ajustes_guardar(): void
         }
     }
 
+    $costeHora = $num('coste_hora') === '' ? '0' : $num('coste_hora');
+    if (!is_numeric($costeHora) || (float) $costeHora < 0 || (float) $costeHora > 1000) {
+        $errores['coste_hora'] = 'Un número entre 0 y 1000, por ejemplo 22,50.';
+    }
+
     $festivos = [];
     foreach (preg_split('/[\s,;]+/', entrada('festivos'), -1, PREG_SPLIT_NO_EMPTY) as $f) {
         if (preg_match('#^(\d{1,2})/(\d{1,2})$#', $f, $m) && checkdate((int) $m[2], (int) $m[1], 2024)) {
@@ -90,6 +95,7 @@ function ajustes_guardar(): void
     foreach (array_keys($enteros) as $k) {
         guardar_ajuste($k, (string) (int) entrada($k));
     }
+    guardar_ajuste('coste_hora', (string) round((float) $costeHora, 2));
     guardar_ajuste('mensajes_breves', entrada_bool('mensajes_breves') ? '1' : '0');
     guardar_ajuste('confeti', entrada_bool('confeti') ? '1' : '0');
     aviso('Ajustes guardados.');

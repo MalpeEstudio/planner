@@ -175,7 +175,7 @@ $pestanas = ['resumen' => 'Resumen', 'proyectos' => 'Proyectos (' . count($proye
           <?php foreach ($proyectos as $p): $m = $minutosProyecto[(int) $p['id']] ?? 0; ?>
             <tr>
               <td><a href="<?= e(url('/proyectos/' . $p['id'])) ?>"><?= e($p['nombre']) ?></a></td>
-              <td><span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span></td>
+              <td><span class="estado estado--proyecto estado--<?= e($p['estado']) ?>"><?= e(nombre_estado_proyecto($p['estado'])) ?></span><?= !empty($p['pausa_motivo']) ? ' ' . pausa_html(pausa_proyecto($p), true) : '' ?></td>
               <td class="col-sec"><?= e($p['tipo_nombre']) ?></td>
               <td class="nowrap"><?= $p['fecha_entrega'] ? e(fecha($p['fecha_entrega'])) : '—' ?></td>
               <td class="num col-sec"><?= $m ? e(formato_horas($m)) : '—' ?></td>

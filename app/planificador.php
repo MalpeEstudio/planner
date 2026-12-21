@@ -9,11 +9,14 @@
 //     quedó a medias el día anterior; las tareas con fecha de ese día (y hoy, las atrasadas), primero las
 //     de «Fecha fija»; y el resto: Prioritario, Urgente e importante y Urgente delante, y luego por fecha
 //     de entrega del proyecto, Importante y orden.
+//     Las madres con subtareas no entran: se colocan las hijas, para no contar el tiempo dos veces.
 //  4. Las tareas largas siguen al día siguiente. Las marcadas «no partir» (una página web) no se
 //     reparten en varios días: esperan a un día donde quepan enteras.
 // No se guarda: cambia con cada registro del cronómetro, cada evento y cada tarea.
 
 const ESTADOS_SIN_PLAN = ['presupuesto_enviado', 'presupuesto_rechazado', 'terminado'];
+// Además quedan fuera del plan los proyectos y servicios en pausa y los proyectos en Revisión de cliente
+// (fase 7). «Esperando pago» sigue en el plan.
 const RANGO_PRIORIDAD = ['prioritario' => 0, 'urgente_importante' => 1, 'urgente' => 2, 'importante' => 3, 'normal' => 4];
 const PLAN_DIAS_MAX = 366;
 
@@ -105,12 +108,20 @@ function tareas_para_plan(): array
     $excluir = "'" . implode("','", ESTADOS_SIN_PLAN) . "'";
     $tareas = filas("SELECT t.id, t.proyecto_id, t.nombre, t.estado, t.prioridad, t.prioritaria, t.urgente, t.importante, t.fecha_fija, t.minutos_estimados, t.fecha, t.hora,
             t.orden, t.no_partir, t.es_llamadas, t.recurrencia_id, tt.clave AS tipo_clave, tt.icono AS tipo_icono, tt.nombre AS tipo_nombre,
-            p.nombre AS proyecto_nombre, p.fecha_entrega, p.fecha_inicio, c.nombre_comercial AS cliente_nombre
+            p.nombre AS proyecto_nombre, p.fecha_entrega, c.nombre_comercial AS cliente_nombre,
+            -- «No antes de»: el más tardío entre el inicio del proyecto y el de la tarea.
+            CASE WHEN t.fecha_inicio IS NULL THEN p.fecha_inicio WHEN p.fecha_inicio IS NULL THEN t.fecha_inicio
+                 ELSE GREATEST(t.fecha_inicio, p.fecha_inicio) END AS fecha_inicio
         FROM tareas t
         JOIN tipos_tarea tt ON tt.id = t.tipo_tarea_id
         JOIN proyectos p ON p.id = t.proyecto_id
         LEFT JOIN clientes c ON c.id = p.cliente_id
-        WHERE t.estado <> 'hecha' AND p.estado NOT IN ($excluir)");
+        LEFT JOIN proyecto_servicios ps ON ps.id = t.proyecto_servicio_id
+        WHERE t.estado <> 'hecha' AND p.estado NOT IN ($excluir)
+          -- En pausa (fase 7): el proyecto entero, su servicio o el proyecto en Revisión de cliente.
+          AND p.pausa_motivo IS NULL AND p.estado <> 'revision_cliente' AND ps.pausa_motivo IS NULL
+          -- Una madre con subtareas no entra: se colocan sus hijas (su tiempo es la suma de ellas).
+          AND NOT EXISTS (SELECT 1 FROM tareas h WHERE h.padre_id = t.id)");
     $reales = minutos_reales(array_column($tareas, 'id'));
     foreach ($tareas as &$t) {
         $t['minutos_reales'] = $reales[(int) $t['id']] ?? 0;
@@ -386,7 +397,7 @@ function restante_por_proyecto(): array
 
 function semaforo_proyecto(array $p): ?array
 {
-    if (!(ESTADOS_PROYECTO[$p['estado']]['semaforo'] ?? false) || empty($p['fecha_entrega'])) {
+    if (!(ESTADOS_PROYECTO[$p['estado']]['semaforo'] ?? false) || empty($p['fecha_entrega']) || semaforo_en_pausa($p)) {
         return null;
     }
     return semaforo(restante_por_proyecto()[(int) $p['id']] ?? 0, $p['fecha_entrega']);

@@ -292,7 +292,7 @@ function crear_tareas_de_plantilla(int $proyectoId, int $proyectoServicioId, arr
                 'creada' => date('Y-m-d H:i:s'),
             ]);
             foreach ($t['subtareas'] as $s) {
-                insertar('subtareas', ['tarea_id' => $tareaId, 'texto' => $s['texto'], 'genera_documento' => $s['genera_documento'], 'orden' => $s['orden']]);
+                anadir_elemento_checklist($tareaId, $s['texto'], (int) $s['genera_documento'], null, null, (int) $s['orden']);
             }
             $creadas++;
         }
@@ -416,7 +416,7 @@ function crear_tareas_biblioteca(int $proyectoId, ?int $proyectoServicioId, arra
             'creada' => date('Y-m-d H:i:s'),
         ]);
         foreach ($subs[(int) $t['id']] ?? [] as $s) {
-            insertar('subtareas', ['tarea_id' => $tareaId, 'texto' => $s['texto'], 'genera_documento' => $s['genera_documento'], 'orden' => $s['orden']]);
+            anadir_elemento_checklist($tareaId, $s['texto'], (int) $s['genera_documento'], null, null, (int) $s['orden']);
         }
         $creadas++;
     }
@@ -456,4 +456,388 @@ function resumen_horas_proyecto(array $tareas, array $servicios): array
         'estimados' => array_sum(array_column($tareas, 'minutos_estimados')),
         'reales' => array_sum(array_column($tareas, 'minutos_reales')),
     ];
+}
+
+/* ---------- Plan de mejoras · fase 5: tareas como ClickUp ---------- */
+
+/**
+ * Columnas de recuento para las listas de tareas (alias t): elementos de checklist (n_sub, n_sub_hechas),
+ * subtareas de verdad (n_hijas, n_hijas_hechas, minutos_hijas) y el nombre de la madre.
+ */
+function sql_cuentas_tarea(): string
+{
+    return '(SELECT COUNT(*) FROM subtareas s WHERE s.tarea_id = t.id) AS n_sub,
+            (SELECT COUNT(*) FROM subtareas s WHERE s.tarea_id = t.id AND s.hecha = 1) AS n_sub_hechas,
+            (SELECT COUNT(*) FROM tareas h WHERE h.padre_id = t.id) AS n_hijas,
+            (SELECT COUNT(*) FROM tareas h WHERE h.padre_id = t.id AND h.estado = \'hecha\') AS n_hijas_hechas,
+            (SELECT COALESCE(SUM(h.minutos_estimados), 0) FROM tareas h WHERE h.padre_id = t.id) AS minutos_hijas,
+            (SELECT m.nombre FROM tareas m WHERE m.id = t.padre_id) AS padre_nombre,
+            (SELECT pe.nombre FROM proyecto_estados pe WHERE pe.id = t.estado_id) AS estado_nombre,
+            (SELECT pe.color FROM proyecto_estados pe WHERE pe.id = t.estado_id) AS estado_color,
+            (SELECT ps.pausa_motivo FROM proyecto_servicios ps WHERE ps.id = t.proyecto_servicio_id) AS servicio_pausa';
+}
+
+/**
+ * Duración de una tarea tal como se enseña: la suya más la de sus subtareas. Una madre con subtareas
+ * guarda 0 en minutos_estimados (su tiempo es la suma de las hijas), así nada se cuenta dos veces.
+ */
+function minutos_tarea_total(array $t): int
+{
+    return (int) $t['minutos_estimados'] + (int) ($t['minutos_hijas'] ?? 0);
+}
+
+/** Primer checklist de la tarea; si no tiene, lo crea con ese título. */
+function checklist_de_tarea(int $tareaId, string $titulo = 'Checklist'): int
+{
+    $id = valor('SELECT id FROM checklists WHERE tarea_id = ? ORDER BY orden, id LIMIT 1', [$tareaId]);
+    return $id ? (int) $id : insertar('checklists', ['tarea_id' => $tareaId, 'titulo' => $titulo, 'orden' => siguiente_orden('checklists', 'tarea_id', $tareaId)]);
+}
+
+/** Añade un elemento al checklist indicado (o al primero de la tarea). */
+function anadir_elemento_checklist(int $tareaId, string $texto, int $generaDocumento = 0, ?int $minutos = null, ?int $checklistId = null, ?int $orden = null): int
+{
+    $checklistId ??= checklist_de_tarea($tareaId, $minutos !== null ? 'Llamadas' : 'Checklist');
+    return insertar('subtareas', [
+        'tarea_id' => $tareaId, 'checklist_id' => $checklistId, 'texto' => mb_substr($texto, 0, 255),
+        'genera_documento' => $generaDocumento, 'minutos' => $minutos,
+        'orden' => $orden ?? siguiente_orden('subtareas', 'checklist_id', $checklistId),
+    ]);
+}
+
+/** Checklists de una tarea con sus elementos: [[id, titulo, orden, elementos => [...], hechos]]. */
+function checklists_de_tarea(int $tareaId): array
+{
+    $listas = [];
+    foreach (filas('SELECT * FROM checklists WHERE tarea_id = ? ORDER BY orden, id', [$tareaId]) as $c) {
+        $listas[(int) $c['id']] = $c + ['elementos' => [], 'hechos' => 0];
+    }
+    foreach (filas('SELECT * FROM subtareas WHERE tarea_id = ? ORDER BY orden, id', [$tareaId]) as $s) {
+        $cid = (int) $s['checklist_id'];
+        if (!isset($listas[$cid])) {
+            continue;
+        }
+        $listas[$cid]['elementos'][] = $s;
+        $listas[$cid]['hechos'] += (int) $s['hecha'];
+    }
+    return array_values($listas);
+}
+
+/**
+ * Crea una subtarea (tarea hija) dentro de $madre. Hereda proyecto y servicio. La primera subtarea
+ * deja la duración de la madre en 0: desde ese momento su tiempo es la suma de sus subtareas, y el
+ * reparto coloca las hijas, no la madre. Devuelve [id, minutos que tenía la madre].
+ */
+function crear_subtarea(array $madre, string $nombre, int $minutos, int $tipoId): array
+{
+    if (!empty($madre['padre_id'])) {
+        throw new InvalidArgumentException('Una subtarea no puede tener subtareas.');
+    }
+    $antes = 0;
+    if (!(int) valor('SELECT COUNT(*) FROM tareas WHERE padre_id = ?', [$madre['id']])) {
+        $antes = (int) $madre['minutos_estimados'];
+        consulta('UPDATE tareas SET minutos_estimados = 0 WHERE id = ?', [$madre['id']]);
+    }
+    $id = insertar('tareas', [
+        'proyecto_id' => $madre['proyecto_id'],
+        'proyecto_servicio_id' => $madre['proyecto_servicio_id'],
+        'padre_id' => $madre['id'],
+        'nombre' => mb_substr($nombre, 0, 190),
+        'tipo_tarea_id' => $tipoId,
+        'minutos_estimados' => max(0, $minutos),
+        'orden' => (int) valor('SELECT COALESCE(MAX(orden), 0) + 1 FROM tareas WHERE padre_id = ?', [$madre['id']]),
+        'creada' => date('Y-m-d H:i:s'),
+    ]);
+    return [$id, $antes];
+}
+
+/** Comentarios de una tarea, o de un proyecto (los suyos y los de todas sus tareas). Del más nuevo al más antiguo. */
+function comentarios(?int $tareaId, ?int $proyectoId = null): array
+{
+    if ($tareaId) {
+        return filas('SELECT c.*, NULL AS tarea_nombre FROM comentarios c WHERE c.tarea_id = ? ORDER BY c.creado DESC, c.id DESC', [$tareaId]);
+    }
+    return filas('SELECT c.*, t.nombre AS tarea_nombre FROM comentarios c LEFT JOIN tareas t ON t.id = c.tarea_id
+                  WHERE c.proyecto_id = ? ORDER BY c.creado DESC, c.id DESC', [$proyectoId]);
+}
+
+/** Insignia del estado de una tarea. Con estados propios del proyecto (fase 6) enseña el suyo, con su color. */
+function estado_tarea_html(array $t): string
+{
+    if (!empty($t['estado_nombre'])) {
+        return '<span class="estado estado--propio tono--' . ((int) $t['estado_color'] % 8) . '" title="' . e(ESTADOS_TAREA[$t['estado']] ?? '') . '">' . e($t['estado_nombre']) . '</span>';
+    }
+    return '<span class="estado estado--tarea estado--' . e($t['estado']) . '">' . e(ESTADOS_TAREA[$t['estado']] ?? $t['estado']) . '</span>';
+}
+
+
+/* ---------- Plan de mejoras · fase 6: configuración del proyecto ---------- */
+
+/** Bloques de estado de una tarea. El reparto y el cronómetro funcionan por bloque. */
+const BLOQUES_TAREA = ['por_hacer' => 'Por hacer', 'en_curso' => 'En curso', 'hecha' => 'Hecha'];
+
+/** Estados propios del proyecto por bloque: ['por_hacer' => [fila, ...], 'en_curso' => [...], 'hecha' => [...]]. */
+function estados_proyecto(int $proyectoId): array
+{
+    $res = array_fill_keys(array_keys(BLOQUES_TAREA), []);
+    foreach (filas('SELECT * FROM proyecto_estados WHERE proyecto_id = ? ORDER BY orden, id', [$proyectoId]) as $e) {
+        if (isset($res[$e['bloque']])) {
+            $res[$e['bloque']][] = $e;
+        }
+    }
+    return $res;
+}
+
+/**
+ * Columnas de estado de un proyecto: los estados propios de cada bloque o, si un bloque no tiene,
+ * el estado de serie. [['clave' => 'e12'|'por_hacer', 'bloque', 'nombre', 'color', 'estado_id'], ...]
+ */
+function columnas_estado(array $estados): array
+{
+    $tonos = ['por_hacer' => 7, 'en_curso' => 1, 'hecha' => 0];
+    $cols = [];
+    foreach (BLOQUES_TAREA as $bloque => $nombre) {
+        if (!$estados[$bloque]) {
+            $cols[] = ['clave' => $bloque, 'bloque' => $bloque, 'nombre' => $nombre, 'color' => $tonos[$bloque], 'estado_id' => null];
+            continue;
+        }
+        foreach ($estados[$bloque] as $e) {
+            $cols[] = ['clave' => 'e' . $e['id'], 'bloque' => $bloque, 'nombre' => $e['nombre'], 'color' => (int) $e['color'], 'estado_id' => (int) $e['id']];
+        }
+    }
+    return $cols;
+}
+
+/** Columna en la que va una tarea: su estado propio o, si no tiene (o ya no existe), la primera de su bloque. */
+function columna_de_tarea(array $t, array $columnas): string
+{
+    foreach ($columnas as $c) {
+        if ($c['estado_id'] !== null && (int) ($t['estado_id'] ?? 0) === $c['estado_id']) {
+            return $c['clave'];
+        }
+    }
+    foreach ($columnas as $c) {
+        if ($c['bloque'] === $t['estado']) {
+            return $c['clave'];
+        }
+    }
+    return $columnas[0]['clave'];
+}
+
+/** Primer estado propio de un bloque en el proyecto (o null si el bloque no tiene). */
+function primer_estado_de_bloque(int $proyectoId, string $bloque): ?int
+{
+    $id = valor('SELECT id FROM proyecto_estados WHERE proyecto_id = ? AND bloque = ? ORDER BY orden, id LIMIT 1', [$proyectoId, $bloque]);
+    return $id ? (int) $id : null;
+}
+
+/** Coste por hora que se aplica: el del proyecto o, si no tiene, el de Ajustes. */
+function coste_hora_proyecto(array $p): float
+{
+    return $p['coste_hora'] !== null && $p['coste_hora'] !== '' ? (float) $p['coste_hora'] : (float) str_replace(',', '.', ajuste('coste_hora'));
+}
+
+/**
+ * Facturación y costes del proyecto.
+ * Ingreso: lo vendido (importes de sus servicios, sin IVA). Coste: horas reales × coste por hora.
+ * Gastos: los apuntados en el proyecto. Rentabilidad: ingreso − coste − gastos.
+ * También por servicio, con las horas estimadas frente a las reales.
+ */
+function facturacion_proyecto(array $p, array $servicios): array
+{
+    $id = (int) $p['id'];
+    $costeHora = coste_hora_proyecto($p);
+    $porServicio = [];
+    foreach ($servicios as $s) {
+        $porServicio[(int) $s['id']] = ['nombre' => $s['nombre'], 'ingreso' => (float) ($s['importe'] ?? 0), 'estimados' => 0, 'reales' => 0, 'gastos' => 0.0];
+    }
+    $porServicio[0] = ['nombre' => 'Otras tareas', 'ingreso' => 0.0, 'estimados' => 0, 'reales' => 0, 'gastos' => 0.0];
+    $tareas = filas('SELECT id, proyecto_servicio_id, minutos_estimados FROM tareas WHERE proyecto_id = ?', [$id]);
+    $reales = $tareas ? minutos_reales(array_column($tareas, 'id')) : [];
+    foreach ($tareas as $t) {
+        $sid = isset($porServicio[(int) $t['proyecto_servicio_id']]) ? (int) $t['proyecto_servicio_id'] : 0;
+        $porServicio[$sid]['estimados'] += (int) $t['minutos_estimados'];
+        $porServicio[$sid]['reales'] += $reales[(int) $t['id']] ?? 0;
+    }
+    $gastos = filas('SELECT g.*, ps.nombre AS servicio_nombre FROM proyecto_gastos g LEFT JOIN proyecto_servicios ps ON ps.id = g.proyecto_servicio_id
+                     WHERE g.proyecto_id = ? ORDER BY g.fecha DESC, g.id DESC', [$id]);
+    foreach ($gastos as $g) {
+        $sid = isset($porServicio[(int) $g['proyecto_servicio_id']]) ? (int) $g['proyecto_servicio_id'] : 0;
+        $porServicio[$sid]['gastos'] += (float) $g['importe'];
+    }
+    foreach ($porServicio as $k => &$f) {
+        $f['coste'] = round($f['reales'] / 60 * $costeHora, 2);
+        $f['rentabilidad'] = round($f['ingreso'] - $f['coste'] - $f['gastos'], 2);
+    }
+    unset($f);
+    if (!$porServicio[0]['estimados'] && !$porServicio[0]['reales'] && !$porServicio[0]['gastos']) {
+        unset($porServicio[0]);
+    }
+    $ingreso = round(array_sum(array_map(fn ($s) => (float) ($s['importe'] ?? 0), $servicios)), 2);
+    $minReales = array_sum($reales);
+    $coste = round($minReales / 60 * $costeHora, 2);
+    $totalGastos = round(array_sum(array_map(fn ($g) => (float) $g['importe'], $gastos)), 2);
+    $rent = round($ingreso - $coste - $totalGastos, 2);
+    return [
+        'ingreso' => $ingreso, 'coste_hora' => $costeHora, 'coste_hora_propio' => $p['coste_hora'] !== null,
+        'minutos_estimados' => array_sum(array_map('intval', array_column($tareas, 'minutos_estimados'))), 'minutos_reales' => $minReales,
+        'coste' => $coste, 'gastos' => $totalGastos, 'lista_gastos' => $gastos, 'rentabilidad' => $rent,
+        'margen' => $ingreso > 0 ? round($rent / $ingreso * 100, 1) : null,
+        // Precio por hora real: lo vendido entre las horas trabajadas.
+        'por_hora_real' => $minReales > 0 ? round($ingreso / ($minReales / 60), 2) : null,
+        'por_servicio' => $porServicio,
+    ];
+}
+
+/**
+ * Devuelve a «Por hacer» las tareas en curso que cumplan $donde (SQL con ?), con el primer estado
+ * propio de ese bloque en su proyecto, y cierra su tramo de cronómetro. Devuelve cuántas eran.
+ */
+function parar_tareas_en_curso(string $donde, array $params = []): int
+{
+    $ids = array_map('intval', array_column(filas("SELECT id FROM tareas WHERE estado = 'en_curso' AND ($donde)", $params), 'id'));
+    if (!$ids) {
+        return 0;
+    }
+    $lista = implode(',', $ids);
+    consulta("UPDATE registros_tiempo SET fin = GREATEST(inicio, NOW()) WHERE fin IS NULL AND tarea_id IN ($lista)");
+    consulta("UPDATE tareas t SET t.estado = 'por_hacer',
+        t.estado_id = (SELECT pe.id FROM proyecto_estados pe WHERE pe.proyecto_id = t.proyecto_id AND pe.bloque = 'por_hacer' ORDER BY pe.orden, pe.id LIMIT 1)
+        WHERE t.id IN ($lista)");
+    return count($ids);
+}
+
+
+/* ---------- Plan de mejoras · fase 7: pausas por espera del cliente ---------- */
+
+/** Motivos de una pausa. «Esperando pago» no es una pausa: es un estado que no cambia el reparto. */
+const MOTIVOS_PAUSA = [
+    'revision' => 'Revisión del cliente',
+    'aprobacion' => 'Aprobación del cliente',
+    'material' => 'Material del cliente',
+    'presupuesto' => 'Presupuesto pendiente',
+    'otro' => 'Otro motivo',
+];
+
+/** Días naturales desde una fecha (0 si es hoy). */
+function dias_desde(?string $desde, ?DateTimeImmutable $ahora = null): int
+{
+    if (!$desde) {
+        return 0;
+    }
+    $ahora ??= new DateTimeImmutable('today');
+    return max(0, (int) (new DateTimeImmutable(substr($desde, 0, 10)))->diff($ahora->setTime(0, 0))->format('%r%a'));
+}
+
+/**
+ * Pausa del proyecto entero, o null. El estado «Revisión de cliente» cuenta como pausa (motivo revisión)
+ * aunque no se haya pulsado «Pausar»: así deja de ocupar días en el reparto.
+ */
+function pausa_proyecto(array $p): ?array
+{
+    if (!empty($p['pausa_motivo'])) {
+        return ['motivo' => $p['pausa_motivo'], 'texto' => MOTIVOS_PAUSA[$p['pausa_motivo']] ?? $p['pausa_motivo'], 'desde' => $p['pausa_desde'],
+            'dias' => dias_desde($p['pausa_desde'] ?? null), 'nota' => $p['pausa_nota'] ?? null, 'por_estado' => false];
+    }
+    if (($p['estado'] ?? '') === 'revision_cliente') {
+        return ['motivo' => 'revision', 'texto' => 'Revisión de cliente', 'desde' => $p['estado_cambiado'] ?? null,
+            'dias' => dias_desde($p['estado_cambiado'] ?? null), 'nota' => null, 'por_estado' => true];
+    }
+    return null;
+}
+
+/** ¿Está parado el semáforo? Con la entrega fija nunca: sigue contando aunque esté en pausa. */
+function semaforo_en_pausa(array $p, ?string $pausaServicio = null): bool
+{
+    if (!empty($p['entrega_fija'])) {
+        return false;
+    }
+    return pausa_proyecto($p) !== null || !empty($pausaServicio);
+}
+
+/** Texto de la pausa: «Revisión del cliente · hace 3 días». */
+function texto_pausa(array $pausa): string
+{
+    $d = (int) $pausa['dias'];
+    return $pausa['texto'] . ' · ' . ($d === 0 ? 'desde hoy' : ($d === 1 ? 'desde ayer' : "hace $d días"));
+}
+
+/** Insignia «En pausa» con el motivo y los días. */
+function pausa_html(?array $pausa, bool $corta = false): string
+{
+    if (!$pausa) {
+        return '';
+    }
+    return '<span class="pausa-insignia" title="' . e(texto_pausa($pausa) . ($pausa['nota'] ? ' · ' . $pausa['nota'] : '')) . '">' . icono('pausa_circulo', 'icono icono--mini')
+        . '<span>' . ($corta ? 'En pausa' : e(texto_pausa($pausa))) . '</span></span>';
+}
+
+/** Lo que queda (minutos) de las tareas sin hacer de un proyecto, o solo de un servicio suyo. */
+function minutos_pendientes(int $proyectoId, ?int $proyectoServicioId = null): int
+{
+    $sql = "SELECT id, minutos_estimados FROM tareas WHERE proyecto_id = ? AND estado <> 'hecha'";
+    $params = [$proyectoId];
+    if ($proyectoServicioId) {
+        $sql .= ' AND proyecto_servicio_id = ?';
+        $params[] = $proyectoServicioId;
+    }
+    $tareas = filas($sql, $params);
+    $reales = $tareas ? minutos_reales(array_column($tareas, 'id')) : [];
+    return array_sum(array_map(fn ($t) => minutos_restantes((int) $t['minutos_estimados'], $reales[(int) $t['id']] ?? 0), $tareas));
+}
+
+/** Todo lo que está en pausa ahora: proyectos enteros (también en Revisión de cliente) y servicios. Para «Hoy». */
+function pausas_activas(?int $proyectoId = null): array
+{
+    $res = [];
+    $filtro = $proyectoId ? ' AND p.id = ' . (int) $proyectoId : '';
+    foreach (filas("SELECT p.*, c.nombre_comercial AS cliente_nombre FROM proyectos p LEFT JOIN clientes c ON c.id = p.cliente_id
+                    WHERE (p.pausa_motivo IS NOT NULL OR p.estado = 'revision_cliente')$filtro ORDER BY p.pausa_desde, p.estado_cambiado") as $p) {
+        $res[] = ['tipo' => 'proyecto', 'proyecto' => $p, 'servicio' => null, 'pausa' => pausa_proyecto($p), 'minutos' => minutos_pendientes((int) $p['id'])];
+    }
+    foreach (filas("SELECT ps.*, p.nombre AS proyecto_nombre, p.cliente_id, p.estado AS proyecto_estado, p.pausa_motivo AS proyecto_pausa, c.nombre_comercial AS cliente_nombre
+                    FROM proyecto_servicios ps JOIN proyectos p ON p.id = ps.proyecto_id LEFT JOIN clientes c ON c.id = p.cliente_id
+                    WHERE ps.pausa_motivo IS NOT NULL$filtro ORDER BY ps.pausa_desde") as $s) {
+        $pausa = ['motivo' => $s['pausa_motivo'], 'texto' => MOTIVOS_PAUSA[$s['pausa_motivo']] ?? $s['pausa_motivo'], 'desde' => $s['pausa_desde'],
+            'dias' => dias_desde($s['pausa_desde']), 'nota' => $s['pausa_nota'], 'por_estado' => false];
+        $res[] = ['tipo' => 'servicio', 'proyecto' => ['id' => $s['proyecto_id'], 'nombre' => $s['proyecto_nombre'], 'cliente_nombre' => $s['cliente_nombre']],
+            'servicio' => $s, 'pausa' => $pausa, 'minutos' => minutos_pendientes((int) $s['proyecto_id'], (int) $s['id'])];
+    }
+    return $res;
+}
+
+/**
+ * Al reanudar, la app recoloca: calcula el plan con el trabajo que vuelve y, si el proyecto ya no llega
+ * a su entrega y la entrega no es fija, la mueve al día en que el plan lo termina. Una entrega fija no se mueve.
+ * Devuelve [minutos que vuelven, fecha de entrega nueva o null, fecha en que termina el plan o null].
+ */
+function recolocar_tras_pausa(int $proyectoId, ?int $proyectoServicioId = null): array
+{
+    $minutos = minutos_pendientes($proyectoId, $proyectoServicioId);
+    $p = fila('SELECT * FROM proyectos WHERE id = ?', [$proyectoId]);
+    $plan = plan_calcular();
+    $fin = null;
+    foreach ($plan['tareas'] as $id => $r) {
+        if ((int) ($plan['info'][$id]['proyecto_id'] ?? 0) === $proyectoId && (!$fin || $r['ultimo'] > $fin)) {
+            $fin = $r['ultimo'];
+        }
+    }
+    $nueva = null;
+    if ($fin && $p['fecha_entrega'] && $fin > $p['fecha_entrega'] && !(int) $p['entrega_fija']) {
+        $nueva = $fin;
+        consulta('UPDATE proyectos SET fecha_entrega = ?, actualizado = NOW() WHERE id = ?', [$nueva, $proyectoId]);
+    }
+    return [$minutos, $nueva, $fin];
+}
+
+/** Aviso tras reanudar: cuántas horas vuelven al plan y qué pasa con la entrega. */
+function aviso_reanudar(string $que, array $p, array $r): string
+{
+    [$minutos, $nueva, $fin] = $r;
+    $m = $que . ' reanudado: vuelven ' . formato_horas($minutos) . ' al plan, colocadas según su urgencia.';
+    if ($nueva) {
+        $m .= ' No llegaba a la entrega del ' . fecha($p['fecha_entrega']) . ': pasa al ' . fecha($nueva) . '.';
+    } elseif ($fin && $p['fecha_entrega'] && $fin > $p['fecha_entrega'] && (int) $p['entrega_fija']) {
+        $m .= ' Atención: la entrega es fija (' . fecha($p['fecha_entrega']) . ') y el plan termina el ' . fecha($fin) . '.';
+    }
+    return $m;
 }

@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos', '012_proyectos']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos', '012_proyectos', '013_tareas_clickup', '014_configuracion_proyecto', '015_pausas']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -593,6 +593,156 @@ $_POST['volver'] = 'proyecto';
 comprobar('volver pedido al proyecto: pestaña Archivos', volver_de(['cliente_id' => 3, 'proyecto_id' => $blanco], 'documentos'), '/proyectos/' . $blanco . '#archivos');
 $_POST = [];
 comprobar('ruta de un documento sin cliente', str_ends_with(ruta_doc(['cliente_id' => null, 'proyecto_id' => $blanco, 'archivo' => '../x.pdf']), 'proyectos/' . $blanco . '/x.pdf'), true);
+
+echo "Tareas como ClickUp (fase 5)\n";
+$tipoT = (int) valor('SELECT id FROM tipos_tarea ORDER BY orden LIMIT 1');
+$p5 = insertar('proyectos', ['nombre' => 'Fase 5', 'cliente_id' => null, 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'estado' => 'en_curso', 'fecha_inicio' => '2026-01-05', 'estado_cambiado' => date('Y-m-d H:i:s'), 'creado' => date('Y-m-d H:i:s')]);
+$ps5 = insertar('proyecto_servicios', ['proyecto_id' => $p5, 'nombre' => 'Web', 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'orden' => 1]);
+// Migración: una subtarea «de antes» (sin checklist) pasa a un checklist sin perder nada.
+$vieja = insertar('tareas', ['proyecto_id' => $p5, 'nombre' => 'Vieja', 'tipo_tarea_id' => $tipoT, 'minutos_estimados' => 60, 'creada' => date('Y-m-d H:i:s')]);
+insertar('subtareas', ['tarea_id' => $vieja, 'texto' => 'Paso 1', 'hecha' => 1, 'orden' => 1]);
+insertar('subtareas', ['tarea_id' => $vieja, 'texto' => 'Paso 2', 'orden' => 2]);
+(require __DIR__ . '/../database/migraciones/013_tareas_clickup.php')(bd());
+$cl = checklists_de_tarea($vieja);
+comprobar('migración: las subtareas pasan a un checklist', [count($cl), $cl[0]['titulo'], array_column($cl[0]['elementos'], 'texto'), $cl[0]['hechos']], [1, 'Checklist', ['Paso 1', 'Paso 2'], 1]);
+comprobar('migración: nada sin checklist', (int) valor('SELECT COUNT(*) FROM subtareas WHERE checklist_id IS NULL'), 0);
+comprobar('migración repetida no duplica', (function () use ($vieja) { (require __DIR__ . '/../database/migraciones/013_tareas_clickup.php')(bd()); return count(checklists_de_tarea($vieja)); })(), 1);
+$otro = insertar('checklists', ['tarea_id' => $vieja, 'titulo' => 'Antes de entregar', 'orden' => 2]);
+anadir_elemento_checklist($vieja, 'Revisar ortografía', 0, null, $otro);
+anadir_elemento_checklist($vieja, 'Paso 3');
+$cl = checklists_de_tarea($vieja);
+comprobar('varios checklists con su título y progreso', array_map(fn ($c) => $c['titulo'] . ' ' . $c['hechos'] . '/' . count($c['elementos']), $cl), ['Checklist 1/3', 'Antes de entregar 0/1']);
+$sinCl = insertar('tareas', ['proyecto_id' => $p5, 'nombre' => 'Sin checklist', 'tipo_tarea_id' => $tipoT, 'creada' => date('Y-m-d H:i:s')]);
+anadir_elemento_checklist($sinCl, 'Primero');
+comprobar('el primer elemento crea el checklist', array_column(checklists_de_tarea($sinCl), 'titulo'), ['Checklist']);
+crear_tareas_biblioteca($p5, null, [(int) $pt1['id'] => 30]);
+comprobar('biblioteca: el checklist copiado tiene su checklist', (int) valor('SELECT COUNT(*) FROM subtareas s JOIN tareas t ON t.id = s.tarea_id WHERE t.proyecto_id = ? AND s.checklist_id IS NULL', [$p5]), 0);
+// Subtareas de verdad.
+$madre = insertar('tareas', ['proyecto_id' => $p5, 'proyecto_servicio_id' => $ps5, 'nombre' => 'Diseño web', 'tipo_tarea_id' => $tipoT, 'minutos_estimados' => 240, 'creada' => date('Y-m-d H:i:s')]);
+[$h1, $antes] = crear_subtarea(fila('SELECT * FROM tareas WHERE id = ?', [$madre]), 'Home', 120, $tipoT);
+[$h2, $antes2] = crear_subtarea(fila('SELECT * FROM tareas WHERE id = ?', [$madre]), 'Contacto', 60, $tipoT);
+comprobar('primera subtarea: la madre pasa a la suma de sus hijas', [$antes, $antes2, (int) valor('SELECT minutos_estimados FROM tareas WHERE id = ?', [$madre])], [240, 0, 0]);
+comprobar('la subtarea hereda proyecto y servicio', array_map('intval', array_values(fila('SELECT proyecto_id, proyecto_servicio_id, padre_id FROM tareas WHERE id = ?', [$h1]))), [$p5, $ps5, $madre]);
+$fm = fila('SELECT t.*, ' . sql_cuentas_tarea() . ' FROM tareas t WHERE t.id = ?', [$madre]);
+comprobar('duración de la madre = suma de las hijas', [minutos_tarea_total($fm), (int) $fm['n_hijas']], [180, 2]);
+$hija = fila('SELECT * FROM tareas WHERE id = ?', [$h1]);
+$falla = false;
+try { crear_subtarea($hija, 'Nieta', 10, $tipoT); } catch (InvalidArgumentException) { $falla = true; }
+comprobar('una subtarea no tiene subtareas', $falla, true);
+$enPlan = array_filter(tareas_para_plan(), fn ($t) => in_array((int) $t['id'], [$madre, $h1, $h2], true));
+comprobar('el reparto coloca las hijas, no la madre', array_map(fn ($t) => (int) $t['id'], array_values($enPlan)), [$h1, $h2]);
+consulta('INSERT INTO registros_tiempo (tarea_id, inicio, fin) VALUES (?, ?, ?)', [$madre, '2026-12-01 09:00:00', '2026-12-01 09:30:00']);
+$soloP5 = array_values(array_filter(tareas_para_plan(), fn ($t) => (int) $t['proyecto_id'] === $p5 && in_array((int) $t['id'], [$madre, $h1, $h2], true)));
+comprobar('sin tiempo doble: lo que queda es lo de las hijas', array_sum(array_column($soloP5, 'restantes')), 180);
+$planP5 = plan_calcular([], $lunes, $soloP5);
+comprobar('sin tiempo doble: el plan coloca 3 h', array_sum(array_column($planP5['tareas'], 'colocados')), 180);
+$tp5 = array_filter(tareas_proyecto($p5), fn ($t) => in_array((int) $t['id'], [$madre, $h1, $h2], true));
+comprobar('sin tiempo doble: suma del proyecto', array_sum(array_column($tp5, 'minutos_estimados')), 180);
+mover_orden('tareas', $h2, 'arriba', 'padre_id', $madre);
+comprobar('ordenar subtareas entre hermanas', array_map('intval', array_column(filas('SELECT id FROM tareas WHERE padre_id = ? ORDER BY orden', [$madre]), 'id')), [$h2, $h1]);
+$tops = array_map('intval', array_column(filas('SELECT id FROM tareas WHERE proyecto_id = ? AND padre_id IS NULL ORDER BY orden, id', [$p5]), 'id'));
+mover_orden('tareas', $madre, 'arriba', 'proyecto_id', $p5, 'padre_id IS NULL');
+$tops2 = array_map('intval', array_column(filas('SELECT id FROM tareas WHERE proyecto_id = ? AND padre_id IS NULL ORDER BY orden, id', [$p5]), 'id'));
+comprobar('ordenar tareas sin contar las subtareas', array_search($madre, $tops2, true), array_search($madre, $tops, true) - 1);
+// Fecha de inicio de la tarea: el reparto no la pone antes.
+$ini = insertar('tareas', ['proyecto_id' => $p5, 'nombre' => 'Con inicio', 'tipo_tarea_id' => $tipoT, 'minutos_estimados' => 60, 'fecha_inicio' => '2026-12-16', 'creada' => date('Y-m-d H:i:s')]);
+$fi = array_values(array_filter(tareas_para_plan(), fn ($t) => (int) $t['id'] === $ini));
+comprobar('inicio de la tarea (más tarde que el del proyecto)', $fi[0]['fecha_inicio'], '2026-12-16');
+comprobar('el reparto respeta el inicio de la tarea', plan_calcular([], $lunes, $fi)['tareas'][$ini]['primero'], '2026-12-16');
+// Comentarios.
+insertar('comentarios', ['proyecto_id' => $p5, 'tarea_id' => $h1, 'texto' => 'Falta el logo', 'creado' => '2026-12-14 10:00:00']);
+insertar('comentarios', ['proyecto_id' => $p5, 'tarea_id' => null, 'texto' => 'Cliente contento', 'creado' => '2026-12-14 11:00:00']);
+comprobar('comentarios de la tarea', array_column(comentarios($h1), 'texto'), ['Falta el logo']);
+comprobar('comentarios del proyecto: los suyos y los de sus tareas', array_map(fn ($c) => $c['texto'] . ' · ' . ($c['tarea_nombre'] ?? 'proyecto'), comentarios(null, $p5)), ['Cliente contento · proyecto', 'Falta el logo · Home']);
+consulta('DELETE FROM tareas WHERE id = ?', [$madre]);
+comprobar('al borrar la madre se van sus subtareas y comentarios', [(int) valor('SELECT COUNT(*) FROM tareas WHERE padre_id = ?', [$madre]), (int) valor('SELECT COUNT(*) FROM comentarios WHERE tarea_id = ?', [$h1])], [0, 0]);
+
+echo "Configuración del proyecto (fase 6)\n";
+$p6 = insertar('proyectos', ['nombre' => 'Fase 6', 'cliente_id' => null, 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'estado' => 'en_curso', 'estado_cambiado' => date('Y-m-d H:i:s'), 'creado' => date('Y-m-d H:i:s')]);
+$cols = columnas_estado(estados_proyecto($p6));
+comprobar('sin estados propios: los tres de serie', array_column($cols, 'nombre'), ['Por hacer', 'En curso', 'Hecha']);
+$eDis = insertar('proyecto_estados', ['proyecto_id' => $p6, 'bloque' => 'en_curso', 'nombre' => 'Diseñando', 'color' => 1, 'orden' => 1]);
+$eRev = insertar('proyecto_estados', ['proyecto_id' => $p6, 'bloque' => 'en_curso', 'nombre' => 'Revisión interna', 'color' => 2, 'orden' => 2]);
+$cols = columnas_estado(estados_proyecto($p6));
+comprobar('estados propios dentro de su bloque', array_map(fn ($c) => $c['bloque'] . ':' . $c['nombre'], $cols), ['por_hacer:Por hacer', 'en_curso:Diseñando', 'en_curso:Revisión interna', 'hecha:Hecha']);
+comprobar('tarea sin estado propio va al primero de su bloque', columna_de_tarea(['estado' => 'en_curso', 'estado_id' => null], $cols), 'e' . $eDis);
+comprobar('tarea con estado propio va a su columna', columna_de_tarea(['estado' => 'en_curso', 'estado_id' => $eRev], $cols), 'e' . $eRev);
+comprobar('primer estado de un bloque', [primer_estado_de_bloque($p6, 'en_curso'), primer_estado_de_bloque($p6, 'hecha')], [$eDis, null]);
+$t6 = insertar('tareas', ['proyecto_id' => $p6, 'nombre' => 'Maqueta', 'tipo_tarea_id' => $tipoT, 'minutos_estimados' => 120, 'estado' => 'en_curso', 'estado_id' => $eRev, 'creada' => date('Y-m-d H:i:s')]);
+empezar_cronometro($t6);
+$ePor = insertar('proyecto_estados', ['proyecto_id' => $p6, 'bloque' => 'por_hacer', 'nombre' => 'Pendiente de material', 'color' => 7, 'orden' => 1]);
+comprobar('parar las tareas en curso', parar_tareas_en_curso('proyecto_id = ?', [$p6]), 1);
+comprobar('parada: Por hacer, primer estado de ese bloque y cronómetro cerrado', [valor('SELECT estado FROM tareas WHERE id = ?', [$t6]), (int) valor('SELECT estado_id FROM tareas WHERE id = ?', [$t6]), (int) valor('SELECT COUNT(*) FROM registros_tiempo WHERE fin IS NULL')], ['por_hacer', $ePor, 0]);
+comprobar('el reparto sigue por bloque (estado propio de Por hacer entra)', in_array($t6, array_map(fn ($t) => (int) $t['id'], tareas_para_plan()), true), true);
+// Facturación.
+comprobar('coste por hora de serie: 0 (se pone en Ajustes)', ajuste('coste_hora'), '0');
+$ps6a = insertar('proyecto_servicios', ['proyecto_id' => $p6, 'nombre' => 'Web', 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'importe' => 1500, 'orden' => 1]);
+$ps6b = insertar('proyecto_servicios', ['proyecto_id' => $p6, 'nombre' => 'Fotos', 'tipo_proyecto_id' => (int) $porClave['foto']['id'], 'importe' => 500, 'orden' => 2]);
+consulta('UPDATE tareas SET proyecto_servicio_id = ? WHERE id = ?', [$ps6a, $t6]);
+consulta('DELETE FROM registros_tiempo WHERE tarea_id = ?', [$t6]);
+insertar('registros_tiempo', ['tarea_id' => $t6, 'inicio' => '2026-12-01 09:00:00', 'fin' => '2026-12-01 13:00:00']);
+insertar('proyecto_gastos', ['proyecto_id' => $p6, 'proyecto_servicio_id' => $ps6b, 'concepto' => 'Alquiler de estudio', 'importe' => 200, 'fecha' => '2026-12-02', 'creado' => date('Y-m-d H:i:s')]);
+guardar_ajuste('coste_hora', '30');
+$pf = fila('SELECT * FROM proyectos WHERE id = ?', [$p6]);
+$serv6 = filas('SELECT * FROM proyecto_servicios WHERE proyecto_id = ? ORDER BY orden', [$p6]);
+$f6 = facturacion_proyecto($pf, $serv6);
+comprobar('ingreso, coste (4 h × 30 €), gastos y rentabilidad', [$f6['ingreso'], $f6['coste'], $f6['gastos'], $f6['rentabilidad'], $f6['margen']], [2000.0, 120.0, 200.0, 1680.0, 84.0]);
+comprobar('horas estimadas frente a reales', [$f6['minutos_estimados'], $f6['minutos_reales']], [120, 240]);
+comprobar('por servicio', array_map(fn ($s) => $s['nombre'] . ' ' . $s['rentabilidad'], array_values($f6['por_servicio'])), ['Web 1380', 'Fotos 300']);
+actualizar('proyectos', $p6, ['coste_hora' => 40]);
+$f6 = facturacion_proyecto(fila('SELECT * FROM proyectos WHERE id = ?', [$p6]), $serv6);
+comprobar('el coste por hora del proyecto manda sobre el de Ajustes', [$f6['coste_hora'], $f6['coste']], [40.0, 160.0]);
+$vacio6 = insertar('proyectos', ['nombre' => 'Vacío', 'cliente_id' => null, 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'estado' => 'en_curso', 'estado_cambiado' => date('Y-m-d H:i:s'), 'creado' => date('Y-m-d H:i:s')]);
+comprobar('proyecto sin tareas: sin horas de otros proyectos', facturacion_proyecto(fila('SELECT * FROM proyectos WHERE id = ?', [$vacio6]), [])['minutos_reales'], 0);
+guardar_ajuste('coste_hora', '0');
+
+echo "Pausas (fase 7)\n";
+$enPlan = fn (int $id) => in_array($id, array_map(fn ($t) => (int) $t['id'], tareas_para_plan()), true);
+$ahora7 = date('Y-m-d H:i:s');
+$p7 = insertar('proyectos', ['nombre' => 'Fase 7', 'cliente_id' => null, 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'estado' => 'en_curso', 'estado_cambiado' => $ahora7, 'creado' => $ahora7, 'fecha_entrega' => date('Y-m-d', strtotime('-1 day'))]);
+$ps7a = insertar('proyecto_servicios', ['proyecto_id' => $p7, 'nombre' => 'Web', 'tipo_proyecto_id' => (int) $porClave['web']['id'], 'importe' => 0, 'orden' => 1]);
+$ps7b = insertar('proyecto_servicios', ['proyecto_id' => $p7, 'nombre' => 'Fotos', 'tipo_proyecto_id' => (int) $porClave['foto']['id'], 'importe' => 0, 'orden' => 2]);
+$t7a = insertar('tareas', ['proyecto_id' => $p7, 'proyecto_servicio_id' => $ps7a, 'nombre' => 'Maqueta web', 'tipo_tarea_id' => $tipoT, 'minutos_estimados' => 90, 'creada' => $ahora7]);
+$t7b = insertar('tareas', ['proyecto_id' => $p7, 'proyecto_servicio_id' => $ps7b, 'nombre' => 'Sesión de fotos', 'tipo_tarea_id' => $tipoT, 'minutos_estimados' => 60, 'creada' => $ahora7]);
+comprobar('sin pausa: las dos tareas en el reparto', [$enPlan($t7a), $enPlan($t7b)], [true, true]);
+comprobar('minutos pendientes del proyecto y de un servicio', [minutos_pendientes($p7), minutos_pendientes($p7, $ps7b)], [150, 60]);
+// Pausa de un servicio: solo salen sus tareas, y se para su cronómetro.
+consulta("UPDATE tareas SET estado = 'en_curso' WHERE id = ?", [$t7b]);
+empezar_cronometro($t7b);
+actualizar('proyecto_servicios', $ps7b, ['pausa_motivo' => 'material', 'pausa_desde' => $ahora7, 'pausa_nota' => 'Faltan las fotos']);
+comprobar('pausar un servicio para su tarea en curso', parar_tareas_en_curso('proyecto_servicio_id = ?', [$ps7b]), 1);
+comprobar('servicio en pausa: sale del reparto solo lo suyo', [$enPlan($t7a), $enPlan($t7b)], [true, false]);
+$pf7 = fila('SELECT * FROM proyectos WHERE id = ?', [$p7]);
+comprobar('servicio en pausa: semáforo de su tarea parado', semaforo_en_pausa($pf7, 'material'), true);
+comprobar('pausas activas del proyecto (servicio)', array_map(fn ($a) => $a['tipo'] . ':' . $a['pausa']['motivo'] . ':' . $a['minutos'], pausas_activas($p7)), ['servicio:material:60']);
+actualizar('proyecto_servicios', $ps7b, ['pausa_motivo' => null, 'pausa_desde' => null, 'pausa_nota' => null]);
+// Pausa del proyecto entero.
+actualizar('proyectos', $p7, ['pausa_motivo' => 'aprobacion', 'pausa_desde' => date('Y-m-d H:i:s', strtotime('-3 days'))]);
+$pf7 = fila('SELECT * FROM proyectos WHERE id = ?', [$p7]);
+comprobar('proyecto en pausa: todo fuera del reparto', [$enPlan($t7a), $enPlan($t7b)], [false, false]);
+comprobar('proyecto en pausa: motivo y días', [pausa_proyecto($pf7)['texto'], pausa_proyecto($pf7)['dias']], [MOTIVOS_PAUSA['aprobacion'], 3]);
+comprobar('proyecto en pausa: semáforo parado', [semaforo_en_pausa($pf7), semaforo_proyecto($pf7)], [true, null]);
+comprobar('aparece en las pausas de Hoy', in_array($p7, array_map(fn ($a) => (int) $a['proyecto']['id'], pausas_activas()), true), true);
+actualizar('proyectos', $p7, ['entrega_fija' => 1]);
+comprobar('con entrega fija el semáforo sigue contando', semaforo_en_pausa(fila('SELECT * FROM proyectos WHERE id = ?', [$p7])), false);
+actualizar('proyectos', $p7, ['pausa_motivo' => null, 'pausa_desde' => null, 'entrega_fija' => 0]);
+// Revisión de cliente cuenta como pausa; esperando pago no cambia el reparto.
+actualizar('proyectos', $p7, ['estado' => 'revision_cliente']);
+$pf7 = fila('SELECT * FROM proyectos WHERE id = ?', [$p7]);
+comprobar('revisión de cliente: fuera del reparto y pausa por estado', [$enPlan($t7a), pausa_proyecto($pf7)['por_estado']], [false, true]);
+actualizar('proyectos', $p7, ['estado' => 'esperando_pago']);
+comprobar('esperando pago: sigue en el reparto', $enPlan($t7a), true);
+actualizar('proyectos', $p7, ['estado' => 'en_curso']);
+// Al reanudar: la entrega se mueve si no llega, salvo que sea fija.
+actualizar('proyectos', $p7, ['entrega_fija' => 1]);
+$entregaAntes = valor('SELECT fecha_entrega FROM proyectos WHERE id = ?', [$p7]);
+[$m7, $nueva7, $fin7] = recolocar_tras_pausa($p7);
+comprobar('reanudar con entrega fija: la fecha no se mueve', [$m7, $nueva7, valor('SELECT fecha_entrega FROM proyectos WHERE id = ?', [$p7])], [150, null, $entregaAntes]);
+comprobar('el aviso advierte de la entrega fija', str_contains(aviso_reanudar('Proyecto', fila('SELECT * FROM proyectos WHERE id = ?', [$p7]), [$m7, $nueva7, $fin7]), 'la entrega es fija'), true);
+actualizar('proyectos', $p7, ['entrega_fija' => 0]);
+[, $nueva7, $fin7] = recolocar_tras_pausa($p7);
+comprobar('reanudar sin entrega fija: pasa al día en que termina el plan', [$nueva7 === $fin7, valor('SELECT fecha_entrega FROM proyectos WHERE id = ?', [$p7]) === $fin7, $fin7 > $entregaAntes], [true, true, true]);
+consulta('DELETE FROM tareas WHERE proyecto_id = ?', [$p7]);
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);
