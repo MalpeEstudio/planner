@@ -212,9 +212,26 @@ Las plantillas actuales (hoy «Servicios», con tareas y horas) son también el 
 3. **Visible siempre**: una etiqueta «En espera · desde hace N días» en la tarea y el proyecto, un apartado «Esperando al cliente» en Hoy y un filtro en la lista de proyectos, para que no se olvide.
 4. **Al volver de la espera**: aviso «Vuelve al plan: X h de trabajo» y recolocación automática.
 
-**Pendiente de decidir:** ver preguntas.
+### Decisiones sobre la espera (21/12/2026)
 
-## 11. Preguntas para decidir (iniciales)
+- **Revisión de cliente**: el proyecto sale del reparto y su semáforo se pausa, **salvo que tenga fecha de entrega fija**. En ese caso el semáforo sigue contando, porque la fecha no se mueve.
+  - ➕ Hace falta una casilla «Fecha de entrega fija» en el proyecto.
+- **Esperando pago**: no afecta al reparto. Es posterior, para la factura.
+- **Dos niveles de pausa**, los dos necesarios:
+  - **Por servicio** del proyecto (Web, Foto, Diseño…): se paralizan **todas las tareas de ese servicio** y los demás siguen.
+  - **Proyecto entero**.
+  - No hay pausa de una tarea suelta.
+- **Página de inicio (Hoy)**: todo lo que esté en pausa aparece, con su motivo y desde cuándo.
+- **Al volver de la pausa**: la app lo recoloca según su urgencia frente al resto. Si hay tareas más urgentes, o con fecha fija de entrega, esas van primero y lo que vuelve pasa a fechas posteriores.
+- **Fecha de entrega al volver**: la decide la app según el resto de tareas. Una fecha fija no se mueve nunca.
+
+### Otras decisiones (21/12/2026)
+
+- **Precio del catálogo**: un precio fijo por plantilla/servicio que se cambia a mano en cada presupuesto.
+- **Lo que no tiene tareas** (alquiler de estudio, hora de estudio): servicio del catálogo **sin tareas**.
+- **Bloques de Etera en ClickUp**: son **fases de trabajo**, pensadas para subvenciones. Se dejan para más adelante.
+
+## 11. Preguntas iniciales (ya respondidas en los puntos 8 a 10)
 
 1. **IVA en presupuestos**: ¿se mantiene «I.V.A. no incluido» sin calcularlo, o se calcula (21 % por defecto, cambiable por línea) y se muestra el total con IVA?
 2. **Precio en el catálogo (@)**: ¿precio calculado (horas de la plantilla × €/h) o un precio fijo que pones tú en cada servicio?
