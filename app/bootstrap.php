@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const RAIZ = __DIR__ . '/..';
-const VERSION_APP = '0.8.0';
+const VERSION_APP = '0.9.0';
 
 $archivoConfig = getenv('PLANNER_CONFIG') ?: RAIZ . '/config.php';
 if (!is_file($archivoConfig)) {
@@ -65,6 +65,7 @@ require __DIR__ . '/presupuestos.php';
 require __DIR__ . '/propuestas.php';
 require __DIR__ . '/disenos.php';
 require __DIR__ . '/interfaz.php';
+require __DIR__ . '/contactos.php';
 
 function config(string $clave, mixed $defecto = null): mixed
 {

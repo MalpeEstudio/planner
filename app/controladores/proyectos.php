@@ -11,7 +11,8 @@ function proyecto(int $id): array
 
 function opciones_clientes(?int $incluir = null): array
 {
-    $filas = filas('SELECT id, nombre_comercial FROM clientes WHERE archivado = 0 OR id = ? ORDER BY nombre_comercial', [$incluir ?? 0]);
+    // Los proveedores no salen: los proyectos, presupuestos y propuestas son para clientes.
+    $filas = filas("SELECT id, nombre_comercial FROM clientes WHERE (archivado = 0 AND tipo_contacto = 'cliente') OR id = ? ORDER BY nombre_comercial", [$incluir ?? 0]);
     return ['' => 'Sin cliente (proyecto propio)'] + array_column($filas, 'nombre_comercial', 'id');
 }
 

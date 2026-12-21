@@ -44,7 +44,8 @@ TOKEN="$(csrf /)"
 
 echo "Páginas"
 for p in / /clientes /clientes/nuevo /proyectos /proyectos/nuevo /tareas/nueva /calendario /kanban /gantt \
-         /presupuestos /presupuestos/nuevo /propuestas /propuestas/nueva /plantillas /perfil /ajustes /tipos-tarea /servicios; do
+         /presupuestos /presupuestos/nuevo /propuestas /propuestas/nueva /plantillas /perfil /ajustes /tipos-tarea /servicios \
+         /clientes?ver=empresas /clientes?ver=personas /clientes/importar; do
   c="$(codigo "$p")"
   if [ "$c" = 200 ]; then echo "  ok  $p"; else falla "$p da $c"; fi
 done
@@ -68,6 +69,20 @@ for p in "/clientes/$CLIENTE" "/plantillas/$PLANTILLA" "/presupuestos/$PRES" "/p
   c="$(codigo "$p")"
   if [ "$c" = 200 ]; then echo "  ok  $p"; else falla "$p da $c"; fi
 done
+
+echo "Importar contactos"
+printf 'Nombre;NIF/CIF;Email;Población;Tipo de contacto\nCliente de prueba;B12345678;a@b.es;Cáceres;Cliente\nImprenta de prueba;B06999888;;Badajoz;Proveedor\n' > "$SALIDA/contactos.csv"
+TOKEN="$(csrf /clientes/importar)"
+r="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b "$COOKIES" -c "$COOKIES" --form-string "_csrf=$TOKEN" -F "archivo=@$SALIDA/contactos.csv;type=text/csv" "$BASE/clientes/importar")"
+ARCHIVO="$(echo "$r" | grep -o 'archivo=[a-f0-9]*' | cut -d= -f2 || true)"
+[ -n "$ARCHIVO" ] && echo "  ok  subido" || falla "subir CSV: $r"
+c="$(codigo "/clientes/importar?archivo=$ARCHIVO")"; [ "$c" = 200 ] && echo "  ok  columnas" || falla "columnas da $c"
+COLS=(columna[0]=nombre_comercial columna[1]=nif columna[2]=correo columna[3]=poblacion columna[4]=tipo_contacto)
+rev="$(curl -s -b "$COOKIES" -c "$COOKIES" --data-urlencode "_csrf=$TOKEN" --data-urlencode "archivo=$ARCHIVO" $(printf -- '--data-urlencode %s ' "${COLS[@]}") "$BASE/clientes/importar/revisar")"
+echo "$rev" | grep -q 'Ya existe' && echo "  ok  duplicado detectado" || falla "no detecta el duplicado por NIF"
+r="$(enviar /clientes/importar/confirmar "archivo=$ARCHIVO" "${COLS[@]}" 'accion[2]=actualizar')"
+case "$r" in 303*/clientes) echo "  ok  importado";; *) falla "importar: $r";; esac
+curl -s -b "$COOKIES" "$BASE/clientes" | grep -q 'Imprenta de prueba' && echo "  ok  el proveedor sale en la lista" || falla "el contacto importado no sale"
 
 echo "PDF"
 pdf() {

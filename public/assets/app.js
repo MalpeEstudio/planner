@@ -663,7 +663,8 @@
       return filas.filter(function (f, i) {
         for (var k = 0; k < filtros.length; k++) {
           var v = filtros[k].value;
-          if (v !== '' && f.getAttribute('data-f-' + filtros[k].getAttribute('data-tabla-filtro')) !== v) return false;
+          // Un dato con varios valores (etiquetas) los lleva separados por «|».
+          if (v !== '' && (f.getAttribute('data-f-' + filtros[k].getAttribute('data-tabla-filtro')) || '').split('|').indexOf(v) < 0) return false;
         }
         for (var j = 0; j < palabras.length; j++) {
           if (textos[i].indexOf(palabras[j]) === -1) return false;
@@ -793,4 +794,53 @@
       else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
     }
   });
+})();
+
+// Plan de mejoras · fase 2: pestañas de la ficha del contacto. Sin JavaScript se ve todo seguido.
+(function () {
+  var nav = document.querySelector('[data-pestanas]');
+  if (!nav) return;
+  var partes = Array.prototype.slice.call(document.querySelectorAll('[data-pestana]'));
+  var enlaces = Array.prototype.slice.call(nav.querySelectorAll('[data-pestana-enlace]'));
+  if (!partes.length) return;
+  document.documentElement.classList.add('con-pestanas');
+
+  function mostrar(clave, destino) {
+    partes.forEach(function (p) { p.hidden = p.getAttribute('data-pestana') !== clave; });
+    enlaces.forEach(function (a) {
+      var activa = a.getAttribute('data-pestana-enlace') === clave;
+      a.classList.toggle('ficha__pestana--activa', activa);
+      if (activa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (destino && destino.getAttribute('data-pestana') === null) destino.scrollIntoView({ block: 'start' });
+  }
+
+  // La pestaña que contiene lo que pide la dirección (#notas, #nota-12, #contactos, #documentos...).
+  function desdeHash() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var el = id ? document.getElementById(id) : null;
+    var parte = el ? el.closest('[data-pestana]') : null;
+    mostrar(parte ? parte.getAttribute('data-pestana') : partes[0].getAttribute('data-pestana'), el);
+  }
+
+  enlaces.forEach(function (a) {
+    a.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var clave = a.getAttribute('data-pestana-enlace');
+      history.replaceState(null, '', '#' + clave);
+      mostrar(clave, null);
+    });
+  });
+  // Enlaces dentro de la página a otra pestaña («Editar datos» → #datos).
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest('a[href^="#"]');
+    if (!a || a.hasAttribute('data-pestana-enlace') || a.getAttribute('href').length < 2) return;
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (!el || !el.closest('[data-pestana]')) return;
+    ev.preventDefault();
+    history.replaceState(null, '', a.getAttribute('href'));
+    desdeHash();
+  });
+  window.addEventListener('hashchange', desdeHash);
+  desdeHash();
 })();

@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).
@@ -443,6 +443,40 @@ comprobar('menú: presupuestos', seccion_menu('documentos', '/presupuestos'), 'p
 $arbol = arbol_proyectos();
 comprobar('árbol: un grupo por tipo de proyecto', count($arbol), (int) valor('SELECT COUNT(*) FROM tipos_proyecto'));
 comprobar('árbol: solo proyectos activos', array_sum(array_map(fn ($t) => count($t['proyectos']), $arbol)), (int) valor("SELECT COUNT(*) FROM proyectos WHERE estado IN ('" . implode("','", ESTADOS_ACTIVOS) . "')"));
+
+echo "Contactos\n";
+comprobar('NIF normalizado', normalizar_nif(' b-12.345 678 '), 'B12345678');
+comprobar('DNI es persona', es_nif_persona('12345678z'), true);
+comprobar('NIE es persona', es_nif_persona('X1234567L'), true);
+comprobar('CIF es empresa', es_nif_persona('B12345678'), false);
+comprobar('etiquetas sin repetir', etiquetas_lista(' web, Web ;diseño|| '), ['web', 'diseño']);
+comprobar('dirección completa', direccion_completa(['direccion' => 'C/ Sol 5', 'codigo_postal' => '06800', 'poblacion' => 'Mérida', 'provincia' => 'Badajoz', 'pais' => 'España']), "C/ Sol 5\n06800 Mérida (Badajoz)\nEspaña");
+comprobar('dirección sin provincia repetida', direccion_completa(['direccion' => '', 'codigo_postal' => '10001', 'poblacion' => 'Cáceres', 'provincia' => 'Cáceres', 'pais' => '']), '10001 Cáceres');
+comprobar('móvil español', es_movil('+34 600 11 22 33'), true);
+comprobar('fijo no es móvil', es_movil('927 11 22 33'), false);
+comprobar('WhatsApp a la persona de contacto si el fijo no vale', medios_contacto(['correo' => '', 'telefono' => '927112233', 'movil' => ''], [['correo' => 'a@b.es', 'telefono' => '635407338']]), ['correo' => 'a@b.es', 'telefono' => '927112233', 'movil' => '635407338']);
+comprobar('separador punto y coma', separador_csv("a;b;c\n1;2;3"), ';');
+comprobar('separador coma', separador_csv("a,b,c"), ',');
+comprobar('CSV de Excel (Windows-1252)', leer_csv(mb_convert_encoding("Nombre;Población\nÑu;Cáceres\n;\nOtro;Mérida", 'Windows-1252', 'UTF-8')), ['cabeceras' => ['Nombre', 'Población'], 'filas' => [['Ñu', 'Cáceres'], ['Otro', 'Mérida']], 'numeros' => [2, 4]]);
+comprobar('CSV con BOM y comillas', leer_csv("\xEF\xBB\xBFNombre,Notas\n\"Pérez, Ana\",\"dos\nlíneas\"")['filas'], [['Pérez, Ana', "dos\nlíneas"]]);
+comprobar('adivinar columnas', array_map('adivinar_campo', ['Nombre', 'Nombre fiscal', 'NIF/CIF', 'E-mail', 'Teléfono móvil', 'C.P.', 'Población', 'Tags', 'Otra cosa']),
+    ['nombre_comercial', 'razon_social', 'nif', 'correo', 'movil', 'codigo_postal', 'poblacion', 'etiquetas', '']);
+$mapa = ['nombre_comercial', 'nif', 'tipo_contacto', 'correo', 'etiquetas', 'etiquetas'];
+$d = contacto_desde_fila(['Imprenta', 'b-06999888', 'Proveedor', 'no-es-correo', 'papel', 'Papel, urgente'], $mapa);
+comprobar('importar: proveedor, empresa y NIF limpio', [$d['tipo_contacto'], $d['persona'], $d['nif']], ['proveedor', 0, 'B06999888']);
+comprobar('importar: etiquetas juntas', $d['etiquetas'], 'papel, urgente');
+comprobar('importar: email no válido va a notas', [$d['correo'], str_contains($d['notas'], 'no-es-correo')], ['', true]);
+comprobar('importar: sin nombre usa la razón social', contacto_desde_fila(['', 'Fiscal SL'], ['nombre_comercial', 'razon_social'])['nombre_comercial'], 'Fiscal SL');
+$plan = plan_importacion([['Ana', '12345678Z'], ['Ana bis', '12345678Z'], ['Bodega', ''], ['', ''], ['bodega', '']], ['nombre_comercial', 'nif'], ['nif' => ['12345678Z' => 7], 'nombre' => []], [2, 3, 4, 5, 7]);
+comprobar('importar: duplicado por NIF', [$plan[0]['duplicado'], $plan[0]['repetido']], [7, null]);
+comprobar('importar: repetido en el archivo', [$plan[1]['repetido'], $plan[4]['repetido']], [2, 4]);
+comprobar('importar: fila sin nombre', $plan[3]['error'], 'Sin nombre');
+comprobar('importar: nº de fila real', $plan[4]['n'], 7);
+$_POST = [];
+$prov = insertar('clientes', ['nombre_comercial' => 'Proveedor de prueba', 'tipo_contacto' => 'proveedor', 'creado' => date('Y-m-d H:i:s')]);
+comprobar('los proveedores no salen al elegir cliente', isset(opciones_clientes()[$prov]), false);
+comprobar('salvo si ya estaba elegido', isset(opciones_clientes($prov)[$prov]), true);
+consulta('DELETE FROM clientes WHERE id = ?', [$prov]);
 
 echo $fallos ? "\n$fallos fallos\n" : "\nTodo bien\n";
 exit($fallos ? 1 : 0);

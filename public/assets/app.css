@@ -1325,3 +1325,59 @@ th[aria-sort] { color: var(--acento-oscuro); }
 /* «.activa» (tarjeta de la tarea activa en Hoy) no debe afectar a la luz encendida del semáforo. */
 .semaforo .luz.activa { display: inline-block; padding: 0; }
 .tabla .estado { white-space: nowrap; }
+
+/* ---------- Plan de mejoras · fase 2: contactos ---------- */
+.estado--contacto-cliente { background: var(--acento-claro); color: var(--acento-oscuro); }
+.estado--contacto-proveedor { background: #E8EEF9; color: #284C93; }
+.etiquetas-contacto { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+.etiqueta-contacto { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; margin: 1px 4px 1px 0; color: #FFFFFF; }
+.etiqueta-contacto--0 { background: #1F6F5C; } .etiqueta-contacto--1 { background: #1E4FA3; } .etiqueta-contacto--2 { background: #8E5CC8; } .etiqueta-contacto--3 { background: #B34A00; }
+.etiqueta-contacto--4 { background: #2E7D9A; } .etiqueta-contacto--5 { background: #9A3B6B; } .etiqueta-contacto--6 { background: #5B6B2E; } .etiqueta-contacto--7 { background: #6B5B4B; }
+.tabla__sub { display: block; font-size: 12px; font-weight: 400; color: var(--tinta-suave); }
+
+.ficha__cabecera { align-items: flex-start; }
+.ficha__titulo { display: flex; gap: 14px; align-items: flex-start; }
+.ficha__titulo .avatar { width: 52px; height: 52px; font-size: 18px; border-radius: 14px; flex: none; }
+.ficha__titulo h1 { margin: 0; }
+.accesos--ficha { max-width: 560px; margin-bottom: 16px; }
+.ficha__pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--borde); margin: 0 0 16px; overflow-x: auto; scrollbar-width: none; }
+.ficha__pestana { padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--tinta-suave); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.ficha__pestana:hover { color: var(--tinta); }
+.ficha__pestana--activa { color: var(--acento-oscuro); border-bottom-color: var(--acento); }
+html:not(.con-pestanas) .ficha__pestanas { display: none; }
+.ficha__parte[hidden] { display: none; }
+.ficha__columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.ficha__columnas > div > .tarjeta + .tarjeta { margin-top: 16px; }
+.ficha__datos { display: grid; gap: 10px; margin: 0 0 12px; }
+.ficha__datos > div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; }
+.ficha__datos dt { color: var(--tinta-suave); font-size: 13px; }
+.ficha__datos dd { margin: 0; overflow-wrap: anywhere; }
+.ficha__notas { white-space: normal; color: var(--tinta-2); background: var(--bloque); border-radius: var(--radio-s); padding: 10px 12px; }
+.resumen--contacto { margin-bottom: 16px; }
+.texto-tarde { color: var(--peligro); font-weight: 600; }
+.tabla--simple th, .tabla--simple td { padding: 8px 10px; }
+
+.pasos-importar { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; padding: 0; margin: 0 0 16px; font-size: 14px; color: var(--tinta-suave); }
+.pasos-importar__paso { display: flex; align-items: center; gap: 8px; }
+.pasos-importar__paso span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--suave); font-weight: 700; font-size: 12px; }
+.pasos-importar__paso--actual { color: var(--tinta); font-weight: 600; }
+.pasos-importar__paso--actual span { background: var(--acento); color: #FFFFFF; }
+.pasos-importar__paso--hecho span { background: var(--acento-claro); color: var(--acento-oscuro); }
+.lista-ayuda { padding-left: 18px; margin: 0 0 12px; }
+.lista-ayuda li { margin-bottom: 4px; }
+.importar__resumen { margin: 0; font-size: 14px; }
+.importar__nota { padding: 0 16px; }
+.importar__duplicado { display: block; margin-bottom: 4px; color: var(--tinta-2); }
+.importar__acciones { padding: 16px; }
+.fila--aviso td { background: #FFF8E6; }
+.fila--apagada td { color: var(--tinta-suave); }
+.col-nombre { min-width: 210px; }
+.resumen--contacto .resumen__nota { flex-basis: 100%; }
+.ficha__parte > * + * { margin-top: 16px; }
+.resumen--contacto { padding: 0; }
+@media (max-width: 760px) {
+  .resumen--contacto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .resumen--contacto .resumen__dato { margin: 0; }
+  .resumen--contacto .resumen__nota { grid-column: 1 / -1; }
+  .ficha__titulo .avatar { width: 44px; height: 44px; font-size: 16px; }
+}

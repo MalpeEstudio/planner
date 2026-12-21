@@ -38,19 +38,10 @@ function cliente_panel(int $id): void
         ORDER BY p.estado = \'terminado\', COALESCE(p.fecha_entrega, \'9999-12-31\'), p.id DESC', [$id]);
     $activos = array_values(array_filter($proyectos, fn ($p) => in_array($p['estado'], ESTADOS_ACTIVOS, true)));
     $presupuestos = filas('SELECT * FROM presupuestos WHERE cliente_id = ? ORDER BY fecha DESC, id DESC', [$id]);
-    $aceptado = 0.0;
-    $pendiente = 0.0;
-    foreach ($presupuestos as $pr) {
-        if (!in_array($pr['estado'], ['aceptado', 'enviado'], true)) {
-            continue;
-        }
-        $total = calculo_presupuesto($pr, lineas_presupuesto((int) $pr['id']))['total'];
-        if ($pr['estado'] === 'aceptado' && substr((string) $pr['fecha'], 0, 4) === date('Y')) {
-            $aceptado += $total;
-        } elseif ($pr['estado'] === 'enviado') {
-            $pendiente += $total;
-        }
+    foreach ($presupuestos as &$pr) {
+        $pr['total'] = in_array($pr['estado'], ['aceptado', 'enviado'], true) ? calculo_presupuesto($pr, lineas_presupuesto((int) $pr['id']))['total'] : 0.0;
     }
+    unset($pr);
     vista_panel('cliente', [
         'titulo' => $c['nombre_comercial'],
         'seccion' => 'clientes',
@@ -60,9 +51,7 @@ function cliente_panel(int $id): void
         'activos' => $activos,
         'nProyectos' => count($proyectos),
         'presupuestos' => array_slice($presupuestos, 0, 4),
-        'aceptadoAnio' => $aceptado,
-        'pendiente' => $pendiente,
-        'minutosAnio' => minutos_trabajados_proyectos(array_column($proyectos, 'id'), date('Y') . '-01-01 00:00:00'),
+        'resumen' => resumen_contacto($proyectos, $presupuestos),
         'nNotas' => (int) valor('SELECT COUNT(*) FROM cliente_notas WHERE cliente_id = ?', [$id]),
     ]);
 }

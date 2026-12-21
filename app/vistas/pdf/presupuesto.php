@@ -69,7 +69,7 @@ td, th { vertical-align: top; padding: 0; }
     <div class="nombre"><?= e(($cliente['razon_social'] ?? '') ?: ($cliente['nombre_comercial'] ?? '')) ?></div>
     <?php if (!empty($cliente['razon_social']) && $cliente['razon_social'] !== $cliente['nombre_comercial']): ?><div><?= e($cliente['nombre_comercial']) ?></div><?php endif; ?>
     <?php if (!empty($cliente['nif'])): ?><div>NIF <?= e($cliente['nif']) ?></div><?php endif; ?>
-    <?php if (!empty($cliente['direccion'])): ?><div><?= nl2br(e($cliente['direccion'])) ?></div><?php endif; ?>
+    <?php if (direccion_completa($cliente) !== ''): ?><div><?= nl2br(e(direccion_completa($cliente))) ?></div><?php endif; ?>
   </td>
 </tr></table>
 

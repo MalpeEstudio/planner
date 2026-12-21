@@ -26,6 +26,11 @@ function rutas(): array
 
         ['GET', '/clientes', 'clientes_ver'],
         ['GET', '/clientes/nuevo', 'cliente_nuevo_ver'],
+        ['GET', '/clientes/importar', 'importar_ver'],
+        ['POST', '/clientes/importar', 'importar_subir'],
+        ['POST', '/clientes/importar/revisar', 'importar_revisar'],
+        ['POST', '/clientes/importar/confirmar', 'importar_confirmar'],
+        ['POST', '/clientes/importar/cancelar', 'importar_cancelar'],
         ['POST', '/clientes', 'cliente_crear'],
         ['GET', '/clientes/{id}', 'cliente_ver'],
         ['GET', '/clientes/{id}/panel', 'cliente_panel'],

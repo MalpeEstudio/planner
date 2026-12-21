@@ -32,45 +32,63 @@ const PLATAFORMAS_REDES = ['Instagram', 'Facebook', 'LinkedIn', 'TikTok', 'X', '
 
 function cliente(int $id): array
 {
-    return fila('SELECT * FROM clientes WHERE id = ?', [$id]) ?? no_encontrado('Este cliente no existe.');
+    return fila('SELECT * FROM clientes WHERE id = ?', [$id]) ?? no_encontrado('Este contacto no existe.');
 }
 
 /* ---------- Lista ---------- */
 
 function clientes_ver(): void
 {
-    $buscar = trim((string) ($_GET['q'] ?? ''));
-    $archivados = ($_GET['ver'] ?? '') === 'archivados';
-    $params = [$archivados ? 1 : 0];
-    $where = 'c.archivado = ?';
-    if ($buscar !== '') {
-        $where .= ' AND (c.nombre_comercial LIKE ? OR c.razon_social LIKE ? OR c.nif LIKE ? OR EXISTS (SELECT 1 FROM cliente_contactos k WHERE k.cliente_id = c.id AND k.nombre LIKE ?))';
-        $like = '%' . addcslashes($buscar, '%_\\') . '%';
-        array_push($params, $like, $like, $like, $like);
+    $ver = (string) ($_GET['ver'] ?? '');
+    if (!in_array($ver, ['empresas', 'personas', 'archivados'], true)) {
+        $ver = '';
     }
+    $where = match ($ver) {
+        'archivados' => 'c.archivado = 1',
+        'empresas' => 'c.archivado = 0 AND c.persona = 0',
+        'personas' => 'c.archivado = 0 AND c.persona = 1',
+        default => 'c.archivado = 0',
+    };
     $activos = "'" . implode("','", ESTADOS_ACTIVOS) . "'";
     $clientes = filas("SELECT c.*,
             (SELECT COUNT(*) FROM proyectos p WHERE p.cliente_id = c.id AND p.estado IN ($activos)) AS activos,
             (SELECT k.nombre FROM cliente_contactos k WHERE k.cliente_id = c.id ORDER BY k.orden, k.id LIMIT 1) AS contacto,
-            (SELECT k.telefono FROM cliente_contactos k WHERE k.cliente_id = c.id AND k.telefono <> '' ORDER BY k.orden, k.id LIMIT 1) AS telefono,
-            (SELECT k.correo FROM cliente_contactos k WHERE k.cliente_id = c.id AND k.correo <> '' ORDER BY k.orden, k.id LIMIT 1) AS correo
-        FROM clientes c WHERE $where ORDER BY c.nombre_comercial", $params);
-    vista('clientes/lista', ['titulo' => 'Clientes', 'seccion' => 'clientes', 'ancho' => true, 'clientes' => $clientes, 'buscar' => $buscar, 'archivados' => $archivados,
-        'nArchivados' => (int) valor('SELECT COUNT(*) FROM clientes WHERE archivado = 1'), 'nActivos' => (int) valor('SELECT COUNT(*) FROM clientes WHERE archivado = 0')]);
+            (SELECT k.telefono FROM cliente_contactos k WHERE k.cliente_id = c.id AND k.telefono <> '' ORDER BY k.orden, k.id LIMIT 1) AS telefono_persona,
+            (SELECT k.correo FROM cliente_contactos k WHERE k.cliente_id = c.id AND k.correo <> '' ORDER BY k.orden, k.id LIMIT 1) AS correo_persona
+        FROM clientes c WHERE $where ORDER BY c.nombre_comercial");
+    $cuentas = fila('SELECT SUM(archivado = 0) AS todos, SUM(archivado = 0 AND persona = 0) AS empresas,
+        SUM(archivado = 0 AND persona = 1) AS personas, SUM(archivado = 1) AS archivados FROM clientes') ?? [];
+    vista('clientes/lista', ['titulo' => 'Contactos', 'seccion' => 'clientes', 'ancho' => true, 'clientes' => $clientes, 'ver' => $ver,
+        'cuentas' => array_map('intval', $cuentas), 'etiquetas' => etiquetas_en_uso()]);
 }
 
 function datos_cliente(): array
 {
     $nombre = mb_substr(entrada('nombre_comercial'), 0, 190);
+    $correo = mb_substr(entrada('correo'), 0, 190);
     $errores = [];
     if ($nombre === '') {
-        $errores['nombre_comercial'] = 'El nombre comercial es obligatorio.';
+        $errores['nombre_comercial'] = 'El nombre es obligatorio.';
     }
+    if ($correo !== '' && !filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+        $errores['correo'] = 'El email no parece válido.';
+    }
+    $tipo = entrada('tipo_contacto');
     return [[
         'nombre_comercial' => $nombre,
         'razon_social' => mb_substr(entrada('razon_social'), 0, 190),
         'nif' => mb_strtoupper(mb_substr(entrada('nif'), 0, 30)),
+        'tipo_contacto' => isset(TIPOS_CONTACTO[$tipo]) ? $tipo : 'cliente',
+        'persona' => entrada('persona') === '1' ? 1 : 0,
+        'correo' => $correo,
+        'telefono' => mb_substr(entrada('telefono'), 0, 40),
+        'movil' => mb_substr(entrada('movil'), 0, 40),
         'direccion' => entrada('direccion'),
+        'codigo_postal' => mb_substr(entrada('codigo_postal'), 0, 20),
+        'poblacion' => mb_substr(entrada('poblacion'), 0, 120),
+        'provincia' => mb_substr(entrada('provincia'), 0, 120),
+        'pais' => mb_substr(entrada('pais'), 0, 120),
+        'etiquetas' => etiquetas_texto(entrada('etiquetas')),
         'web' => mb_substr(entrada('web'), 0, 190),
         'notas' => entrada('notas'),
         'recurrente' => entrada('recurrente') === '1' ? 1 : 0,
@@ -79,7 +97,7 @@ function datos_cliente(): array
 
 function cliente_nuevo_ver(): void
 {
-    vista('clientes/nuevo', ['titulo' => 'Nuevo cliente', 'seccion' => 'clientes', 'errores' => errores_formulario()]);
+    vista('clientes/nuevo', ['titulo' => 'Nuevo contacto', 'seccion' => 'clientes', 'errores' => errores_formulario(), 'etiquetas' => etiquetas_en_uso()]);
 }
 
 function cliente_crear(): void
@@ -97,7 +115,7 @@ function cliente_crear(): void
             'telefono' => mb_substr(entrada('contacto_telefono'), 0, 40), 'correo' => mb_substr(entrada('contacto_correo'), 0, 190), 'orden' => 1,
         ]);
     }
-    aviso('Cliente «' . $datos['nombre_comercial'] . '» creado.');
+    aviso('Contacto «' . $datos['nombre_comercial'] . '» creado.');
     redirigir('/clientes/' . $id);
 }
 
@@ -107,6 +125,13 @@ function cliente_ver(int $id): void
 {
     $c = cliente($id);
     $proyectos = filas('SELECT p.*, tp.nombre AS tipo_nombre FROM proyectos p JOIN tipos_proyecto tp ON tp.id = p.tipo_proyecto_id WHERE p.cliente_id = ? ORDER BY p.estado = \'terminado\', COALESCE(p.fecha_entrega, \'9999-12-31\'), p.id DESC', [$id]);
+    $ids = array_column($proyectos, 'id');
+    $presupuestos = filas('SELECT * FROM presupuestos WHERE cliente_id = ? ORDER BY fecha DESC, id DESC', [$id]);
+    foreach ($presupuestos as &$pr) {
+        $pr['total'] = calculo_presupuesto($pr, lineas_presupuesto((int) $pr['id']))['total'];
+    }
+    unset($pr);
+    $minutos = $ids ? minutos_reales_por_proyecto($ids) : [];
     vista('clientes/ficha', [
         'titulo' => $c['nombre_comercial'],
         'seccion' => 'clientes',
@@ -116,11 +141,64 @@ function cliente_ver(int $id): void
         'notas' => filas('SELECT n.*, p.nombre AS proyecto_nombre FROM cliente_notas n LEFT JOIN proyectos p ON p.id = n.proyecto_id WHERE n.cliente_id = ? ORDER BY n.creada DESC', [$id]),
         'documentos' => filas('SELECT d.*, p.nombre AS proyecto_nombre FROM cliente_documentos d LEFT JOIN proyectos p ON p.id = d.proyecto_id WHERE d.cliente_id = ? ORDER BY d.fecha DESC, d.id DESC', [$id]),
         'proyectos' => $proyectos,
-        'presupuestos' => filas('SELECT * FROM presupuestos WHERE cliente_id = ? ORDER BY fecha DESC, id DESC LIMIT 50', [$id]),
-        'propuestas' => filas('SELECT * FROM propuestas WHERE cliente_id = ? ORDER BY fecha DESC, id DESC LIMIT 50', [$id]),
-        'activos' => count(array_filter($proyectos, fn ($p) => in_array($p['estado'], ESTADOS_ACTIVOS, true))),
+        'minutosProyecto' => $minutos,
+        'presupuestos' => $presupuestos,
+        'propuestas' => filas('SELECT * FROM propuestas WHERE cliente_id = ? ORDER BY fecha DESC, id DESC', [$id]),
+        'resumen' => resumen_contacto($proyectos, $presupuestos),
+        'etiquetas' => etiquetas_en_uso(),
         'errores' => errores_formulario(),
     ]);
+}
+
+/** Minutos trabajados en cada proyecto: [proyecto_id => minutos]. */
+function minutos_reales_por_proyecto(array $ids): array
+{
+    $ids = array_values(array_filter(array_map('intval', $ids)));
+    if (!$ids) {
+        return [];
+    }
+    $r = [];
+    foreach (filas('SELECT t.proyecto_id, SUM(TIMESTAMPDIFF(SECOND, r.inicio, COALESCE(r.fin, NOW()))) AS s
+        FROM registros_tiempo r JOIN tareas t ON t.id = r.tarea_id WHERE t.proyecto_id IN (' . implode(',', $ids) . ') GROUP BY t.proyecto_id') as $f) {
+        $r[(int) $f['proyecto_id']] = intdiv((int) $f['s'], 60);
+    }
+    return $r;
+}
+
+/**
+ * Cifras del contacto para el Resumen de la ficha. Importes sin IVA, de los presupuestos
+ * (no hay facturas todavía). $presupuestos debe traer 'total'.
+ */
+function resumen_contacto(array $proyectos, array $presupuestos): array
+{
+    $anio = date('Y');
+    $r = ['aceptado_anio' => 0.0, 'aceptado_total' => 0.0, 'pendiente' => 0.0, 'n_pendientes' => 0, 'entregas' => [],
+        'minutos_anio' => 0, 'minutos_total' => 0, 'activos' => 0];
+    foreach ($presupuestos as $p) {
+        if ($p['estado'] === 'aceptado') {
+            $r['aceptado_total'] += $p['total'];
+            if (substr((string) $p['fecha'], 0, 4) === $anio) {
+                $r['aceptado_anio'] += $p['total'];
+            }
+        } elseif ($p['estado'] === 'enviado') {
+            $r['pendiente'] += $p['total'];
+            $r['n_pendientes']++;
+        }
+    }
+    foreach ($proyectos as $p) {
+        if (in_array($p['estado'], ESTADOS_ACTIVOS, true)) {
+            $r['activos']++;
+            if ($p['fecha_entrega']) {
+                $r['entregas'][] = $p;
+            }
+        }
+    }
+    usort($r['entregas'], fn ($a, $b) => strcmp($a['fecha_entrega'], $b['fecha_entrega']));
+    $r['entregas'] = array_slice($r['entregas'], 0, 5);
+    $ids = array_column($proyectos, 'id');
+    $r['minutos_total'] = minutos_trabajados_proyectos($ids);
+    $r['minutos_anio'] = minutos_trabajados_proyectos($ids, $anio . '-01-01 00:00:00');
+    return $r;
 }
 
 function cliente_guardar(int $id): void
@@ -133,7 +211,7 @@ function cliente_guardar(int $id): void
         redirigir('/clientes/' . $id . '#datos');
     }
     actualizar('clientes', $id, $datos + ['actualizado' => date('Y-m-d H:i:s')]);
-    aviso('Cliente guardado.');
+    aviso('Contacto guardado.');
     redirigir('/clientes/' . $id);
 }
 
@@ -142,7 +220,7 @@ function cliente_archivar(int $id): void
     $c = cliente($id);
     $nuevo = (int) $c['archivado'] ? 0 : 1;
     actualizar('clientes', $id, ['archivado' => $nuevo]);
-    aviso($nuevo ? 'Cliente archivado: ya no sale en la lista ni al crear proyectos.' : 'Cliente recuperado.');
+    aviso($nuevo ? 'Contacto archivado: ya no sale en la lista ni al crear proyectos.' : 'Contacto recuperado.');
     redirigir('/clientes/' . $id);
 }
 
@@ -150,18 +228,18 @@ function cliente_borrar(int $id): void
 {
     $c = cliente($id);
     if ((int) valor('SELECT COUNT(*) FROM proyectos WHERE cliente_id = ?', [$id]) > 0) {
-        aviso('Este cliente tiene proyectos. Archívalo en lugar de borrarlo.', 'error');
+        aviso('Este contacto tiene proyectos. Archívalo en lugar de borrarlo.', 'error');
         redirigir('/clientes/' . $id);
     }
     if ((int) valor('SELECT (SELECT COUNT(*) FROM presupuestos WHERE cliente_id = ?) + (SELECT COUNT(*) FROM propuestas WHERE cliente_id = ?)', [$id, $id]) > 0) {
-        aviso('Este cliente tiene presupuestos o propuestas. Archívalo en lugar de borrarlo.', 'error');
+        aviso('Este contacto tiene presupuestos o propuestas. Archívalo en lugar de borrarlo.', 'error');
         redirigir('/clientes/' . $id);
     }
     foreach (filas('SELECT archivo FROM cliente_documentos WHERE cliente_id = ?', [$id]) as $d) {
         @unlink(ruta_documento($id, $d['archivo']));
     }
     consulta('DELETE FROM clientes WHERE id = ?', [$id]);
-    aviso('Cliente «' . $c['nombre_comercial'] . '» borrado.');
+    aviso('Contacto «' . $c['nombre_comercial'] . '» borrado.');
     redirigir('/clientes');
 }
 

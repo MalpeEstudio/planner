@@ -66,6 +66,24 @@ Estado: **fases 1 (base), 2 (clientes, proyectos y tareas) y 3 (tiempos y vistas
 - Las cifras del panel del cliente son **sin IVA** (aceptado este año y enviado pendiente de respuesta). Facturas y cobros llegarán más adelante.
 - No cambia nada de cómo la app reparte el tiempo.
 
+### Fase 2 · Contactos (0.9.0)
+
+- «Clientes» pasa a llamarse **Contactos** (la dirección sigue siendo /clientes). Cada contacto es **Cliente o Proveedor** y **Empresa o Persona**, y tiene su propio email, teléfono y móvil, la dirección desglosada (calle, código postal, población, provincia y país) y **etiquetas** (separadas por comas, cada una con su color).
+- **Lista**: pestañas Todos / Empresas / Personas / Archivados, filtros por tipo y por etiqueta, y columnas alta, nombre (con la primera persona de contacto debajo), tipo, NIF, email, teléfono, población, provincia, etiquetas y proyectos activos.
+- **Ficha con pestañas**: Resumen · Proyectos · Presupuestos · Notas · Archivos · Datos. El Resumen muestra lo aceptado este año y en total, lo enviado sin respuesta, las horas trabajadas para ese contacto (este año y en total), los proyectos activos y las próximas entregas, más los datos de contacto, las personas de contacto y las redes.
+- **Panel lateral**: «Crear nuevo» añade Llamada (va al primer proyecto activo del contacto, porque las llamadas se apuntan en un proyecto).
+- **Importar CSV** (Contactos › Importar CSV): subes el archivo, eliges a qué dato va cada columna (las conocidas vienen puestas), revisas los posibles duplicados y confirmas. Nada se guarda hasta el último paso.
+
+**Decisiones de la fase 2 (revísalas):**
+- La dirección que ya tenías se queda en «Calle». Población, código postal, provincia y país empiezan vacíos: hay que repartirlos a mano.
+- Al actualizar, los contactos con NIF de persona (DNI o NIE) pasan a «Persona»; el resto, a «Empresa». Al importar se hace igual. Se puede cambiar en cada contacto.
+- Los **proveedores no salen** al elegir cliente en proyectos, presupuestos y propuestas, ni tienen los botones de crear presupuesto, propuesta o proyecto.
+- **WhatsApp** solo se ofrece con un móvil (español que empieza por 6 o 7, o un número extranjero con prefijo). Si el contacto no tiene, se usa el de su primera persona de contacto que lo tenga. Llamar y Email usan los del contacto y, si no tiene, los de sus personas de contacto.
+- Al importar, **duplicado** = mismo NIF que un contacto que ya existe (o, si no hay NIF, mismo nombre). Por defecto no se importa; se puede elegir «Actualizar el que ya existe» (rellena lo que trae el archivo sin borrar lo demás y suma las etiquetas) o «Crear otro contacto». También avisa si el mismo NIF se repite dentro del archivo.
+- En la columna de tipo, «Proveedor» o «Acreedor» entra como proveedor; cualquier otra cosa, como cliente. Un email que no es válido no se pierde: pasa a las notas del contacto.
+- El CSV puede ir separado por punto y coma, comas o tabuladores, y en UTF-8 o en la codificación de Excel. Un archivo de Excel (.xlsx) no se lee: hay que guardarlo antes como CSV. Máximo 5.000 contactos y 5 MB.
+- **No he visto una exportación real de Holded**: los nombres de columna que la app reconoce sola son los habituales (Nombre, NIF, Email, Teléfono, Móvil, Dirección, Población, Código postal, Provincia, País, Tags…). Si los de Holded son otros, se eligen a mano en el paso 2.
+
 ## Requisitos del hosting
 
 - PHP 8.1 o superior con PDO MySQL, `fileinfo`, `mbstring` e `iconv` (lo normal en cualquier hosting).

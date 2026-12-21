@@ -19,8 +19,8 @@ function menu_principal(): array
             ['kanban', '/kanban', 'Kanban', 'columnas'],
             ['gantt', '/gantt', 'Gantt', 'gantt'],
         ],
-        'Clientes' => [
-            ['clientes', '/clientes', 'Clientes', 'persona'],
+        'Contactos' => [
+            ['clientes', '/clientes', 'Contactos', 'persona'],
         ],
         'Ventas' => [
             ['presupuestos', '/presupuestos', 'Presupuestos', 'documento'],

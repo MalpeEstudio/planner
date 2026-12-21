@@ -1,58 +1,69 @@
 <?php
-$principal = $contactos[0] ?? null;
-$telefono = '';
-$correo = '';
-foreach ($contactos as $k) {
-    $telefono = $telefono ?: (string) $k['telefono'];
-    $correo = $correo ?: (string) $k['correo'];
-}
+$medios = medios_contacto($c, $contactos);
 $web = $c['web'] ?: (string) ($redes[0]['enlace'] ?? '');
+$direccion = direccion_completa($c);
+$proyectoLlamada = $activos[0]['id'] ?? null;
 ?>
 <header class="panel__cabeza">
   <?= avatar_html($c['nombre_comercial']) ?>
   <div>
     <h2 class="panel__titulo"><a href="<?= e(url('/clientes/' . $c['id'])) ?>"><?= e($c['nombre_comercial']) ?></a></h2>
     <p class="panel__sub">
-      <span class="estado <?= (int) $c['recurrente'] ? 'estado--recurrente' : 'estado--nuevo' ?>"><?= (int) $c['recurrente'] ? 'Recurrente' : 'Nuevo' ?></span>
+      <span class="estado estado--contacto-<?= e($c['tipo_contacto']) ?>"><?= e(TIPOS_CONTACTO[$c['tipo_contacto']] ?? 'Cliente') ?></span>
+      <span class="estado estado--apagado"><?= (int) $c['persona'] ? 'Persona' : 'Empresa' ?></span>
       <?php if ((int) $c['archivado']): ?><span class="estado estado--apagado">Archivado</span><?php endif; ?>
       <?= $c['nif'] !== '' ? 'NIF ' . e($c['nif']) : '' ?>
     </p>
+    <?php if ($c['etiquetas'] !== ''): ?><p class="etiquetas-contacto"><?= etiquetas_html($c['etiquetas']) ?></p><?php endif; ?>
   </div>
 </header>
 
 <nav class="accesos" aria-label="Accesos directos">
-  <?= acceso_directo('Email', 'correo', $correo !== '' ? 'mailto:' . $correo : '', 'Ningún contacto tiene correo') ?>
-  <?= acceso_directo('Llamar', 'telefono', $telefono !== '' ? 'tel:' . preg_replace('/[^\d+]/', '', $telefono) : '', 'Ningún contacto tiene teléfono') ?>
-  <?= acceso_directo('WhatsApp', 'chat', $telefono !== '' ? enlace_whatsapp($telefono) : '', 'Ningún contacto tiene teléfono') ?>
+  <?= acceso_directo('Email', 'correo', $medios['correo'] !== '' ? 'mailto:' . $medios['correo'] : '', 'Sin email') ?>
+  <?= acceso_directo('Llamar', 'telefono', $medios['telefono'] !== '' ? 'tel:' . preg_replace('/[^\d+]/', '', $medios['telefono']) : '', 'Sin teléfono') ?>
+  <?= acceso_directo('WhatsApp', 'chat', $medios['movil'] !== '' ? enlace_whatsapp($medios['movil']) : '', 'Sin móvil') ?>
   <?= acceso_directo('Web', 'globo', enlace_web($web), 'Sin web') ?>
-  <?= acceso_directo('Mapa', 'mapa', enlace_mapa((string) $c['direccion']), 'Sin dirección') ?>
+  <?= acceso_directo('Mapa', 'mapa', enlace_mapa(str_replace("\n", ', ', $direccion)), 'Sin dirección') ?>
 </nav>
 
 <section class="panel__bloque">
   <h3>Crear nuevo</h3>
   <div class="panel__crear">
-    <a class="boton boton--borde boton--mini" href="<?= e(url('/presupuestos/nuevo?cliente=' . $c['id'])) ?>"><?= icono('documento') ?><span>Presupuesto</span></a>
-    <a class="boton boton--borde boton--mini" href="<?= e(url('/propuestas/nueva?cliente=' . $c['id'])) ?>"><?= icono('pantalla') ?><span>Propuesta</span></a>
-    <a class="boton boton--borde boton--mini" href="<?= e(url('/proyectos/nuevo?cliente=' . $c['id'])) ?>"><?= icono('carpeta') ?><span>Proyecto</span></a>
     <a class="boton boton--borde boton--mini" href="<?= e(url('/clientes/' . $c['id'] . '#notas')) ?>"><?= icono('lapiz') ?><span>Nota</span></a>
+    <?php if ($c['tipo_contacto'] === 'cliente'): ?>
+      <a class="boton boton--borde boton--mini" href="<?= e(url('/presupuestos/nuevo?cliente=' . $c['id'])) ?>"><?= icono('documento') ?><span>Presupuesto</span></a>
+      <a class="boton boton--borde boton--mini" href="<?= e(url('/propuestas/nueva?cliente=' . $c['id'])) ?>"><?= icono('pantalla') ?><span>Propuesta</span></a>
+      <a class="boton boton--borde boton--mini" href="<?= e(url('/proyectos/nuevo?cliente=' . $c['id'])) ?>"><?= icono('carpeta') ?><span>Proyecto</span></a>
+      <?php if ($proyectoLlamada): ?>
+        <a class="boton boton--borde boton--mini" href="<?= e(url('/llamadas/nueva?proyecto=' . $proyectoLlamada)) ?>"><?= icono('telefono') ?><span>Llamada</span></a>
+      <?php endif; ?>
+    <?php endif; ?>
   </div>
+  <?php if ($c['tipo_contacto'] === 'cliente' && !$proyectoLlamada): ?><p class="ayuda">Las llamadas se apuntan en un proyecto: este contacto no tiene ninguno activo.</p><?php endif; ?>
 </section>
 
+<?php if ($c['tipo_contacto'] === 'cliente'): ?>
 <section class="panel__bloque">
   <h3>Resumen</h3>
   <dl class="panel__cifras">
-    <div><dt>Aceptado en <?= date('Y') ?></dt><dd><?= e(euros($aceptadoAnio)) ?></dd></div>
-    <div><dt>Enviado sin respuesta</dt><dd><?= e(euros($pendiente)) ?></dd></div>
-    <div><dt>Horas en <?= date('Y') ?></dt><dd><?= e($minutosAnio ? formato_horas($minutosAnio) : '0 h') ?></dd></div>
+    <div><dt>Aceptado en <?= date('Y') ?></dt><dd><?= e(euros($resumen['aceptado_anio'])) ?></dd></div>
+    <div><dt>Enviado sin respuesta</dt><dd><?= e(euros($resumen['pendiente'])) ?></dd></div>
+    <div><dt>Horas en <?= date('Y') ?></dt><dd><?= e($resumen['minutos_anio'] ? formato_horas($resumen['minutos_anio']) : '0 h') ?></dd></div>
     <div><dt>Proyectos activos</dt><dd><?= count($activos) ?> <small>de <?= $nProyectos ?></small></dd></div>
   </dl>
   <p class="ayuda">Importes sin IVA, de los presupuestos. Facturas y cobros llegarán más adelante.</p>
 </section>
+<?php endif; ?>
 
-<?php if ($c['direccion']): ?>
+<?php if ($direccion !== '' || $medios['correo'] !== '' || $medios['telefono'] !== ''): ?>
 <section class="panel__bloque">
-  <h3>Dirección</h3>
-  <p class="panel__texto"><?= nl2br(e($c['direccion'])) ?></p>
+  <h3>Datos de contacto</h3>
+  <ul class="panel__lista">
+    <?php if ($c['correo'] !== ''): ?><li><a href="mailto:<?= e($c['correo']) ?>"><?= e($c['correo']) ?></a></li><?php endif; ?>
+    <?php if ($c['telefono'] !== ''): ?><li>Teléfono <a href="tel:<?= e(preg_replace('/[^\d+]/', '', $c['telefono'])) ?>"><?= e($c['telefono']) ?></a></li><?php endif; ?>
+    <?php if ($c['movil'] !== ''): ?><li>Móvil <a href="tel:<?= e(preg_replace('/[^\d+]/', '', $c['movil'])) ?>"><?= e($c['movil']) ?></a></li><?php endif; ?>
+    <?php if ($direccion !== ''): ?><li class="panel__texto"><?= nl2br(e($direccion)) ?></li><?php endif; ?>
+  </ul>
 </section>
 <?php endif; ?>
 
