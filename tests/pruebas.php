@@ -49,7 +49,7 @@ foreach (array_column(filas('SELECT table_name AS t FROM information_schema.tabl
     bd()->exec("DROP TABLE `$t`");
     bd()->exec('SET FOREIGN_KEY_CHECKS = 1');
 }
-comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos', '012_proyectos', '013_tareas_clickup', '014_configuracion_proyecto', '015_pausas', '016_formularios']);
+comprobar('migraciones', migrar(), ['001_base', '002_datos_iniciales', '003_clientes_proyectos_tareas', '004_tiempos_calendario', '005_presupuestos_propuestas', '006_diseno_paginas', '007_varios_calendarios', '008_variantes_y_presupuesto', '009_etiquetas_tarea', '010_contactos', '011_catalogo_presupuestos', '012_proyectos', '013_tareas_clickup', '014_configuracion_proyecto', '015_pausas', '016_formularios', '017_borrar_proyectos_y_tareas']);
 comprobar('sin pendientes', migrar(), []);
 
 // Horas de referencia del brief (Rediseño: 33,5 según el Checklist; el brief dice 34,5).

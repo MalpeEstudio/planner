@@ -309,6 +309,7 @@ tests/          pruebas
 - Si una página de la propuesta no lleva título (o se deja vacío cualquier otro dato), no sale y lo que está justo debajo sube a ocupar su sitio y se estira hasta donde acababa. Solo se mueven textos y huecos que empiezan como mucho 40 pt por debajo; el pie, el número de página, las formas y las imágenes se quedan donde están. Precios y Línea de tiempo ya no ponen un título por defecto.
 - El PDF de la propuesta mide 960 × 540 pt (33,87 × 19,05 cm, 16:9), igual que el lienzo del diseñador. El interlineado del PDF se corrige según la tipografía para que las líneas queden a la misma distancia que en el editor (tamaño × interlineado): Dompdf, por su cuenta, las separa más con fuentes altas como Montserrat.
 - Las condiciones se reparten midiendo con Dompdf lo que ocupa cada cláusula en su hueco (tipografía, tamaño, interlineado y ancho de columna): se llena la columna izquierda, luego la derecha y, si no caben, siguen en otra página «(continuación)». Antes se repartían por un cálculo aproximado de caracteres que dejaba mucho hueco libre.
+- Migración 017 (versión 0.15.1): borra de una vez los proyectos y las tareas de prueba (también las que se repiten, como las diarias), con su tiempo, pausas, checklists y comentarios. Deja el proyecto interno «Malpe (tareas propias)» vacío y no toca clientes, presupuestos, propuestas, servicios ni sus tareas. En una instalación nueva no hace nada.
 
 ## Fases
 
