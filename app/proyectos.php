@@ -735,7 +735,7 @@ function dias_desde(?string $desde, ?DateTimeImmutable $ahora = null): int
 function pausa_proyecto(array $p): ?array
 {
     if (!empty($p['pausa_motivo'])) {
-        return ['motivo' => $p['pausa_motivo'], 'texto' => MOTIVOS_PAUSA[$p['pausa_motivo']] ?? $p['pausa_motivo'], 'desde' => $p['pausa_desde'],
+        return ['motivo' => $p['pausa_motivo'], 'texto' => MOTIVOS_PAUSA[$p['pausa_motivo']] ?? $p['pausa_motivo'], 'desde' => $p['pausa_desde'] ?? null,
             'dias' => dias_desde($p['pausa_desde'] ?? null), 'nota' => $p['pausa_nota'] ?? null, 'por_estado' => false];
     }
     if (($p['estado'] ?? '') === 'revision_cliente') {
