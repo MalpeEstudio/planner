@@ -4,13 +4,10 @@
     <p class="subtitulo">Las llamadas cortas (hasta 10 min) se apuntan dentro de la tarea «Llamadas» del proyecto. Las más largas se crean como tarea.</p>
   </div>
 </header>
-<?php if (!$proyectos): ?>
-  <section class="tarjeta"><p>No hay proyectos abiertos. <a href="<?= e(url('/proyectos/nuevo')) ?>">Crea uno</a>.</p></section>
-<?php else: ?>
 <form method="post" action="<?= e(url('/llamadas')) ?>" class="tarjeta formulario">
   <?= campo_csrf() ?>
   <div class="campo"><label for="l-p">Proyecto</label>
-    <select id="l-p" name="proyecto_id" required><option value="">Elige el proyecto</option><?= opciones($proyectos, valor_anterior('proyecto_id', $proyecto ?: '')) ?></select>
+    <select id="l-p" name="proyecto_id"><option value="">Sin proyecto (tareas propias)</option><?= opciones($proyectos, valor_anterior('proyecto_id', $proyecto ?: '')) ?></select>
     <?php if (!empty($errores['proyecto_id'])): ?><small class="error"><?= e($errores['proyecto_id']) ?></small><?php endif; ?>
   </div>
   <?= campo('texto', 'Con quién o para qué', '', $errores, 'text', 'required maxlength="255" autofocus') ?>
@@ -28,4 +25,4 @@
   <label class="interruptor"><input type="checkbox" name="hecha" value="1"><span>Ya está hecha</span></label>
   <div class="acciones"><button class="boton boton--principal" type="submit">Apuntar llamada</button></div>
 </form>
-<?php endif; ?>
+

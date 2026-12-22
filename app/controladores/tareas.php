@@ -41,6 +41,32 @@ function opciones_proyectos_abiertos(): array
     return $o;
 }
 
+/**
+ * Id del proyecto interno «Malpe (tareas propias)», donde van las tareas sin proyecto.
+ * Si no existe (por ejemplo, porque se borró), se crea en ese momento.
+ */
+function proyecto_propio_id(): int
+{
+    $id = (int) valor("SELECT p.id FROM proyectos p JOIN tipos_proyecto tp ON tp.id = p.tipo_proyecto_id
+        WHERE tp.clave = 'propio' AND p.estado NOT IN ('terminado', 'presupuesto_rechazado') ORDER BY p.id LIMIT 1");
+    if ($id) {
+        return $id;
+    }
+    $tipo = (int) valor("SELECT id FROM tipos_proyecto WHERE clave = 'propio'")
+        ?: (int) valor('SELECT id FROM tipos_proyecto ORDER BY orden, id LIMIT 1');
+    return insertar('proyectos', ['nombre' => 'Malpe (tareas propias)', 'tipo_proyecto_id' => $tipo, 'estado' => 'en_curso', 'creado' => date('Y-m-d H:i:s')]);
+}
+
+/** Proyecto elegido en el formulario; sin proyecto, el interno de tareas propias. 0 si el elegido no existe. */
+function proyecto_de_entrada(): int
+{
+    $proyecto = entrada_int('proyecto_id');
+    if ($proyecto === 0) {
+        return proyecto_propio_id();
+    }
+    return (int) valor('SELECT id FROM proyectos WHERE id = ?', [$proyecto]);
+}
+
 function volver_tarea(array $t): string
 {
     return ruta_volver('/tareas/' . $t['id']);
@@ -73,7 +99,7 @@ function datos_tarea(?array $actual = null): array
     if (!$tipo) {
         $errores['tipo_tarea_id'] = 'Elige el tipo.';
     }
-    $minutos = leer_horas(entrada('horas', '0'));
+    $minutos = (entrada('horas') === '' ? 0 : leer_horas(entrada('horas')));
     if ($minutos === null) {
         $errores['horas'] = 'Escribe las horas como 1,5, 1:30 o 90 min.';
     }
@@ -110,9 +136,9 @@ function datos_tarea(?array $actual = null): array
 
 function tarea_crear(): void
 {
-    $proyecto = entrada_int('proyecto_id');
-    if (!valor('SELECT id FROM proyectos WHERE id = ?', [$proyecto])) {
-        recordar_formulario(['proyecto_id' => 'Elige el proyecto.']);
+    $proyecto = proyecto_de_entrada();
+    if (!$proyecto) {
+        recordar_formulario(['proyecto_id' => 'Ese proyecto ya no existe. Elige otro o déjalo sin proyecto.']);
         redirigir('/tareas/nueva');
     }
     [$datos, $errores] = datos_tarea();
@@ -148,12 +174,12 @@ function llamada_nueva_ver(): void
  */
 function llamada_crear(): void
 {
-    $proyecto = entrada_int('proyecto_id');
+    $proyecto = proyecto_de_entrada();
     $texto = mb_substr(entrada('texto'), 0, 255);
     $minutos = leer_horas(entrada('minutos') . ' min') ?? 5;
     $errores = [];
-    if (!valor('SELECT id FROM proyectos WHERE id = ?', [$proyecto])) {
-        $errores['proyecto_id'] = 'Elige el proyecto.';
+    if (!$proyecto) {
+        $errores['proyecto_id'] = 'Ese proyecto ya no existe. Elige otro o déjalo sin proyecto.';
     }
     if ($texto === '') {
         $errores['texto'] = 'Escribe con quién o para qué.';
@@ -567,7 +593,7 @@ function hija_crear(int $id): void
         redirigir('/tareas/' . $id);
     }
     $nombre = trim(entrada('nombre'));
-    $minutos = leer_horas(entrada('horas', '0'));
+    $minutos = (entrada('horas') === '' ? 0 : leer_horas(entrada('horas')));
     if ($nombre === '' || $minutos === null) {
         aviso($nombre === '' ? 'Escribe el nombre de la subtarea.' : 'Escribe las horas como 1,5, 1:30 o 90 min.', 'error');
         redirigir('/tareas/' . $id . '#subtareas');
